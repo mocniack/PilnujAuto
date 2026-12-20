@@ -4,6 +4,7 @@
 // - klucz AI tylko w zmiennych środowiskowych serwera
 import http from 'node:http';
 import crypto from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { SCAN_TYPES, buildPrompt } from './prompts.mjs';
 import { validateResult } from './validate.mjs';
 
@@ -15,6 +16,27 @@ const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite';
 const MOCK = process.env.MOCK_AI === '1';
 const CONSENT_VERSION = '2026-12-20';
+
+// Strona wizytówka jest serwowana z tego samego procesu co API, żeby adres
+// Rendera nie kończył się błędem 404. Lista jest zamknięta: serwer nigdy nie
+// udostępnia plików spoza site/ ani ścieżek podanych przez użytkownika.
+const STATIC_FILES = new Map([
+  ['/', { file: 'index.html', type: 'text/html; charset=utf-8', cache: 'no-cache' }],
+  ['/index.html', { file: 'index.html', type: 'text/html; charset=utf-8', cache: 'no-cache' }],
+  ['/prywatnosc.html', { file: 'prywatnosc.html', type: 'text/html; charset=utf-8', cache: 'no-cache' }],
+  ['/robots.txt', { file: 'robots.txt', type: 'text/plain; charset=utf-8', cache: 'public, max-age=3600' }],
+  ['/assets/logo.png', { file: 'assets/logo.png', type: 'image/png', cache: 'public, max-age=86400' }],
+  ['/favicon.ico', { file: 'assets/logo.png', type: 'image/png', cache: 'public, max-age=86400' }],
+]);
+const staticCache = new Map();
+
+async function loadStaticFile(entry) {
+  if (!staticCache.has(entry.file)) {
+    const url = new URL(`../site/${entry.file}`, import.meta.url);
+    staticCache.set(entry.file, await readFile(url));
+  }
+  return staticCache.get(entry.file);
+}
 
 // Licznik limitów tylko w RAM: klucz = skrót IP (nie adres), wartość = znaczniki czasu.
 const hits = new Map();
@@ -72,11 +94,35 @@ export const server = http.createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
   let type = '-';
   let bytes = 0;
-  const done = (status, obj) => {
+  const log = (status) => {
     // Log bez treści i bez danych klienta.
     console.log(JSON.stringify({ t: new Date().toISOString(), path, type, status, ms: Date.now() - started, kb: Math.round(bytes / 1024) }));
+  };
+  const done = (status, obj) => {
+    log(status);
     send(res, status, obj);
   };
+
+  if ((req.method === 'GET' || req.method === 'HEAD') && STATIC_FILES.has(path)) {
+    const entry = STATIC_FILES.get(path);
+    try {
+      const body = await loadStaticFile(entry);
+      log(200);
+      res.writeHead(200, {
+        'Content-Type': entry.type,
+        'Content-Length': body.length,
+        'Cache-Control': entry.cache,
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'no-referrer',
+        'X-Frame-Options': 'DENY',
+        'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      });
+      return res.end(req.method === 'HEAD' ? undefined : body);
+    } catch {
+      // Brak pliku wizytówki nie może wyłączyć API odczytu zdjęć.
+      return done(404, { error: 'not_found' });
+    }
+  }
 
   if (req.method === 'GET' && path === '/health') {
     return done(200, { ok: true, service: 'pilnujauto-scan', storage: 'none', consentVersion: CONSENT_VERSION });
