@@ -71,4 +71,23 @@ test('ping sprawdza token bez zdjęcia', async () => {
   const bad = await fetch(base + '/v1/ping', {method:'POST', headers:{Authorization:'Bearer zly'}});
   assert.equal(bad.status, 401);
 });
+test('walidacja dowodu: VIN z I/O, data PL i kod paliwa zachowane do sprawdzenia', () => {
+  const out = validateResult('registration', {
+    vin: 'WVWZZZ1KZAW00000I', plate: 'WA 12345', fuel: 'D',
+    firstRegistrationDate: '14.03.2012', engineCapacityCm3: 1910.0, enginePowerKw: 88.0,
+    uncertain: ['vin'],
+  });
+  assert.equal(out.vin, 'WVWZZZ1KZAW000001');
+  assert.ok(out.uncertain.includes('vin'));
+  assert.equal(out.plate, 'WA12345');
+  assert.equal(out.fuel, 'Diesel');
+  assert.equal(out.firstRegistrationDate, '2012-03-14');
+  assert.equal(out.engineCapacityCm3, 1910);
+  assert.equal(out.enginePowerKw, 88);
+});
+test('ping głęboki testuje AI (mock)', async () => {
+  const r = await fetch(base + '/v1/ping', {method:'POST', headers:{'Content-Type':'application/json', Authorization:'Bearer test-token'}, body: JSON.stringify({testAi:true})});
+  const j = await r.json();
+  assert.equal(r.status, 200); assert.equal(j.aiOk, true); assert.ok(j.documentModel);
+});
 test.after(() => server.close());
