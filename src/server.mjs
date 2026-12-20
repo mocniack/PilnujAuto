@@ -13,13 +13,36 @@ const MAX_BODY = Number(process.env.MAX_BODY_BYTES || 8 * 1024 * 1024);
 const RATE_LIMIT = Number(process.env.RATE_LIMIT_PER_HOUR || 60);
 const APP_TOKEN = process.env.APP_TOKEN || '';
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite';
+// Modele 2.5 są wycofane dla nowych projektów Gemini API (od 2026-12-01
+// gemini-2.5-flash zwraca nowym użytkownikom 404 „no longer available to
+// new users”, a gemini-2.5-flash-lite wymaga wcześniejszego użycia 2.5).
+// Klucz Michała powstał w nowym projekcie AI Studio, więc stare nazwy
+// dawały ai_http_404 mimo poprawnego tokenu. Aktualne zamienniki Google:
+// lekki gemini-3.5-flash-lite, mocny gemini-3.8-flash. Stare wartości
+// w zmiennych środowiskowych mapujemy na zamienniki, żeby zapomniany
+// wpis w panelu hostingu nie psuł skanów po wdrożeniu.
+const RETIRED_MODELS = new Map([
+  ['gemini-2.5-flash', 'gemini-3.8-flash'],
+  ['gemini-2.5-flash-lite', 'gemini-3.5-flash-lite'],
+  ['gemini-2.5-pro', 'gemini-3.8-flash'],
+  ['gemini-2.0-flash', 'gemini-3.5-flash-lite'],
+  ['gemini-2.0-flash-lite', 'gemini-3.5-flash-lite'],
+]);
+const resolveModel = (value, fallback) => {
+  const name = String(value || '').trim().replace(/^models\//, '');
+  if (!name) return fallback;
+  return RETIRED_MODELS.get(name) || name;
+};
+const GEMINI_MODEL = resolveModel(process.env.GEMINI_MODEL, 'gemini-3.5-flash-lite');
 // Dokumenty z drobnymi numerami (dowód, polisy) czyta mocniejszy model:
-// flash-lite gubił VIN/tablicę z obróconego zdjęcia dowodu i zwracał je
+// lekki model gubił VIN/tablicę z obróconego zdjęcia dowodu i zwracał je
 // jako niepewne/null, mimo poprawnego tokenu i połączenia.
-const GEMINI_MODEL_STRONG = process.env.GEMINI_MODEL_STRONG || 'gemini-2.5-flash';
+const GEMINI_MODEL_STRONG = resolveModel(process.env.GEMINI_MODEL_STRONG, 'gemini-3.8-flash');
 const STRONG_TYPES = new Set(['registration', 'policy', 'culprit-policy', 'policy-terms']);
 const modelFor = (type) => (STRONG_TYPES.has(type) ? GEMINI_MODEL_STRONG : GEMINI_MODEL);
+// Gdyby wybrany model był niedostępny dla klucza (404), próbujemy drugi
+// aktualny model zamiast od razu spadać na offline OCR w APK.
+const modelsFor = (type) => [...new Set([modelFor(type), GEMINI_MODEL, GEMINI_MODEL_STRONG])];
 const MOCK = process.env.MOCK_AI === '1';
 const CONSENT_VERSION = '2026-12-20';
 
@@ -82,8 +105,18 @@ function send(res, status, obj) {
   res.end(body);
 }
 
-async function callGemini(type, mimeType, imageBase64) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelFor(type)}:generateContent`;
+// Komunikat błędu Google bez klucza i bez treści zdjęcia — do diagnostyki
+// w APK (np. „model … is no longer available to new users”).
+async function aiErrorDetail(r) {
+  try {
+    const data = await r.json();
+    const msg = String(data?.error?.message || '');
+    return msg.replace(/[^\p{L}\p{N} .,:;()/_+\-]/gu, '').slice(0, 200) || undefined;
+  } catch { return undefined; }
+}
+
+async function callGeminiOnce(model, type, mimeType, imageBase64) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 45_000);
   try {
@@ -96,10 +129,17 @@ async function callGemini(type, mimeType, imageBase64) {
           { text: buildPrompt(type) },
           { inline_data: { mime_type: mimeType, data: imageBase64 } },
         ] }],
-        generationConfig: { responseMimeType: 'application/json', temperature: 0 },
+        // Bez temperature/topP/topK: modele Gemini 3.x je ignorują
+        // (wycofane), a przyszłe generacje mają je odrzucać błędem 400.
+        generationConfig: { responseMimeType: 'application/json' },
       }),
     });
-    if (!r.ok) throw new Error('ai_http_' + r.status);
+    if (!r.ok) {
+      const err = new Error('ai_http_' + r.status);
+      err.status = r.status;
+      err.detail = await aiErrorDetail(r);
+      throw err;
+    }
     const data = await r.json();
     const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
     // Model czasem owija JSON w ```json ... ``` mimo responseMimeType.
@@ -111,33 +151,54 @@ async function callGemini(type, mimeType, imageBase64) {
   }
 }
 
+async function callGemini(type, mimeType, imageBase64) {
+  let lastError;
+  for (const model of modelsFor(type)) {
+    try {
+      const result = await callGeminiOnce(model, type, mimeType, imageBase64);
+      return { result, model };
+    } catch (e) {
+      lastError = e;
+      // Tylko niedostępny model (404) uzasadnia próbę na drugim modelu;
+      // inne błędy (klucz, limit, sieć) zwracamy od razu.
+      if (e?.status !== 404) throw e;
+    }
+  }
+  throw lastError;
+}
+
 // Głęboki test klucza Gemini bez zdjęcia i bez danych klienta: samo
 // „klucz ustawiony” nie znaczy, że działa (billing, quota, model).
 async function pingGemini() {
   if (MOCK) return { aiOk: true, model: GEMINI_MODEL_STRONG };
   if (!GEMINI_API_KEY) return { aiOk: false, aiError: 'ai_no_key' };
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 20_000);
-  try {
-    const r = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL_STRONG}:generateContent`,
-      {
-        method: 'POST',
-        signal: ctrl.signal,
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: 'Zwróć wyłącznie JSON: {"ok":true}' }] }],
-          generationConfig: { responseMimeType: 'application/json', temperature: 0, maxOutputTokens: 32 },
-        }),
-      },
-    );
-    if (!r.ok) return { aiOk: false, aiError: 'ai_http_' + r.status, model: GEMINI_MODEL_STRONG };
-    return { aiOk: true, model: GEMINI_MODEL_STRONG };
-  } catch (e) {
-    return { aiOk: false, aiError: e?.name === 'AbortError' ? 'ai_timeout' : 'ai_network', model: GEMINI_MODEL_STRONG };
-  } finally {
-    clearTimeout(timer);
+  let last = { aiOk: false, aiError: 'ai_network', model: GEMINI_MODEL_STRONG };
+  for (const model of [...new Set([GEMINI_MODEL_STRONG, GEMINI_MODEL])]) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 20_000);
+    try {
+      const r = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: 'POST',
+          signal: ctrl.signal,
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: 'Zwróć wyłącznie JSON: {"ok":true}' }] }],
+            generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 512 },
+          }),
+        },
+      );
+      if (r.ok) return { aiOk: true, model };
+      last = { aiOk: false, aiError: 'ai_http_' + r.status, aiDetail: await aiErrorDetail(r), model };
+      if (r.status !== 404) return last;
+    } catch (e) {
+      return { aiOk: false, aiError: e?.name === 'AbortError' ? 'ai_timeout' : 'ai_network', model };
+    } finally {
+      clearTimeout(timer);
+    }
   }
+  return last;
 }
 
 export const server = http.createServer(async (req, res) => {
@@ -233,16 +294,17 @@ export const server = http.createServer(async (req, res) => {
   if (imageBase64.length < 100) return done(400, { error: 'no_image' });
 
   try {
-    const raw = MOCK
-      ? { uncertain: [], notes: ['Tryb testowy MOCK_AI — brak prawdziwego odczytu.'] }
+    const { result: raw, model } = MOCK
+      ? { result: { uncertain: [], notes: ['Tryb testowy MOCK_AI — brak prawdziwego odczytu.'] }, model: modelFor(type) }
       : await callGemini(type, mimeType, imageBase64);
     const result = validateResult(type, raw);
-    return done(200, { ok: true, type, result, stored: false, model: modelFor(type) });
+    return done(200, { ok: true, type, result, stored: false, model });
   } catch (e) {
-    // Tylko kod błędu AI do diagnostyki (bez klucza i bez treści zdjęcia).
+    // Tylko kod i komunikat błędu AI do diagnostyki (bez klucza i zdjęcia).
     const aiError = String(e?.message || 'ai_error').replace(/[^a-z0-9_]/gi, '').slice(0, 40);
+    const aiDetail = e?.detail || undefined;
     console.error(JSON.stringify({ t: new Date().toISOString(), path, type, aiError }));
-    return done(502, { error: 'ai_unavailable', aiError,
+    return done(502, { error: 'ai_unavailable', aiError, aiDetail,
       message: 'Nie udało się odczytać zdjęcia. Wpisz dane ręcznie — aplikacja nie zgaduje.' });
   } finally {
     // Jawne zwolnienie referencji do zdjęcia; nic nie trafia na dysk ani do bazy.
