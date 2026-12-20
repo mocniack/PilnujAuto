@@ -4,9 +4,17 @@
 // sprawcy, które są potrzebne do odnalezienia sprawcy.
 export const SCAN_TYPES = {
   registration: {
-    label: 'Dowód rejestracyjny',
-    fields: 'make, model, year, firstRegistrationDate (pole B, format YYYY-MM-DD), fuel, engineCapacityCm3 (P.1), enginePowerKw (P.2), vin (pole E, dokładnie 17 znaków), plate, inspectionValidUntil (data badania technicznego SKP), maxMassKg',
-    extra: 'Data pierwszej rejestracji wyłącznie z pola B. Data wydania dowodu (pole I) nigdy nie jest datą pierwszej rejestracji. VIN wyłącznie jako samodzielny 17-znakowy token z pola E; seria i numer dowodu to nie VIN. Nie odczytuj danych właściciela.',
+    label: 'Polski dowód rejestracyjny',
+    fields: 'make (D.1), model (D.3, a gdy puste D.2), year, firstRegistrationDate (pole B, format YYYY-MM-DD), fuel (jedna z wartości: Benzyna, Diesel, Benzyna + LPG, Hybryda, Elektryczny), engineCapacityCm3 (P.1, liczba całkowita cm3), enginePowerKw (P.2, kW), vin (pole E, dokładnie 17 znaków), plate (pole A), inspectionValidUntil (tylko wyraźny wpis/pieczątka badania technicznego SKP), maxMassKg',
+    extra: [
+      'Zdjęcie bywa obrócone o 90 stopni i pokazuje jedną albo obie strony dowodu — czytaj pola po wydrukowanych kodach (A, B, D.1, D.2, D.3, E, P.1, P.2, P.3), niezależnie od orientacji zdjęcia.',
+      'Numery (VIN, tablica, daty, P.1, P.2) przepisuj znak po znaku, powoli, dokładnie jak wydrukowano. VIN ma dokładnie 17 znaków i nigdy nie zawiera liter I, O ani Q — taki znak w polu E to cyfra 1 albo 0.',
+      'Jeśli pole jest widoczne i da się je odczytać, zwróć odczytaną wartość nawet przy wątpliwości co do pojedynczego znaku i dodaj nazwę pola do uncertain — aplikacja pokaże ją użytkownikowi do sprawdzenia z dokumentem. Null zwracaj tylko, gdy pola nie widać na zdjęciu albo nie da się go odczytać wcale.',
+      'Data pierwszej rejestracji wyłącznie z pola B. Data wydania dowodu (pole I) i okres ważności (pole H) nigdy nie są datą pierwszej rejestracji ani terminem badania. Daty z dowodu (dzień.miesiąc.rok) zwróć jako YYYY-MM-DD.',
+      'VIN wyłącznie jako samodzielny 17-znakowy numer z pola E; seria i numer dowodu (napis SERIA DR/... na marginesie) to nie VIN i nie wolno z niej składać VIN. Tablica wyłącznie z pola A.',
+      'Pojemność tylko z P.1 (np. 1910,00 cm3 = 1910), moc tylko z P.2 w kW (nie przeliczaj na KM), paliwo z P.3 (D = Diesel, P = Benzyna). Masy F.1/F.2/G, homologacja K, numer silnika P.5 i obroty P.4 to nie te dane.',
+      'Nie odczytuj danych właściciela.',
+    ].join(' '),
   },
   policy: {
     label: 'Polisa OC/AC (własna)',
@@ -71,7 +79,7 @@ export function buildPrompt(type) {
     'Jesteś precyzyjnym odczytem dokumentów samochodowych dla aplikacji PilnujAuto.',
     `Typ dokumentu: ${spec.label}.`,
     `Zwróć wyłącznie JSON o polach: ${spec.fields}, uncertain: [nazwy pól niepewnych], notes: [krótkie uwagi po polsku].`,
-    'Nigdy nie zgaduj. Pole nieczytelne, nieobecne albo wątpliwe = null i nazwa pola w uncertain.',
+    'Nigdy nie zgaduj ani nie uzupełniaj z wiedzy o aucie. Pole nieobecne albo nieczytelne = null i nazwa pola w uncertain. Pole widoczne, ale wątpliwe co do znaku: zwróć odczytaną wartość i dodaj nazwę pola do uncertain, żeby użytkownik sprawdził ją z dokumentem (wyjątek: polisa sprawcy — tam wątpliwy numer zawsze null).',
     spec.extra,
     'Nie zwracaj żadnego tekstu poza JSON.',
   ].join('\n');

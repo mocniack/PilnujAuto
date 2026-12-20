@@ -1,17 +1,30 @@
 // Walidacja wyniku AI po stronie serwera. Błędna wartość = null + uncertain,
-// nigdy poprawianie „na oko”.
+// nigdy poprawianie „na oko”. Wyjątek: jednoznaczne normalizacje formatu
+// (I/O/Q w VIN, data dzień.miesiąc.rok, kod paliwa P.3) zachowują wartość
+// i oznaczają pole jako uncertain do sprawdzenia z dokumentem.
 const VIN_RE = /^[A-HJ-NPR-Z0-9]{17}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function cleanDate(v) {
-  if (typeof v !== 'string' || !DATE_RE.test(v)) return null;
-  const d = new Date(v + 'T00:00:00Z');
-  return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== v ? null : v;
+  if (typeof v !== 'string') return null;
+  let s = v.trim();
+  const pl = s.match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/);
+  if (pl) s = `${pl[3]}-${pl[2].padStart(2, '0')}-${pl[1].padStart(2, '0')}`;
+  if (!DATE_RE.test(s)) return null;
+  const d = new Date(s + 'T00:00:00Z');
+  return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== s ? null : s;
 }
 function cleanNumber(v, min, max) {
   const n = typeof v === 'string' ? Number(v.replace(/[^\d.]/g, '')) : v;
   return typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max ? n : null;
 }
+const FUEL_MAP = {
+  D: 'Diesel', DIESEL: 'Diesel', 'OLEJ NAPĘDOWY': 'Diesel', 'OLEJ NAPEDOWY': 'Diesel',
+  P: 'Benzyna', BENZYNA: 'Benzyna', PETROL: 'Benzyna',
+  LPG: 'Benzyna + LPG', 'P+LPG': 'Benzyna + LPG', 'BENZYNA + LPG': 'Benzyna + LPG',
+  'P/EE': 'Hybryda', HYBRYDA: 'Hybryda', HYBRID: 'Hybryda',
+  EE: 'Elektryczny', ELEKTRYCZNY: 'Elektryczny', ELECTRIC: 'Elektryczny',
+};
 
 export function validateResult(type, raw) {
   const out = raw && typeof raw === 'object' ? { ...raw } : {};
@@ -24,11 +37,29 @@ export function validateResult(type, raw) {
   }
 
   if ('vin' in out) {
-    const vin = typeof out.vin === 'string' ? out.vin.toUpperCase().replace(/[\s-]/g, '') : null;
-    if (vin && VIN_RE.test(vin)) out.vin = vin; else flag('vin');
+    const rawVin = typeof out.vin === 'string' ? out.vin.toUpperCase().replace(/[\s-]/g, '') : null;
+    // VIN nigdy nie zawiera I/O/Q: taki znak to cyfra 1/0. Zachowujemy
+    // odczyt i oznaczamy do sprawdzenia zamiast kasować cały numer.
+    const vin = rawVin ? rawVin.replace(/I/g, '1').replace(/[OQ]/g, '0') : null;
+    if (vin && VIN_RE.test(vin)) {
+      out.vin = vin;
+      if (vin !== rawVin) uncertain.add('vin');
+    } else flag('vin');
+  }
+  if ('plate' in out && out.plate != null) {
+    const plate = String(out.plate).toUpperCase().replace(/[\s-]/g, '');
+    if (/^[A-Z0-9]{4,10}$/.test(plate) && /\d/.test(plate)) out.plate = plate;
+    else flag('plate');
+  }
+  if ('fuel' in out && out.fuel != null) {
+    const fuel = FUEL_MAP[String(out.fuel).trim().toUpperCase()];
+    if (fuel) out.fuel = fuel; else flag('fuel');
   }
   for (const f of ['firstRegistrationDate', 'inspectionValidUntil', 'validFrom', 'validTo', 'serviceDate', 'nextDate']) {
-    if (f in out && out[f] != null && !cleanDate(out[f])) flag(f);
+    if (f in out && out[f] != null) {
+      const d = cleanDate(out[f]);
+      if (d) out[f] = d; else flag(f);
+    }
   }
   if (type === 'registration' && out.firstRegistrationDate && out.inspectionValidUntil
       && out.inspectionValidUntil <= out.firstRegistrationDate) {
@@ -38,7 +69,7 @@ export function validateResult(type, raw) {
       ['engineCapacityCm3', 300, 10000], ['enginePowerKw', 10, 1500], ['year', 1950, 2100]]) {
     if (f in out && out[f] != null) {
       const n = cleanNumber(out[f], min, max);
-      if (n == null) flag(f); else out[f] = n;
+      if (n == null) flag(f); else out[f] = Math.round(n);
     }
   }
   if (out.mileageKm != null && out.nextMileageKm != null && out.nextMileageKm <= out.mileageKm) {

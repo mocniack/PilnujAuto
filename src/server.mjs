@@ -14,6 +14,12 @@ const RATE_LIMIT = Number(process.env.RATE_LIMIT_PER_HOUR || 60);
 const APP_TOKEN = process.env.APP_TOKEN || '';
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite';
+// Dokumenty z drobnymi numerami (dowód, polisy) czyta mocniejszy model:
+// flash-lite gubił VIN/tablicę z obróconego zdjęcia dowodu i zwracał je
+// jako niepewne/null, mimo poprawnego tokenu i połączenia.
+const GEMINI_MODEL_STRONG = process.env.GEMINI_MODEL_STRONG || 'gemini-2.5-flash';
+const STRONG_TYPES = new Set(['registration', 'policy', 'culprit-policy', 'policy-terms']);
+const modelFor = (type) => (STRONG_TYPES.has(type) ? GEMINI_MODEL_STRONG : GEMINI_MODEL);
 const MOCK = process.env.MOCK_AI === '1';
 const CONSENT_VERSION = '2026-12-20';
 
@@ -77,7 +83,7 @@ function send(res, status, obj) {
 }
 
 async function callGemini(type, mimeType, imageBase64) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelFor(type)}:generateContent`;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 45_000);
   try {
@@ -96,7 +102,39 @@ async function callGemini(type, mimeType, imageBase64) {
     if (!r.ok) throw new Error('ai_http_' + r.status);
     const data = await r.json();
     const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
-    return JSON.parse(text);
+    // Model czasem owija JSON w ```json ... ``` mimo responseMimeType.
+    const cleaned = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+    try { return JSON.parse(cleaned); }
+    catch { throw new Error('ai_bad_json'); }
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Głęboki test klucza Gemini bez zdjęcia i bez danych klienta: samo
+// „klucz ustawiony” nie znaczy, że działa (billing, quota, model).
+async function pingGemini() {
+  if (MOCK) return { aiOk: true, model: GEMINI_MODEL_STRONG };
+  if (!GEMINI_API_KEY) return { aiOk: false, aiError: 'ai_no_key' };
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 20_000);
+  try {
+    const r = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL_STRONG}:generateContent`,
+      {
+        method: 'POST',
+        signal: ctrl.signal,
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: 'Zwróć wyłącznie JSON: {"ok":true}' }] }],
+          generationConfig: { responseMimeType: 'application/json', temperature: 0, maxOutputTokens: 32 },
+        }),
+      },
+    );
+    if (!r.ok) return { aiOk: false, aiError: 'ai_http_' + r.status, model: GEMINI_MODEL_STRONG };
+    return { aiOk: true, model: GEMINI_MODEL_STRONG };
+  } catch (e) {
+    return { aiOk: false, aiError: e?.name === 'AbortError' ? 'ai_timeout' : 'ai_network', model: GEMINI_MODEL_STRONG };
   } finally {
     clearTimeout(timer);
   }
@@ -145,7 +183,8 @@ export const server = http.createServer(async (req, res) => {
 
   if (req.method === 'GET' && path === '/health') {
     return done(200, { ok: true, service: 'pilnujauto-scan', storage: 'none', consentVersion: CONSENT_VERSION,
-      tokenRequired: Boolean(APP_TOKEN), aiConfigured: MOCK || Boolean(GEMINI_API_KEY), model: GEMINI_MODEL });
+      tokenRequired: Boolean(APP_TOKEN), aiConfigured: MOCK || Boolean(GEMINI_API_KEY),
+      model: GEMINI_MODEL, documentModel: GEMINI_MODEL_STRONG });
   }
   // Diagnostyka tokenu bez zdjęcia: APK sprawdza, czy wpisany token
   // zgadza się z APP_TOKEN na Renderze i czy klucz Gemini jest ustawiony.
@@ -153,7 +192,17 @@ export const server = http.createServer(async (req, res) => {
     if (APP_TOKEN && req.headers.authorization !== `Bearer ${APP_TOKEN}`) {
       return done(401, { error: 'unauthorized', message: 'Token nie zgadza się z tokenem serwera.' });
     }
-    return done(200, { ok: true, tokenOk: true, aiConfigured: MOCK || Boolean(GEMINI_API_KEY), model: GEMINI_MODEL });
+    // Opcjonalny głęboki test: {testAi:true} sprawdza, czy klucz Gemini
+    // naprawdę działa na modelu dokumentów (bez zdjęcia i danych).
+    let testAi = false;
+    try {
+      const chunks = [];
+      for await (const chunk of req) { bytes += chunk.length; if (bytes <= 4096) chunks.push(chunk); }
+      testAi = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')?.testAi === true;
+    } catch { /* pusty ping = sam token */ }
+    const ai = testAi ? await pingGemini() : {};
+    return done(200, { ok: true, tokenOk: true, aiConfigured: MOCK || Boolean(GEMINI_API_KEY),
+      model: GEMINI_MODEL, documentModel: GEMINI_MODEL_STRONG, ...ai });
   }
   if (req.method !== 'POST' || path !== '/v1/scan') return done(404, { error: 'not_found' });
   if (APP_TOKEN && req.headers.authorization !== `Bearer ${APP_TOKEN}`) return done(401, { error: 'unauthorized' });
@@ -188,7 +237,7 @@ export const server = http.createServer(async (req, res) => {
       ? { uncertain: [], notes: ['Tryb testowy MOCK_AI — brak prawdziwego odczytu.'] }
       : await callGemini(type, mimeType, imageBase64);
     const result = validateResult(type, raw);
-    return done(200, { ok: true, type, result, stored: false });
+    return done(200, { ok: true, type, result, stored: false, model: modelFor(type) });
   } catch (e) {
     // Tylko kod błędu AI do diagnostyki (bez klucza i bez treści zdjęcia).
     const aiError = String(e?.message || 'ai_error').replace(/[^a-z0-9_]/gi, '').slice(0, 40);
