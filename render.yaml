@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: pilnujauto-scan
+    runtime: docker
+    region: frankfurt
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: APP_TOKEN
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: RATE_SALT
+        sync: false
