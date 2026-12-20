@@ -54,4 +54,21 @@ test('walidacja odrzuca zly VIN i dane osobowe', () => {
   assert.equal(out.vin, null); assert.ok(out.uncertain.includes('vin'));
   assert.equal(out.ownerName, undefined); assert.equal(out.pesel, undefined);
 });
+test('CORS preflight z WebView (Origin null) przechodzi', async () => {
+  const r = await fetch(base + '/v1/scan', {method:'OPTIONS', headers:{Origin:'null','Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'authorization,content-type'}});
+  assert.equal(r.status, 204);
+  assert.equal(r.headers.get('access-control-allow-origin'), '*');
+  assert.match(r.headers.get('access-control-allow-headers'), /Authorization/);
+});
+test('odpowiedź skanu ma nagłówek CORS', async () => {
+  const r = await fetch(base + '/v1/scan', {method:'POST', headers:{Origin:'null','Content-Type':'application/json', Authorization:'Bearer test-token'}, body: JSON.stringify({type:'odometer', imageBase64: img, consent:true, consentVersion:'2026-12-20'})});
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('access-control-allow-origin'), '*');
+});
+test('ping sprawdza token bez zdjęcia', async () => {
+  const ok = await fetch(base + '/v1/ping', {method:'POST', headers:{Authorization:'Bearer test-token'}});
+  assert.equal(ok.status, 200); assert.equal((await ok.json()).tokenOk, true);
+  const bad = await fetch(base + '/v1/ping', {method:'POST', headers:{Authorization:'Bearer zly'}});
+  assert.equal(bad.status, 401);
+});
 test.after(() => server.close());
