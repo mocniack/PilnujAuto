@@ -51,6 +51,18 @@ function rateLimited(req) {
   return list.length > RATE_LIMIT;
 }
 
+// APK działa w WebView z origin file:// (Origin: null), więc fetch
+// z nagłówkiem Authorization wywołuje preflight OPTIONS. Bez CORS
+// przeglądarka blokowała każdy skan i APK cicho spadał na offline OCR.
+// Autoryzacja jest tokenem Bearer (bez cookies), więc ACAO * jest tu
+// bezpieczne — token nadal jest wymagany do każdego skanu.
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+  'Access-Control-Max-Age': '86400',
+};
+
 function send(res, status, obj) {
   const body = JSON.stringify(obj);
   res.writeHead(status, {
@@ -59,6 +71,7 @@ function send(res, status, obj) {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',
     'Content-Security-Policy': "default-src 'none'",
+    ...CORS_HEADERS,
   });
   res.end(body);
 }
@@ -124,8 +137,23 @@ export const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (req.method === 'OPTIONS') {
+    log(204);
+    res.writeHead(204, { ...CORS_HEADERS, 'Content-Length': '0' });
+    return res.end();
+  }
+
   if (req.method === 'GET' && path === '/health') {
-    return done(200, { ok: true, service: 'pilnujauto-scan', storage: 'none', consentVersion: CONSENT_VERSION });
+    return done(200, { ok: true, service: 'pilnujauto-scan', storage: 'none', consentVersion: CONSENT_VERSION,
+      tokenRequired: Boolean(APP_TOKEN), aiConfigured: MOCK || Boolean(GEMINI_API_KEY), model: GEMINI_MODEL });
+  }
+  // Diagnostyka tokenu bez zdjęcia: APK sprawdza, czy wpisany token
+  // zgadza się z APP_TOKEN na Renderze i czy klucz Gemini jest ustawiony.
+  if (req.method === 'POST' && path === '/v1/ping') {
+    if (APP_TOKEN && req.headers.authorization !== `Bearer ${APP_TOKEN}`) {
+      return done(401, { error: 'unauthorized', message: 'Token nie zgadza się z tokenem serwera.' });
+    }
+    return done(200, { ok: true, tokenOk: true, aiConfigured: MOCK || Boolean(GEMINI_API_KEY), model: GEMINI_MODEL });
   }
   if (req.method !== 'POST' || path !== '/v1/scan') return done(404, { error: 'not_found' });
   if (APP_TOKEN && req.headers.authorization !== `Bearer ${APP_TOKEN}`) return done(401, { error: 'unauthorized' });
@@ -162,7 +190,10 @@ export const server = http.createServer(async (req, res) => {
     const result = validateResult(type, raw);
     return done(200, { ok: true, type, result, stored: false });
   } catch (e) {
-    return done(502, { error: 'ai_unavailable',
+    // Tylko kod błędu AI do diagnostyki (bez klucza i bez treści zdjęcia).
+    const aiError = String(e?.message || 'ai_error').replace(/[^a-z0-9_]/gi, '').slice(0, 40);
+    console.error(JSON.stringify({ t: new Date().toISOString(), path, type, aiError }));
+    return done(502, { error: 'ai_unavailable', aiError,
       message: 'Nie udało się odczytać zdjęcia. Wpisz dane ręcznie — aplikacja nie zgaduje.' });
   } finally {
     // Jawne zwolnienie referencji do zdjęcia; nic nie trafia na dysk ani do bazy.
