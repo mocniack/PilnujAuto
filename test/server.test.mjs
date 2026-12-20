@@ -36,6 +36,9 @@ test('serwer nie udostępnia plików spoza wizytówki', async () => {
 test('health bez przechowywania', async () => {
   const r = await fetch(base + '/health'); const j = await r.json();
   assert.equal(j.storage, 'none');
+  // Modele 2.5 zwracają nowym projektom 404 — health ma pokazywać aktualne.
+  assert.equal(j.model, 'gemini-3.5-flash-lite');
+  assert.equal(j.documentModel, 'gemini-3.8-flash');
 });
 test('brak zgody = odmowa', async () => {
   const r = await post({type:'registration', imageBase64: img});
