@@ -9,6 +9,30 @@ const base = `http://127.0.0.1:${server.address().port}`;
 const img = Buffer.alloc(300, 1).toString('base64');
 const post = (body, token='test-token') => fetch(base + '/v1/scan', {method:'POST', headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`}, body: JSON.stringify(body)});
 
+test('strona główna pokazuje wizytówkę PilnujAuto', async () => {
+  const r = await fetch(base + '/');
+  const html = await r.text();
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get('content-type'), /text\/html/);
+  assert.match(html, /Kompleksowa obsługa auta w jednej aplikacji/);
+  assert.match(html, /assets\/logo\.png/);
+});
+test('polityka prywatności i logo są dostępne', async () => {
+  const privacy = await fetch(base + '/prywatnosc.html');
+  assert.equal(privacy.status, 200);
+  assert.match(await privacy.text(), /Polityka prywatności PilnujAuto/);
+
+  const logo = await fetch(base + '/assets/logo.png');
+  assert.equal(logo.status, 200);
+  assert.equal(logo.headers.get('content-type'), 'image/png');
+  assert.ok((await logo.arrayBuffer()).byteLength > 1000);
+});
+test('serwer nie udostępnia plików spoza wizytówki', async () => {
+  for (const path of ['/../src/server.mjs', '/src/server.mjs', '/.env.example', '/site/index.html']) {
+    const r = await fetch(base + path);
+    assert.equal(r.status, 404, path);
+  }
+});
 test('health bez przechowywania', async () => {
   const r = await fetch(base + '/health'); const j = await r.json();
   assert.equal(j.storage, 'none');
