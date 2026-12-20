@@ -7,7 +7,7 @@ w pamięci RAM, wynik wraca na telefon, nic nie trafia do bazy ani na dysk.
 ## Co jest gotowe
 
 - `src/server.mjs` — serwer Node bez zależności i bez bazy danych.
-  - `GET /health`, `POST /v1/scan`
+  - `GET /` — strona wizytówka z `site/`, `GET /health`, `POST /v1/scan`
   - typy skanów: dowód rejestracyjny, polisa OC/AC, warunki polisy, polisa
     sprawcy, naklejka olejowa (z odhaczonymi filtrami), naklejka elementu,
     faktura, licznik, tabliczka znamionowa, kontrolki, uszkodzenia, formularz
@@ -18,12 +18,13 @@ w pamięci RAM, wynik wraca na telefon, nic nie trafia do bazy ani na dysk.
   - walidacja wyniku: VIN tylko 17 znaków, daty i przebiegi sprawdzane,
     dane osobowe (imię, adres, PESEL, telefon, e-mail) usuwane z wyniku,
     niepewne pola = `null` + lista `uncertain` do ręcznego wpisania
-- `site/` — strona wizytówka PilnujAuto gotowa do wdrożenia (index, polityka
-  prywatności, logo), opis kompleksowej obsługi: ubezpieczenia, mechanika,
-  blacharka, zgłaszanie szkód.
+- `site/` — strona wizytówka PilnujAuto (index, polityka prywatności, logo),
+  serwowana przez ten sam proces pod `/`, opis kompleksowej obsługi:
+  ubezpieczenia, mechanika, blacharka, zgłaszanie szkód. Serwer udostępnia
+  tylko zamkniętą listę plików wizytówki.
 - `docs/klient-apk.js` — fragment do wpięcia w APK + tekst zgody.
 - `Dockerfile`, `render.yaml` (Frankfurt), `fly.toml` (Frankfurt).
-- Testy: `npm test` — 5 testów, wszystkie przechodzą (tryb MOCK_AI).
+- Testy: `npm test` — 8 testów, wszystkie przechodzą (tryb MOCK_AI).
 
 ## Wdrożenie serwera (darmowy hosting w UE)
 
@@ -35,7 +36,8 @@ Alternatywa: Fly.io Frankfurt (darmowy limit wymaga karty).
    albo wgraj go jako nowy Web Service z `render.yaml`.
 2. Ustaw zmienne środowiskowe w panelu hostingu (nie w kodzie):
    `APP_TOKEN` (długi losowy), `GEMINI_API_KEY`, `RATE_SALT`.
-3. Hosting sam daje HTTPS. Sprawdź `https://<adres>/health`.
+3. Hosting sam daje HTTPS. Sprawdź `https://<adres>/` (wizytówka) oraz
+   `https://<adres>/health` (API).
 4. W APK ustaw adres serwera i token, pokaż zgodę przed pierwszym skanem.
 
 ### Klucz AI — ważne
@@ -59,8 +61,8 @@ Alternatywa: Fly.io Frankfurt (darmowy limit wymaga karty).
 
 ## Strona i domena
 
-- Strona w `site/` wdraża się za darmo np. na Cloudflare Pages (darmowy plan,
-  adres `*.pages.dev` bez domeny) albo Render Static Site (Frankfurt).
+- Strona w `site/` działa pod tym samym adresem Rendera co API; osobny
+  hosting statyczny nie jest potrzebny.
 - **pilnujauto.pl była zajęta** przy sprawdzeniu 2026-12-20 w home.pl
   (https://home.pl/szukaj-domeny/#d:pilnujauto.pl) — nie da się jej po prostu
   zarejestrować. Opcje: odkupienie od właściciela (giełda premium.pl /

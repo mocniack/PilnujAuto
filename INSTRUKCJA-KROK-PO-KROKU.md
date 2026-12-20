@@ -6,7 +6,8 @@ Nic nie założono na dane Michała, nic nie kupiono. Poniżej tylko kroki wymag
 1. Załóż konto na render.com (logowanie Google/GitHub Michała).
 2. New → Blueprint / Web Service → wgraj folder `pilnujauto-serwer` (jest `render.yaml`, region Frankfurt, plan free, health `/health`).
 3. W Environment ustaw: `APP_TOKEN` (długi losowy, wygeneruj menedżerem haseł), `GEMINI_API_KEY`, `RATE_SALT` (długi losowy). Nie wpisuj ich do kodu ani czatu.
-4. Deploy. Otwórz `https://<adres-render>/health` — ma zwrócić OK i `stored:false`.
+4. Deploy. Otwórz `https://<adres-render>/` — ma pokazać wizytówkę PilnujAuto,
+   a `https://<adres-render>/health` ma zwrócić OK.
 5. Uwaga: darmowy Render usypia po ~15 min, pierwszy skan może czekać ok. minuty.
 
 ## 2. Klucz AI (płatne Gemini API)
@@ -16,8 +17,9 @@ Nic nie założono na dane Michała, nic nie kupiono. Poniżej tylko kroki wymag
 4. Do danych klientów nie używaj darmowego poziomu; przed produkcją potwierdź DPA/region UE (to nie porada prawna).
 
 ## 3. Strona wizytówka (bez domeny na start)
-1. Cloudflare Pages (konto Michała) → Create project → Upload `site/` → adres `*.pages.dev`, albo Render Static Site z folderem `site`.
-2. Sprawdź stronę i `prywatnosc.html` na telefonie.
+1. Strona z `site/` jest serwowana przez ten sam Web Service pod adresem
+   głównym Rendera; osobny hosting statyczny nie jest potrzebny.
+2. Sprawdź stronę główną i `prywatnosc.html` na telefonie.
 
 ## 4. Domena — decyzja
 - `pilnujauto.pl` była zajęta przy sprawdzeniu 2026-12-20 w home.pl; nie kupować w ciemno, status alternatyw trzeba potwierdzić u rejestratora w momencie zakupu (RDAP/DNS z tego środowiska nie dał wiarygodnego statusu).

@@ -2,6 +2,7 @@ FROM node:22-alpine
 WORKDIR /app
 COPY package.json ./
 COPY src ./src
+COPY site ./site
 USER node
 ENV PORT=8080
 EXPOSE 8080
