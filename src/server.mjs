@@ -193,10 +193,9 @@ async function callGemini(type, mimeType, imageBase64) {
 // Cloudflare Workers AI (REST /ai/run/{model}). Zdjęcie idzie jako data URI
 // w treści wiadomości, tylko w pamięci tego zapytania — serwer niczego nie
 // zapisuje, a Cloudflare deklaruje brak retencji danych inferencji.
-export async function callCloudflare(type, mimeType, imageBase64) {
-  const model = cloudflareModelFor(type);
+async function cloudflareRequest(model, body, timeoutMs) {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 45_000);
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const r = await fetch(
       `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(CLOUDFLARE_ACCOUNT_ID)}/ai/run/${model}`,
@@ -204,14 +203,7 @@ export async function callCloudflare(type, mimeType, imageBase64) {
         method: 'POST',
         signal: ctrl.signal,
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${CLOUDFLARE_API_TOKEN}` },
-        body: JSON.stringify({
-          messages: [{ role: 'user', content: [
-            { type: 'text', text: buildPrompt(type) },
-            { type: 'image_url', image_url: { url: `data:${mimeType};base64,${imageBase64}` } },
-          ] }],
-          temperature: 0,
-          max_tokens: 1500,
-        }),
+        body: JSON.stringify(body),
       },
     );
     if (!r.ok) {
@@ -220,17 +212,50 @@ export async function callCloudflare(type, mimeType, imageBase64) {
       err.detail = await aiErrorDetail(r);
       throw err;
     }
-    const data = await r.json();
+    const data = await r.json().catch(() => null);
     if (data?.success === false) {
       const err = new Error('ai_http_' + (data?.errors?.[0]?.code || 'cf'));
       err.detail = String(data?.errors?.[0]?.message || '').replace(/[^\p{L}\p{N} .,:;()/_+\-]/gu, '').slice(0, 200) || undefined;
       throw err;
     }
-    const text = data?.result?.response ?? data?.result?.choices?.[0]?.message?.content ?? data?.choices?.[0]?.message?.content ?? '';
-    return { result: parseAiJson(typeof text === 'string' ? text : JSON.stringify(text)), model };
+    return data;
   } finally {
     clearTimeout(timer);
   }
+}
+
+// Pierwsze użycie modelu Llama na koncie Cloudflare wymaga zgody na
+// licencję Meta: Cloudflare odrzuca zapytanie błędem o „agree”/licencji,
+// dopóki konto nie wyśle promptu „agree” do tego modelu. Michał wyraźnie
+// zgodził się na licencję Meta 2026-12-21, więc przy takim błędzie serwer
+// raz wysyła „agree” na jego koncie i ponawia właściwe zapytanie — bez
+// tego każdy skan spadał na zapasowe Gemini na limicie. Inne błędy
+// (limit neuronów, zły token, sieć) nie wysyłają „agree”.
+const isLicenseError = (e) => /agree|licen[cs]e/i.test(`${e?.message || ''} ${e?.detail || ''}`);
+async function cloudflareWithAgree(model, run) {
+  try {
+    return await run();
+  } catch (e) {
+    if (!isLicenseError(e)) throw e;
+    await cloudflareRequest(model, { messages: [{ role: 'user', content: 'agree' }], max_tokens: 16 }, 20_000);
+    return run();
+  }
+}
+
+export async function callCloudflare(type, mimeType, imageBase64) {
+  const model = cloudflareModelFor(type);
+  return cloudflareWithAgree(model, async () => {
+    const data = await cloudflareRequest(model, {
+      messages: [{ role: 'user', content: [
+        { type: 'text', text: buildPrompt(type) },
+        { type: 'image_url', image_url: { url: `data:${mimeType};base64,${imageBase64}` } },
+      ] }],
+      temperature: 0,
+      max_tokens: 1500,
+    }, 45_000);
+    const text = data?.result?.response ?? data?.result?.choices?.[0]?.message?.content ?? data?.choices?.[0]?.message?.content ?? '';
+    return { result: parseAiJson(typeof text === 'string' ? text : JSON.stringify(text)), model };
+  });
 }
 
 // Główny odczyt: Cloudflare. Gemini jako zapas przy dowolnym błędzie
@@ -291,36 +316,21 @@ async function pingGemini() {
 }
 
 // Głęboki test Cloudflare bez zdjęcia: krótkie zapytanie tekstowe do
-// lekkiego modelu. Pierwsze użycie Llama wymaga zgody na licencję Meta
-// (prompt „agree”) — serwer jej za Michała nie składa, tylko pokaże błąd.
-async function pingCloudflare() {
+// lekkiego modelu. Przy błędzie licencji Meta serwer wysyła „agree”
+// i ponawia test (zgoda Michała z 2026-12-21, patrz cloudflareWithAgree),
+// więc pierwszy test połączenia sam odblokowuje model na koncie.
+export async function pingCloudflare() {
   if (!cloudflareConfigured()) return { aiOk: false, aiError: 'ai_no_key', provider: 'cloudflare', model: CLOUDFLARE_MODEL };
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 20_000);
   try {
-    const r = await fetch(
-      `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(CLOUDFLARE_ACCOUNT_ID)}/ai/run/${CLOUDFLARE_MODEL}`,
-      {
-        method: 'POST',
-        signal: ctrl.signal,
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${CLOUDFLARE_API_TOKEN}` },
-        body: JSON.stringify({ messages: [{ role: 'user', content: 'Zwróć wyłącznie JSON: {"ok":true}' }], max_tokens: 64 }),
-      },
-    );
-    if (r.ok) {
-      const data = await r.json().catch(() => null);
-      if (data?.success === false) {
-        return { aiOk: false, aiError: 'ai_http_' + (data?.errors?.[0]?.code || 'cf'),
-          aiDetail: String(data?.errors?.[0]?.message || '').replace(/[^\p{L}\p{N} .,:;()/_+\-]/gu, '').slice(0, 200) || undefined,
-          provider: 'cloudflare', model: CLOUDFLARE_MODEL };
-      }
-      return { aiOk: true, provider: 'cloudflare', model: CLOUDFLARE_MODEL };
-    }
-    return { aiOk: false, aiError: 'ai_http_' + r.status, aiDetail: await aiErrorDetail(r), provider: 'cloudflare', model: CLOUDFLARE_MODEL };
+    await cloudflareWithAgree(CLOUDFLARE_MODEL, () => cloudflareRequest(CLOUDFLARE_MODEL,
+      { messages: [{ role: 'user', content: 'Zwróć wyłącznie JSON: {"ok":true}' }], max_tokens: 64 }, 20_000));
+    return { aiOk: true, provider: 'cloudflare', model: CLOUDFLARE_MODEL };
   } catch (e) {
-    return { aiOk: false, aiError: e?.name === 'AbortError' ? 'ai_timeout' : 'ai_network', provider: 'cloudflare', model: CLOUDFLARE_MODEL };
-  } finally {
-    clearTimeout(timer);
+    if (e?.name === 'AbortError') return { aiOk: false, aiError: 'ai_timeout', provider: 'cloudflare', model: CLOUDFLARE_MODEL };
+    if (String(e?.message || '').startsWith('ai_http_')) {
+      return { aiOk: false, aiError: e.message, aiDetail: e.detail, provider: 'cloudflare', model: CLOUDFLARE_MODEL };
+    }
+    return { aiOk: false, aiError: 'ai_network', provider: 'cloudflare', model: CLOUDFLARE_MODEL };
   }
 }
 
