@@ -14,9 +14,10 @@ Nic nie założono na dane Michała, nic nie kupiono. Poniżej tylko kroki wymag
 1. Załóż darmowe konto na dash.cloudflare.com (bez karty). W panelu:
    Workers AI → Use REST API → Create a Workers AI API Token.
    Skopiuj Account ID i token (token pokazuje się raz).
-2. Pierwsze użycie modelu Llama wymaga zgody na licencję Meta:
-   w panelu Workers AI uruchom model `@cf/meta/llama-3.2-11b-vision-instruct`
-   z promptem `agree` (albo przez REST API) — raz na konto.
+2. Pierwsze użycie modelu Llama wymaga zgody na licencję Meta (prompt
+   `agree`, raz na konto). Michał zgodził się na nią 2026-12-21, więc
+   serwer sam wysyła `agree` przy pierwszym błędzie licencji (test
+   połączenia albo skan) i ponawia zapytanie — ręcznie nic nie trzeba.
 3. Wklej w panelu Render: `CLOUDFLARE_ACCOUNT_ID` i `CLOUDFLARE_API_TOKEN`.
    Darmowa pula to 10 000 neuronów/dobę; po jej wyczerpaniu serwer sam
    przechodzi na zapasowe Gemini, a bez niego APK spada na offline OCR.
