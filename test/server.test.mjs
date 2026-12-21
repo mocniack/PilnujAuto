@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 process.env.MOCK_AI = '1';
 process.env.APP_TOKEN = 'test-token';
-const { server } = await import('../src/server.mjs');
+const { server, callAi, pingAi, callCloudflare } = await import('../src/server.mjs');
 const { validateResult } = await import('../src/validate.mjs');
 await new Promise((r) => server.listen(0, r));
 const base = `http://127.0.0.1:${server.address().port}`;
@@ -39,6 +39,11 @@ test('health bez przechowywania', async () => {
   // Modele 2.5 zwracają nowym projektom 404 — health ma pokazywać aktualne.
   assert.equal(j.model, 'gemini-3.5-flash-lite');
   assert.equal(j.documentModel, 'gemini-3.8-flash');
+  // Cloudflare jest głównym dostawcą po ustawieniu zmiennych; w teście
+  // bez kluczy health uczciwie pokazuje Gemini i modele Cloudflare.
+  assert.equal(j.cloudflareConfigured, false);
+  assert.match(j.cloudflareModel, /llama-3\.2-11b-vision/);
+  assert.match(j.cloudflareDocumentModel, /qwen3\.8-27b/);
 });
 test('brak zgody = odmowa', async () => {
   const r = await post({type:'registration', imageBase64: img});
@@ -92,5 +97,53 @@ test('ping głęboki testuje AI (mock)', async () => {
   const r = await fetch(base + '/v1/ping', {method:'POST', headers:{'Content-Type':'application/json', Authorization:'Bearer test-token'}, body: JSON.stringify({testAi:true})});
   const j = await r.json();
   assert.equal(r.status, 200); assert.equal(j.aiOk, true); assert.ok(j.documentModel);
+});
+test('Cloudflare główny, Gemini zapas przy limicie', async () => {
+  const ok = await callAi('odometer', 'image/jpeg', img, {
+    cloudflareConfigured: true, geminiConfigured: true,
+    callCloudflare: async () => ({ result: { mileageKm: 357056 }, model: 'cf-model' }),
+    callGemini: async () => { throw new Error('nie wolno'); },
+  });
+  assert.equal(ok.provider, 'cloudflare'); assert.equal(ok.result.mileageKm, 357056);
+  const limit = Object.assign(new Error('ai_http_429'), { status: 429 });
+  const fb = await callAi('registration', 'image/jpeg', img, {
+    cloudflareConfigured: true, geminiConfigured: true,
+    callCloudflare: async () => { throw limit; },
+    callGemini: async () => ({ result: { vin: null }, model: 'gemini-3.8-flash' }),
+  });
+  assert.equal(fb.provider, 'gemini'); assert.equal(fb.fallbackFrom, 'cloudflare');
+});
+test('PDF omija Cloudflare i idzie do Gemini', async () => {
+  const out = await callAi('policy', 'application/pdf', img, {
+    cloudflareConfigured: true, geminiConfigured: true,
+    callCloudflare: async () => { throw new Error('nie wolno'); },
+    callGemini: async () => ({ result: {}, model: 'gemini-3.8-flash' }),
+  });
+  assert.equal(out.provider, 'gemini');
+});
+test('ping: błąd Cloudflare pokazuje zapas Gemini', async () => {
+  const out = await pingAi({
+    cloudflareConfigured: true, geminiConfigured: true,
+    pingCloudflare: async () => ({ aiOk: false, aiError: 'ai_http_429', provider: 'cloudflare' }),
+    pingGemini: async () => ({ aiOk: true, model: 'gemini-3.8-flash' }),
+  });
+  assert.equal(out.aiOk, true); assert.equal(out.provider, 'gemini');
+  assert.equal(out.cloudflareError, 'ai_http_429');
+});
+test('wywołanie Cloudflare: data URI i parsowanie JSON z odpowiedzi', async () => {
+  const orig = globalThis.fetch;
+  let seen;
+  globalThis.fetch = async (url, opts) => {
+    seen = { url: String(url), body: JSON.parse(opts.body), auth: opts.headers.Authorization };
+    return { ok: true, status: 200, json: async () => ({ success: true, result: { response: '```json\n{"mileageKm":357056,"uncertain":[]}\n```' } }) };
+  };
+  try {
+    const out = await callCloudflare('odometer', 'image/jpeg', img);
+    assert.equal(out.result.mileageKm, 357056);
+    assert.match(seen.url, /api\.cloudflare\.com\/client\/v4\/accounts\//);
+    assert.match(seen.url, /llama-3\.2-11b-vision-instruct$/);
+    assert.match(seen.body.messages[0].content[1].image_url.url, /^data:image\/jpeg;base64,/);
+    assert.match(seen.auth, /^Bearer /);
+  } finally { globalThis.fetch = orig; }
 });
 test.after(() => server.close());
