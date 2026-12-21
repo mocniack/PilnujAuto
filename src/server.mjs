@@ -338,14 +338,16 @@ async function pingGemini() {
   return last;
 }
 
-// Głęboki test Cloudflare: maleńki obraz testowy 1x1 PNG (bez danych
+// Głęboki test Cloudflare: maleńki obraz testowy 16x16 PNG (bez danych
 // klienta) do lekkiego modelu wizyjnego, w tym samym formacie co skan.
+// Cloudflare odrzuca obrazy mniejsze niż 10x10 px (400 po przyjęciu
+// „agree”: „image dimensions must be at least 10px (got 1x1)”).
 // Sam tekst bez zdjęcia model wizyjny llama-3.2-11b-vision-instruct może
 // odrzucać, przez co test pokazywał błąd zapasowego Gemini (429), mimo
 // że skany ze zdjęciem działały. Przy błędzie licencji Meta serwer
 // wysyła „agree” i ponawia test (zgoda Michała z 2026-12-21, patrz
 // cloudflareWithAgree), więc pierwszy test sam odblokowuje model.
-const PING_IMAGE_DATA_URI = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=';
+const PING_IMAGE_DATA_URI = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFElEQVR4nGP4TyJgGNUwqmH4agAAr639H708R/EAAAAASUVORK5CYII=';
 export async function pingCloudflare() {
   if (!cloudflareConfigured()) return { aiOk: false, aiError: 'ai_no_key', provider: 'cloudflare', model: CLOUDFLARE_MODEL };
   try {
