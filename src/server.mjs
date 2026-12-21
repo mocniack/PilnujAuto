@@ -40,6 +40,19 @@ const GEMINI_MODEL = resolveModel(process.env.GEMINI_MODEL, 'gemini-3.5-flash-li
 const GEMINI_MODEL_STRONG = resolveModel(process.env.GEMINI_MODEL_STRONG, 'gemini-3.8-flash');
 const STRONG_TYPES = new Set(['registration', 'policy', 'culprit-policy', 'policy-terms']);
 const modelFor = (type) => (STRONG_TYPES.has(type) ? GEMINI_MODEL_STRONG : GEMINI_MODEL);
+// Cloudflare Workers AI jest głównym odczytem (decyzja Michała 2026-12-21),
+// Gemini zostaje zapasem na wypadek limitu/błędu Cloudflare i dla PDF
+// (modele wizyjne Cloudflare nie przyjmują PDF). Darmowa pula Cloudflare:
+// 10 000 neuronów/dobę. Lekki model wizyjny Llama 3.2 11B zużywa ich
+// wielokrotnie mniej niż mocny Qwen 3.8 27B, więc Qwen czyta tylko
+// dokumenty z drobnymi numerami, a Llama resztę skanów.
+const CLOUDFLARE_ACCOUNT_ID = String(process.env.CLOUDFLARE_ACCOUNT_ID || '').trim();
+const CLOUDFLARE_API_TOKEN = String(process.env.CLOUDFLARE_API_TOKEN || process.env.CLOUDFLARE_AUTH_TOKEN || '').trim();
+const CLOUDFLARE_MODEL = String(process.env.CLOUDFLARE_MODEL || '@cf/meta/llama-3.2-11b-vision-instruct').trim();
+const CLOUDFLARE_MODEL_STRONG = String(process.env.CLOUDFLARE_MODEL_STRONG || '@cf/qwen/qwen3.8-27b').trim();
+const cloudflareConfigured = () => Boolean(CLOUDFLARE_ACCOUNT_ID && CLOUDFLARE_API_TOKEN);
+const cloudflareModelFor = (type) => (STRONG_TYPES.has(type) ? CLOUDFLARE_MODEL_STRONG : CLOUDFLARE_MODEL);
+const primaryProvider = () => (cloudflareConfigured() ? 'cloudflare' : 'gemini');
 // Gdyby wybrany model był niedostępny dla klucza (404), próbujemy drugi
 // aktualny model zamiast od razu spadać na offline OCR w APK.
 const modelsFor = (type) => [...new Set([modelFor(type), GEMINI_MODEL, GEMINI_MODEL_STRONG])];
@@ -105,14 +118,27 @@ function send(res, status, obj) {
   res.end(body);
 }
 
-// Komunikat błędu Google bez klucza i bez treści zdjęcia — do diagnostyki
-// w APK (np. „model … is no longer available to new users”).
+// Komunikat błędu dostawcy AI bez klucza i bez treści zdjęcia — do
+// diagnostyki w APK (np. „model … is no longer available to new users”).
 async function aiErrorDetail(r) {
   try {
     const data = await r.json();
-    const msg = String(data?.error?.message || '');
+    const msg = String(data?.error?.message || data?.errors?.[0]?.message || data?.message || '');
     return msg.replace(/[^\p{L}\p{N} .,:;()/_+\-]/gu, '').slice(0, 200) || undefined;
   } catch { return undefined; }
+}
+
+// Model czasem owija JSON w ```json ... ``` albo dopisuje wstęp mimo
+// prośby o sam JSON — wycinamy pierwszy kompletny obiekt.
+function parseAiJson(text) {
+  const cleaned = String(text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  try { return JSON.parse(cleaned); } catch { /* próba wycięcia obiektu niżej */ }
+  const start = cleaned.indexOf('{');
+  const end = cleaned.lastIndexOf('}');
+  if (start >= 0 && end > start) {
+    try { return JSON.parse(cleaned.slice(start, end + 1)); } catch { /* niżej błąd */ }
+  }
+  throw new Error('ai_bad_json');
 }
 
 async function callGeminiOnce(model, type, mimeType, imageBase64) {
@@ -142,10 +168,7 @@ async function callGeminiOnce(model, type, mimeType, imageBase64) {
     }
     const data = await r.json();
     const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
-    // Model czasem owija JSON w ```json ... ``` mimo responseMimeType.
-    const cleaned = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
-    try { return JSON.parse(cleaned); }
-    catch { throw new Error('ai_bad_json'); }
+    return parseAiJson(text);
   } finally {
     clearTimeout(timer);
   }
@@ -165,6 +188,72 @@ async function callGemini(type, mimeType, imageBase64) {
     }
   }
   throw lastError;
+}
+
+// Cloudflare Workers AI (REST /ai/run/{model}). Zdjęcie idzie jako data URI
+// w treści wiadomości, tylko w pamięci tego zapytania — serwer niczego nie
+// zapisuje, a Cloudflare deklaruje brak retencji danych inferencji.
+export async function callCloudflare(type, mimeType, imageBase64) {
+  const model = cloudflareModelFor(type);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 45_000);
+  try {
+    const r = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(CLOUDFLARE_ACCOUNT_ID)}/ai/run/${model}`,
+      {
+        method: 'POST',
+        signal: ctrl.signal,
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${CLOUDFLARE_API_TOKEN}` },
+        body: JSON.stringify({
+          messages: [{ role: 'user', content: [
+            { type: 'text', text: buildPrompt(type) },
+            { type: 'image_url', image_url: { url: `data:${mimeType};base64,${imageBase64}` } },
+          ] }],
+          temperature: 0,
+          max_tokens: 1500,
+        }),
+      },
+    );
+    if (!r.ok) {
+      const err = new Error('ai_http_' + r.status);
+      err.status = r.status;
+      err.detail = await aiErrorDetail(r);
+      throw err;
+    }
+    const data = await r.json();
+    if (data?.success === false) {
+      const err = new Error('ai_http_' + (data?.errors?.[0]?.code || 'cf'));
+      err.detail = String(data?.errors?.[0]?.message || '').replace(/[^\p{L}\p{N} .,:;()/_+\-]/gu, '').slice(0, 200) || undefined;
+      throw err;
+    }
+    const text = data?.result?.response ?? data?.result?.choices?.[0]?.message?.content ?? data?.choices?.[0]?.message?.content ?? '';
+    return { result: parseAiJson(typeof text === 'string' ? text : JSON.stringify(text)), model };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Główny odczyt: Cloudflare. Gemini jako zapas przy dowolnym błędzie
+// Cloudflare (limit neuronów 429, 503, zły JSON, timeout) oraz zawsze dla
+// PDF, którego modele wizyjne Cloudflare nie przyjmują. Bez skonfigurowanego
+// Cloudflare działa samo Gemini, jak przed przełączeniem.
+export async function callAi(type, mimeType, imageBase64, deps = {}) {
+  const useCloudflare = deps.cloudflareConfigured ?? cloudflareConfigured();
+  const runCloudflare = deps.callCloudflare || callCloudflare;
+  const runGemini = deps.callGemini || callGemini;
+  const geminiReady = deps.geminiConfigured ?? Boolean(GEMINI_API_KEY);
+  if (useCloudflare && mimeType !== 'application/pdf') {
+    try {
+      const { result, model } = await runCloudflare(type, mimeType, imageBase64);
+      return { result, model, provider: 'cloudflare' };
+    } catch (e) {
+      if (!geminiReady) throw e;
+      const { result, model } = await runGemini(type, mimeType, imageBase64);
+      return { result, model, provider: 'gemini', fallbackFrom: 'cloudflare', fallbackError: String(e?.message || 'ai_error') };
+    }
+  }
+  const { result, model } = await runGemini(type, mimeType, imageBase64);
+  return { result, model, provider: 'gemini' };
 }
 
 // Głęboki test klucza Gemini bez zdjęcia i bez danych klienta: samo
@@ -200,6 +289,75 @@ async function pingGemini() {
   }
   return last;
 }
+
+// Głęboki test Cloudflare bez zdjęcia: krótkie zapytanie tekstowe do
+// lekkiego modelu. Pierwsze użycie Llama wymaga zgody na licencję Meta
+// (prompt „agree”) — serwer jej za Michała nie składa, tylko pokaże błąd.
+async function pingCloudflare() {
+  if (!cloudflareConfigured()) return { aiOk: false, aiError: 'ai_no_key', provider: 'cloudflare', model: CLOUDFLARE_MODEL };
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 20_000);
+  try {
+    const r = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(CLOUDFLARE_ACCOUNT_ID)}/ai/run/${CLOUDFLARE_MODEL}`,
+      {
+        method: 'POST',
+        signal: ctrl.signal,
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${CLOUDFLARE_API_TOKEN}` },
+        body: JSON.stringify({ messages: [{ role: 'user', content: 'Zwróć wyłącznie JSON: {"ok":true}' }], max_tokens: 64 }),
+      },
+    );
+    if (r.ok) {
+      const data = await r.json().catch(() => null);
+      if (data?.success === false) {
+        return { aiOk: false, aiError: 'ai_http_' + (data?.errors?.[0]?.code || 'cf'),
+          aiDetail: String(data?.errors?.[0]?.message || '').replace(/[^\p{L}\p{N} .,:;()/_+\-]/gu, '').slice(0, 200) || undefined,
+          provider: 'cloudflare', model: CLOUDFLARE_MODEL };
+      }
+      return { aiOk: true, provider: 'cloudflare', model: CLOUDFLARE_MODEL };
+    }
+    return { aiOk: false, aiError: 'ai_http_' + r.status, aiDetail: await aiErrorDetail(r), provider: 'cloudflare', model: CLOUDFLARE_MODEL };
+  } catch (e) {
+    return { aiOk: false, aiError: e?.name === 'AbortError' ? 'ai_timeout' : 'ai_network', provider: 'cloudflare', model: CLOUDFLARE_MODEL };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Test połączenia pokazuje stan głównego dostawcy; gdy Cloudflare nie
+// działa, dokłada wynik zapasowego Gemini, żeby APK nie straszył błędem
+// klucza, skoro skany i tak przejdą zapasem.
+export async function pingAi(deps = {}) {
+  if (MOCK && !deps.pingCloudflare && !deps.pingGemini) {
+    return { aiOk: true, provider: 'cloudflare', model: CLOUDFLARE_MODEL, documentModel: CLOUDFLARE_MODEL_STRONG };
+  }
+  const useCloudflare = deps.cloudflareConfigured ?? cloudflareConfigured();
+  if (!useCloudflare) {
+    const g = await (deps.pingGemini || pingGemini)();
+    return { ...g, provider: 'gemini' };
+  }
+  const cf = await (deps.pingCloudflare || pingCloudflare)();
+  if (cf.aiOk) return { ...cf, documentModel: CLOUDFLARE_MODEL_STRONG };
+  const geminiReady = deps.geminiConfigured ?? Boolean(GEMINI_API_KEY);
+  if (!geminiReady) return { ...cf, documentModel: CLOUDFLARE_MODEL_STRONG };
+  const g = await (deps.pingGemini || pingGemini)();
+  return { aiOk: g.aiOk, provider: g.aiOk ? 'gemini' : 'cloudflare', fallbackFrom: 'cloudflare',
+    cloudflareError: cf.aiError, cloudflareDetail: cf.aiDetail,
+    aiError: g.aiOk ? undefined : g.aiError, aiDetail: g.aiOk ? undefined : g.aiDetail,
+    model: g.model, documentModel: CLOUDFLARE_MODEL_STRONG };
+}
+
+const aiStatus = () => ({
+  aiConfigured: MOCK || cloudflareConfigured() || Boolean(GEMINI_API_KEY),
+  primaryProvider: primaryProvider(),
+  fallbackProvider: cloudflareConfigured() && GEMINI_API_KEY ? 'gemini' : null,
+  cloudflareConfigured: cloudflareConfigured(),
+  geminiConfigured: Boolean(GEMINI_API_KEY),
+  cloudflareModel: CLOUDFLARE_MODEL,
+  cloudflareDocumentModel: CLOUDFLARE_MODEL_STRONG,
+  model: GEMINI_MODEL,
+  documentModel: GEMINI_MODEL_STRONG,
+});
 
 export const server = http.createServer(async (req, res) => {
   const started = Date.now();
@@ -244,8 +402,7 @@ export const server = http.createServer(async (req, res) => {
 
   if (req.method === 'GET' && path === '/health') {
     return done(200, { ok: true, service: 'pilnujauto-scan', storage: 'none', consentVersion: CONSENT_VERSION,
-      tokenRequired: Boolean(APP_TOKEN), aiConfigured: MOCK || Boolean(GEMINI_API_KEY),
-      model: GEMINI_MODEL, documentModel: GEMINI_MODEL_STRONG });
+      tokenRequired: Boolean(APP_TOKEN), ...aiStatus() });
   }
   // Diagnostyka tokenu bez zdjęcia: APK sprawdza, czy wpisany token
   // zgadza się z APP_TOKEN na Renderze i czy klucz Gemini jest ustawiony.
@@ -253,17 +410,16 @@ export const server = http.createServer(async (req, res) => {
     if (APP_TOKEN && req.headers.authorization !== `Bearer ${APP_TOKEN}`) {
       return done(401, { error: 'unauthorized', message: 'Token nie zgadza się z tokenem serwera.' });
     }
-    // Opcjonalny głęboki test: {testAi:true} sprawdza, czy klucz Gemini
-    // naprawdę działa na modelu dokumentów (bez zdjęcia i danych).
+    // Opcjonalny głęboki test: {testAi:true} sprawdza, czy główne AI
+    // (Cloudflare, zapas Gemini) naprawdę działa (bez zdjęcia i danych).
     let testAi = false;
     try {
       const chunks = [];
       for await (const chunk of req) { bytes += chunk.length; if (bytes <= 4096) chunks.push(chunk); }
       testAi = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')?.testAi === true;
     } catch { /* pusty ping = sam token */ }
-    const ai = testAi ? await pingGemini() : {};
-    return done(200, { ok: true, tokenOk: true, aiConfigured: MOCK || Boolean(GEMINI_API_KEY),
-      model: GEMINI_MODEL, documentModel: GEMINI_MODEL_STRONG, ...ai });
+    const ai = testAi ? await pingAi() : {};
+    return done(200, { ok: true, tokenOk: true, ...aiStatus(), ...ai });
   }
   if (req.method !== 'POST' || path !== '/v1/scan') return done(404, { error: 'not_found' });
   if (APP_TOKEN && req.headers.authorization !== `Bearer ${APP_TOKEN}`) return done(401, { error: 'unauthorized' });
@@ -294,11 +450,11 @@ export const server = http.createServer(async (req, res) => {
   if (imageBase64.length < 100) return done(400, { error: 'no_image' });
 
   try {
-    const { result: raw, model } = MOCK
-      ? { result: { uncertain: [], notes: ['Tryb testowy MOCK_AI — brak prawdziwego odczytu.'] }, model: modelFor(type) }
-      : await callGemini(type, mimeType, imageBase64);
+    const { result: raw, model, provider, fallbackFrom } = MOCK
+      ? { result: { uncertain: [], notes: ['Tryb testowy MOCK_AI — brak prawdziwego odczytu.'] }, model: cloudflareModelFor(type), provider: 'cloudflare' }
+      : await callAi(type, mimeType, imageBase64);
     const result = validateResult(type, raw);
-    return done(200, { ok: true, type, result, stored: false, model });
+    return done(200, { ok: true, type, result, stored: false, model, provider, ...(fallbackFrom ? { fallbackFrom } : {}) });
   } catch (e) {
     // Tylko kod i komunikat błędu AI do diagnostyki (bez klucza i zdjęcia).
     const aiError = String(e?.message || 'ai_error').replace(/[^a-z0-9_]/gi, '').slice(0, 40);
@@ -314,7 +470,8 @@ export const server = http.createServer(async (req, res) => {
 });
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  if (!MOCK && !GEMINI_API_KEY) console.error('BRAK GEMINI_API_KEY — ustaw klucz płatnego Gemini API albo MOCK_AI=1 do testów.');
+  if (!MOCK && !cloudflareConfigured() && !GEMINI_API_KEY) console.error('BRAK AI — ustaw CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN (główne) albo GEMINI_API_KEY (zapas), ewentualnie MOCK_AI=1 do testów.');
+  if (!MOCK && cloudflareConfigured() && !GEMINI_API_KEY) console.error('Cloudflare bez zapasu Gemini — przy limicie neuronów skany spadną na offline OCR.');
   if (!APP_TOKEN) console.error('BRAK APP_TOKEN — endpoint bez tokenu, tylko do testów lokalnych.');
   server.listen(PORT, () => console.log(`pilnujauto-scan listening on ${PORT}, storage=none`));
 }
