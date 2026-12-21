@@ -135,15 +135,95 @@ async function aiErrorDetail(r) {
   } catch { return undefined; }
 }
 
-// Model czasem owija JSON w ```json ... ``` albo dopisuje wstęp mimo
-// prośby o sam JSON — wycinamy pierwszy kompletny obiekt.
-function parseAiJson(text) {
-  const cleaned = String(text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
-  try { return JSON.parse(cleaned); } catch { /* próba wycięcia obiektu niżej */ }
-  const start = cleaned.indexOf('{');
-  const end = cleaned.lastIndexOf('}');
-  if (start >= 0 && end > start) {
-    try { return JSON.parse(cleaned.slice(start, end + 1)); } catch { /* niżej błąd */ }
+// Model czasem owija JSON w ```json ... ```, dopisuje wstęp/zakończenie
+// albo (modele rozumujące, np. Qwen) dokleja blok <think>…</think> mimo
+// prośby o sam JSON. Wyciągamy kompletne, zbilansowane obiekty {...}
+// (z poszanowaniem stringów i escape'ów, więc klamry w treści notes nie
+// psują cięcia) i wybieramy ten z największą liczbą pól — wstępny
+// przykład formatu w prozie nie może wygrać z właściwą odpowiedzią.
+// Obiektu uciętego (brak domknięcia) NIE domykamy sami: to byłoby
+// zgadywanie danych, zamiast tego wywołujący ponawia zapytanie.
+function balancedObjectEnd(s, start) {
+  let depth = 0;
+  let inString = false;
+  for (let i = start; i < s.length; i += 1) {
+    const ch = s[i];
+    if (inString) {
+      if (ch === '\\') i += 1;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === '{') depth += 1;
+    else if (ch === '}') {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+// Jedyna dopuszczalna „naprawa” składni: przecinki wiszące przed } lub ]
+// (częsty błąd modeli). Wartości nie ruszamy. String-aware, żeby nie
+// zmieniać treści pól zawierających sekwencję ,} .
+function stripTrailingCommas(s) {
+  let out = '';
+  let inString = false;
+  for (let i = 0; i < s.length; i += 1) {
+    const ch = s[i];
+    if (inString) {
+      out += ch;
+      if (ch === '\\') { out += s[i + 1] || ''; i += 1; }
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') { inString = true; out += ch; continue; }
+    if (ch === ',') {
+      let j = i + 1;
+      while (j < s.length && /\s/.test(s[j])) j += 1;
+      if (s[j] === '}' || s[j] === ']') continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
+function tryParseObject(candidate) {
+  for (const variant of [candidate, stripTrailingCommas(candidate),
+    stripTrailingCommas(candidate.replace(/[“”„]/g, '"'))]) {
+    try {
+      const parsed = JSON.parse(variant);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
+      // Podwójnie zakodowany JSON: model zwraca string z obiektem w środku.
+      if (typeof parsed === 'string' && parsed.includes('{')) return parseAiJson(parsed);
+    } catch { /* kolejny wariant */ }
+  }
+  return null;
+}
+
+export function parseAiJson(text) {
+  if (text && typeof text === 'object' && !Array.isArray(text)) return text;
+  const cleaned = String(text || '')
+    .replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, ' ')
+    .replace(/```(?:json)?/gi, ' ')
+    .trim();
+  const whole = tryParseObject(cleaned);
+  if (whole) return whole;
+  const candidates = [];
+  for (let i = 0; i < cleaned.length; i += 1) {
+    if (cleaned[i] !== '{') continue;
+    const end = balancedObjectEnd(cleaned, i);
+    if (end < 0) continue;
+    const parsed = tryParseObject(cleaned.slice(i, end + 1));
+    if (parsed) {
+      candidates.push({ parsed, length: end - i + 1 });
+      i = end; // zagnieżdżone obiekty należą do tego kandydata
+    }
+  }
+  if (candidates.length) {
+    candidates.sort((a, b) =>
+      (Object.keys(b.parsed).length - Object.keys(a.parsed).length) || (b.length - a.length));
+    return candidates[0].parsed;
   }
   throw new Error('ai_bad_json');
 }
@@ -251,19 +331,61 @@ async function cloudflareWithAgree(model, run) {
   }
 }
 
+// Format odpowiedzi Workers AI zależy od modelu: Llama zwraca
+// result.response (string), Qwen format OpenAI-compat
+// result.choices[0].message.content (string albo tablica części),
+// a rozumowanie osobno w message.reasoning_content. Pusty content przy
+// niepustym reasoning_content znaczy zwykle ucięte myślenie — wtedy
+// parseAiJson rzuca ai_bad_json i zapytanie jest ponawiane, zamiast
+// wyciągać dane z roboczego toku rozumowania modelu.
+function cloudflareResponseText(data) {
+  const result = data?.result ?? data ?? {};
+  if (result.response && typeof result.response === 'object') return result.response;
+  if (typeof result.response === 'string' && result.response.trim()) return result.response;
+  const message = result.choices?.[0]?.message ?? data?.choices?.[0]?.message ?? {};
+  const content = message.content;
+  if (typeof content === 'string' && content.trim()) return content;
+  if (Array.isArray(content)) {
+    const joined = content.map((part) => part?.text || '').join('');
+    if (joined.trim()) return joined;
+  }
+  if (typeof result.output_text === 'string' && result.output_text.trim()) return result.output_text;
+  if (typeof result.text === 'string' && result.text.trim()) return result.text;
+  return '';
+}
+
 export async function callCloudflare(type, mimeType, imageBase64) {
   const model = cloudflareModelFor(type);
-  return cloudflareWithAgree(model, async () => {
+  const isQwen = /qwen/i.test(model);
+  const attempt = async (strictJsonRetry) => {
+    const prompt = buildPrompt(type) + (strictJsonRetry
+      ? '\nPOPRZEDNIA ODPOWIEDŹ NIE BYŁA POPRAWNYM JSON. Zwróć WYŁĄCZNIE jeden kompletny obiekt JSON: bez <think>, bez markdown, bez komentarza przed i po. Zacznij od znaku { i skończ na znaku }. Nie zgaduj danych — pola nieczytelne nadal null i uncertain.'
+      : '');
     const data = await cloudflareRequest(model, {
       messages: [{ role: 'user', content: [
-        { type: 'text', text: buildPrompt(type) },
+        { type: 'text', text: prompt },
         { type: 'image_url', image_url: { url: `data:${mimeType};base64,${imageBase64}` } },
       ] }],
       temperature: 0,
-      max_tokens: 1500,
+      // Qwen 3.8 ma domyślnie reasoning xhigh: przy max_tokens 1500
+      // myślenie zjadało cały limit i JSON wracał ucięty (ai_bad_json
+      // przy skanie dowodu 2026-12-21). Do odczytu dokumentu wystarcza
+      // low (none Qwen odrzuca błędem 400), a limit podnosimy, żeby
+      // kompletny obiekt zmieścił się po rozumowaniu.
+      ...(isQwen ? { reasoning_effort: 'low' } : {}),
+      max_tokens: isQwen ? (strictJsonRetry ? 4000 : 3000) : 1500,
     }, 45_000);
-    const text = data?.result?.response ?? data?.result?.choices?.[0]?.message?.content ?? data?.choices?.[0]?.message?.content ?? '';
-    return { result: parseAiJson(typeof text === 'string' ? text : JSON.stringify(text)), model };
+    return { result: parseAiJson(cloudflareResponseText(data)), model };
+  };
+  return cloudflareWithAgree(model, async () => {
+    try {
+      return await attempt(false);
+    } catch (e) {
+      // Tylko zły format odpowiedzi uzasadnia ponowienie na Cloudflare;
+      // limit/token/sieć obsługuje zapas Gemini w callAi.
+      if (e?.message !== 'ai_bad_json') throw e;
+      return attempt(true);
+    }
   });
 }
 
