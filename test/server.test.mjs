@@ -193,4 +193,59 @@ test('ping: błąd inny niż licencja nie wysyła „agree”', async () => {
     assert.equal(calls, 1);
   } finally { globalThis.fetch = orig; }
 });
+test('ping Cloudflare wysyła maleńki obraz testowy do modelu wizyjnego', async () => {
+  const orig = globalThis.fetch;
+  let seen;
+  globalThis.fetch = async (url, opts) => {
+    seen = { url: String(url), body: JSON.parse(opts.body) };
+    return cfOk('{"ok":true}');
+  };
+  try {
+    const out = await pingCloudflare();
+    assert.equal(out.aiOk, true);
+    assert.match(seen.url, /llama-3\.2-11b-vision-instruct$/);
+    const content = seen.body.messages[0].content;
+    assert.ok(Array.isArray(content), 'treść wiadomości ma być tablicą text+image, jak w skanie');
+    assert.equal(content[0].type, 'text');
+    assert.equal(content[1].type, 'image_url');
+    assert.match(content[1].image_url.url, /^data:image\/png;base64,iVBOR/);
+  } finally { globalThis.fetch = orig; }
+});
+test('ping: oba AI padły = aiError to kod Cloudflare, Gemini osobno, log bez kluczy', async () => {
+  const origError = console.error;
+  const logs = [];
+  console.error = (...args) => logs.push(args.join(' '));
+  try {
+    const out = await pingAi({
+      cloudflareConfigured: true, geminiConfigured: true,
+      pingCloudflare: async () => ({ aiOk: false, aiError: 'ai_http_400', aiDetail: 'image required Bearer sekretny-token', provider: 'cloudflare', model: 'cf-model' }),
+      pingGemini: async () => ({ aiOk: false, aiError: 'ai_http_429', aiDetail: 'quota', model: 'gemini-3.8-flash' }),
+    });
+    assert.equal(out.aiOk, false);
+    assert.equal(out.provider, 'cloudflare');
+    assert.equal(out.aiError, 'ai_http_400');
+    assert.equal(out.cloudflareError, 'ai_http_400');
+    assert.equal(out.geminiError, 'ai_http_429');
+    assert.doesNotMatch(out.aiDetail, /sekretny-token/);
+    assert.ok(logs.some((l) => l.includes('"cloudflareError":"ai_http_400"')), logs.join('\n'));
+    assert.ok(!logs.join('\n').includes('sekretny-token'));
+    assert.ok(!logs.join('\n').includes('test-cf-token'));
+  } finally { console.error = origError; }
+});
+test('skan: oba AI padły = błąd niesie kod Cloudflare', async () => {
+  const origError = console.error;
+  const logs = [];
+  console.error = (...args) => logs.push(args.join(' '));
+  try {
+    await assert.rejects(
+      callAi('odometer', 'image/jpeg', img, {
+        cloudflareConfigured: true, geminiConfigured: true,
+        callCloudflare: async () => { throw Object.assign(new Error('ai_http_400'), { detail: 'bad image' }); },
+        callGemini: async () => { throw new Error('ai_http_429'); },
+      }),
+      (e) => e.cloudflareError === 'ai_http_400' && e.message === 'ai_http_429',
+    );
+    assert.ok(logs.some((l) => l.includes('"cloudflareError":"ai_http_400"')), logs.join('\n'));
+  } finally { console.error = origError; }
+});
 test.after(() => server.close());
