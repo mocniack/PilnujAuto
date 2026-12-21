@@ -5,16 +5,27 @@ Nic nie założono na dane Michała, nic nie kupiono. Poniżej tylko kroki wymag
 ## 1. Hosting serwera odczytu (Render, Frankfurt, darmowy start)
 1. Załóż konto na render.com (logowanie Google/GitHub Michała).
 2. New → Blueprint / Web Service → wgraj folder `pilnujauto-serwer` (jest `render.yaml`, region Frankfurt, plan free, health `/health`).
-3. W Environment ustaw: `APP_TOKEN` (długi losowy, wygeneruj menedżerem haseł), `GEMINI_API_KEY`, `RATE_SALT` (długi losowy). Nie wpisuj ich do kodu ani czatu.
+3. W Environment ustaw: `APP_TOKEN` (długi losowy, wygeneruj menedżerem haseł), `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `GEMINI_API_KEY` (zapas), `RATE_SALT` (długi losowy). Nie wpisuj ich do kodu ani czatu.
 4. Deploy. Otwórz `https://<adres-render>/` — ma pokazać wizytówkę PilnujAuto,
    a `https://<adres-render>/health` ma zwrócić OK.
 5. Uwaga: darmowy Render usypia po ~15 min, pierwszy skan może czekać ok. minuty.
 
-## 2. Klucz AI (płatne Gemini API)
-1. Google AI Studio / Google Cloud na koncie Michała → utwórz projekt PilnujAuto → włącz billing (karta Michała) → API key tylko do Gemini.
-2. Ustaw twardy limit budżetu/alert (np. mała kwota miesięczna na testy) — koszt zdjęcia to ułamki grosza, limit chroni przed nadużyciem tokenu z APK.
-3. Wklej klucz wyłącznie w panelu Render jako `GEMINI_API_KEY`.
-4. Do danych klientów nie używaj darmowego poziomu; przed produkcją potwierdź DPA/region UE (to nie porada prawna).
+## 2. Klucz AI — główne Cloudflare Workers AI, zapas Gemini
+1. Załóż darmowe konto na dash.cloudflare.com (bez karty). W panelu:
+   Workers AI → Use REST API → Create a Workers AI API Token.
+   Skopiuj Account ID i token (token pokazuje się raz).
+2. Pierwsze użycie modelu Llama wymaga zgody na licencję Meta:
+   w panelu Workers AI uruchom model `@cf/meta/llama-3.2-11b-vision-instruct`
+   z promptem `agree` (albo przez REST API) — raz na konto.
+3. Wklej w panelu Render: `CLOUDFLARE_ACCOUNT_ID` i `CLOUDFLARE_API_TOKEN`.
+   Darmowa pula to 10 000 neuronów/dobę; po jej wyczerpaniu serwer sam
+   przechodzi na zapasowe Gemini, a bez niego APK spada na offline OCR.
+4. Zapas Gemini: Google AI Studio / Google Cloud na koncie Michała →
+   projekt PilnujAuto → billing (karta Michała) → API key tylko do Gemini,
+   twardy limit budżetu/alert, klucz wyłącznie w Render jako `GEMINI_API_KEY`.
+   PDF-y polis czyta zawsze Gemini. Do danych klientów nie używaj
+   darmowego poziomu Gemini; przed produkcją potwierdź DPA (to nie
+   porada prawna).
 
 ## 3. Strona wizytówka (bez domeny na start)
 1. Strona z `site/` jest serwowana przez ten sam Web Service pod adresem

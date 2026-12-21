@@ -24,7 +24,8 @@ w pamięci RAM, wynik wraca na telefon, nic nie trafia do bazy ani na dysk.
   tylko zamkniętą listę plików wizytówki.
 - `docs/klient-apk.js` — fragment do wpięcia w APK + tekst zgody.
 - `Dockerfile`, `render.yaml` (Frankfurt), `fly.toml` (Frankfurt).
-- Testy: `npm test` — 8 testów, wszystkie przechodzą (tryb MOCK_AI).
+- Testy: `npm test` — 17 testów, wszystkie przechodzą (tryb MOCK_AI,
+  w tym Cloudflare jako główny i zapas Gemini przy limicie).
 
 ## Wdrożenie serwera (darmowy hosting w UE)
 
@@ -35,20 +36,31 @@ Alternatywa: Fly.io Frankfurt (darmowy limit wymaga karty).
 1. Załóż konto Render (wymaga konta Michała) i podepnij repozytorium z tym folderem
    albo wgraj go jako nowy Web Service z `render.yaml`.
 2. Ustaw zmienne środowiskowe w panelu hostingu (nie w kodzie):
-   `APP_TOKEN` (długi losowy), `GEMINI_API_KEY`, `RATE_SALT`.
+   `APP_TOKEN` (długi losowy), `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`
+   (główne AI), `GEMINI_API_KEY` (zapas), `RATE_SALT`.
 3. Hosting sam daje HTTPS. Sprawdź `https://<adres>/` (wizytówka) oraz
    `https://<adres>/health` (API).
 4. W APK ustaw adres serwera i token, pokaż zgodę przed pierwszym skanem.
 
 ### Klucz AI — ważne
 
-- Do danych klientów **tylko płatne Gemini API**. Darmowy poziom nie nadaje się
-  do danych osobowych z EOG i może używać treści do ulepszania produktów.
-- Koszt odczytu jednego zdjęcia modelem Flash-Lite to ułamki grosza; ustaw limit
-  wydatków w Google AI Studio / Google Cloud na koncie Michała.
-- Przed startem produkcyjnym: umowa powierzenia (DPA) z Google i hostingiem,
-  region UE, rejestr czynności przetwarzania. To nie jest porada prawna —
-  przy skali PRO warto potwierdzić z prawnikiem RODO.
+- Główne AI (decyzja Michała 2026-12-21): **Cloudflare Workers AI**,
+  darmowa pula 10 000 neuronów/dobę (reset 00:00 UTC), bez karty.
+  Lekki model wizyjny `@cf/meta/llama-3.2-11b-vision-instruct` czyta
+  zwykłe skany, mocniejszy `@cf/qwen/qwen3.8-27b` dokumenty z drobnymi
+  numerami (dowód, polisy). Szacunkowo pula starcza na rząd 100–300
+  lekkich skanów dziennie; dokumenty na Qwenie zużywają jej więcej.
+- **Gemini zostaje zapasem**: przy limicie/błędzie Cloudflare serwer sam
+  ponawia odczyt na Gemini, a PDF-y polis idą do Gemini zawsze (modele
+  wizyjne Cloudflare nie przyjmują PDF). Darmowy poziom Gemini nie nadaje
+  się do danych osobowych z EOG — zapas docelowo na płatnym kluczu
+  z limitem wydatków.
+- Cloudflare deklaruje brak retencji danych inferencji Workers AI
+  i nietrenowanie na treści klientów; serwer PilnujAuto nadal niczego
+  nie przechowuje (zdjęcie tylko w RAM, `stored:false`).
+- Przed startem produkcyjnym: umowy powierzenia (DPA) z Cloudflare,
+  Google i hostingiem, rejestr czynności przetwarzania. To nie jest
+  porada prawna — przy skali PRO warto potwierdzić z prawnikiem RODO.
 
 ### Bezpieczeństwo — uczciwe ograniczenia
 
@@ -77,7 +89,8 @@ Alternatywa: Fly.io Frankfurt (darmowy limit wymaga karty).
 ## Co wymaga konta / decyzji Michała
 
 1. Konto hostingu (Render albo Fly.io) i wdrożenie — dane logowania Michała.
-2. Płatne Gemini API: klucz + limit wydatków (karta Michała).
+2. Konto Cloudflare (darmowe, bez karty): Account ID + token Workers AI;
+   zapasowo płatne Gemini API: klucz + limit wydatków (karta Michała).
 3. Decyzja o domenie: odkup pilnujauto.pl czy alternatywa, i zakup.
 4. Konto Cloudflare Pages, jeśli strona ma iść tam.
 5. Po wdrożeniu: wpięcie adresu serwera w APK i test na prawdziwym dowodzie,
