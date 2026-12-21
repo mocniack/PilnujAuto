@@ -152,7 +152,7 @@ test('wywołanie Cloudflare: data URI i parsowanie JSON z odpowiedzi', async () 
   } finally { globalThis.fetch = orig; }
 });
 const cfLicenseError = () => ({ ok: false, status: 403,
-  json: async () => ({ success: false, errors: [{ code: 5016, message: 'You must agree to the Meta Llama license before using this model' }] }) });
+  json: async () => ({ success: false, errors: [{ code: 5016, message: 'Model Agreement: Prior to using this model, you must submit the prompt agree' }] }) });
 const cfOk = (response) => ({ ok: true, status: 200,
   json: async () => ({ success: true, result: { response } }) });
 
@@ -165,7 +165,7 @@ test('skan: błąd licencji Meta = raz „agree” i ponowienie zapytania', asyn
     const out = await callCloudflare('odometer', 'image/jpeg', img);
     assert.equal(out.result.mileageKm, 357056);
     assert.equal(bodies.length, 3);
-    assert.equal(bodies[1].messages[0].content, 'agree');
+    assert.deepEqual(bodies[1], { prompt: 'agree' });
     // Ponowione zapytanie to oryginalny skan ze zdjęciem, nie sam „agree”.
     assert.match(bodies[2].messages[0].content[1].image_url.url, /^data:image\/jpeg;base64,/);
   } finally { globalThis.fetch = orig; }
@@ -179,7 +179,7 @@ test('ping: błąd licencji Meta = raz „agree” i ponowienie testu', async ()
     const out = await pingCloudflare();
     assert.equal(out.aiOk, true); assert.equal(out.provider, 'cloudflare');
     assert.equal(bodies.length, 3);
-    assert.equal(bodies[1].messages[0].content, 'agree');
+    assert.deepEqual(bodies[1], { prompt: 'agree' });
   } finally { globalThis.fetch = orig; }
 });
 test('ping: błąd inny niż licencja nie wysyła „agree”', async () => {
