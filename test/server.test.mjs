@@ -209,6 +209,11 @@ test('ping Cloudflare wysyła maleńki obraz testowy do modelu wizyjnego', async
     assert.equal(content[0].type, 'text');
     assert.equal(content[1].type, 'image_url');
     assert.match(content[1].image_url.url, /^data:image\/png;base64,iVBOR/);
+    // Cloudflare odrzuca obrazy <10x10 px, więc obraz testowy ma >=16x16
+    // (wymiary z nagłówka IHDR: szerokość i wysokość, big-endian).
+    const png = Buffer.from(content[1].image_url.url.split(',')[1], 'base64');
+    assert.ok(png.readUInt32BE(16) >= 16 && png.readUInt32BE(20) >= 16,
+      `obraz testowy za mały: ${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`);
   } finally { globalThis.fetch = orig; }
 });
 test('ping: oba AI padły = aiError to kod Cloudflare, Gemini osobno, log bez kluczy', async () => {
