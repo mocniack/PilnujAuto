@@ -6,7 +6,7 @@ process.env.APP_TOKEN = 'test-token';
 // prawdziwy token nigdy nie trafia do repozytorium.
 process.env.CLOUDFLARE_ACCOUNT_ID = 'test-account';
 process.env.CLOUDFLARE_API_TOKEN = 'test-cf-token';
-const { server, callAi, pingAi, callCloudflare, pingCloudflare } = await import('../src/server.mjs');
+const { server, callAi, pingAi, callCloudflare, pingCloudflare, parseAiJson } = await import('../src/server.mjs');
 const { validateResult } = await import('../src/validate.mjs');
 await new Promise((r) => server.listen(0, r));
 const base = `http://127.0.0.1:${server.address().port}`;
@@ -252,5 +252,74 @@ test('skan: oba AI padły = błąd niesie kod Cloudflare', async () => {
     );
     assert.ok(logs.some((l) => l.includes('"cloudflareError":"ai_http_400"')), logs.join('\n'));
   } finally { console.error = origError; }
+});
+test('parseAiJson: think, markdown, proza i zagnieżdżone obiekty', () => {
+  const text = '<think>Sprawdzam pola {A: tablica} i {E: VIN}, chyba Opel…</think>\n'
+    + 'Oto odczyt dokumentu:\n```json\n'
+    + '{"make":"Opel","model":"Vectra","vin":null,"plate":"WA12345",'
+    + '"filtersChanged":{"oil":true,"fuel":false},"uncertain":["vin"],'
+    + '"notes":["uwaga z klamrą } i przecinkiem ,} w treści"],}\n```\n'
+    + 'Daj znać, jeśli trzeba coś poprawić.';
+  const out = parseAiJson(text);
+  assert.equal(out.make, 'Opel');
+  assert.equal(out.filtersChanged.oil, true);
+  assert.deepEqual(out.uncertain, ['vin']);
+  assert.match(out.notes[0], /klamrą/);
+});
+test('parseAiJson: przykład formatu w prozie nie wygrywa z odpowiedzią', () => {
+  const out = parseAiJson('Format to {"pole":"wartość"}. Wynik: {"make":"Opel","model":"Vectra","year":2006,"uncertain":[]}');
+  assert.equal(out.make, 'Opel');
+  assert.equal(out.year, 2006);
+});
+test('parseAiJson: podwójnie zakodowany JSON i obiekt wprost', () => {
+  assert.equal(parseAiJson(JSON.stringify('{"mileageKm":357056}')).mileageKm, 357056);
+  assert.equal(parseAiJson({ mileageKm: 1 }).mileageKm, 1);
+});
+test('parseAiJson: ucięty JSON = ai_bad_json, bez domyskania', () => {
+  assert.throws(() => parseAiJson('{"make":"Opel","vin":"W0L0ZCF'), /ai_bad_json/);
+  assert.throws(() => parseAiJson('Nie udało się odczytać dokumentu.'), /ai_bad_json/);
+});
+test('Qwen (dowód): format choices, reasoning_effort low, większy limit', async () => {
+  const orig = globalThis.fetch;
+  let seen;
+  globalThis.fetch = async (url, opts) => {
+    seen = { url: String(url), body: JSON.parse(opts.body) };
+    return { ok: true, status: 200, json: async () => ({ success: true, result: { choices: [{ message: {
+      reasoning_content: 'Pole E jest nieczytelne, VIN null.',
+      content: [{ type: 'text', text: '```json\n{"make":"Opel","model":"Vectra","vin":null,"uncertain":["vin"],"notes":[]}\n```' }],
+    }, finish_reason: 'stop' }] } }) };
+  };
+  try {
+    const out = await callCloudflare('registration', 'image/jpeg', img);
+    assert.equal(out.result.make, 'Opel');
+    assert.match(seen.url, /qwen3\.8-27b$/);
+    assert.equal(seen.body.reasoning_effort, 'low');
+    assert.ok(seen.body.max_tokens >= 3000);
+  } finally { globalThis.fetch = orig; }
+});
+test('Cloudflare ai_bad_json: jedno ponowienie z ostrzejszym promptem JSON-only', async () => {
+  const orig = globalThis.fetch;
+  const bodies = [];
+  const queue = [
+    cfOk('<think>myślę…</think> Dokument to chyba Opel, ale nie jestem pewien.'),
+    cfOk('{"make":"Opel","model":"Vectra","uncertain":[],"notes":[]}'),
+  ];
+  globalThis.fetch = async (url, opts) => { bodies.push(JSON.parse(opts.body)); return queue.shift(); };
+  try {
+    const out = await callCloudflare('registration', 'image/jpeg', img);
+    assert.equal(out.result.make, 'Opel');
+    assert.equal(bodies.length, 2);
+    assert.match(bodies[1].messages[0].content[0].text, /WYŁĄCZNIE jeden kompletny obiekt JSON/);
+    assert.ok(bodies[1].max_tokens > bodies[0].max_tokens);
+  } finally { globalThis.fetch = orig; }
+});
+test('Cloudflare: ucięty JSON dwa razy = ai_bad_json do zapasu, bez zgadywania', async () => {
+  const orig = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls += 1; return cfOk('{"make":"Opel","vin":"W0L0ZCF'); };
+  try {
+    await assert.rejects(callCloudflare('registration', 'image/jpeg', img), /ai_bad_json/);
+    assert.equal(calls, 2);
+  } finally { globalThis.fetch = orig; }
 });
 test.after(() => server.close());
