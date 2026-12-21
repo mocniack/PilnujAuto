@@ -237,14 +237,16 @@ async function cloudflareRequest(model, body, timeoutMs) {
 // zgodził się na licencję Meta 2026-12-21, więc przy takim błędzie serwer
 // raz wysyła „agree” na jego koncie i ponawia właściwe zapytanie — bez
 // tego każdy skan spadał na zapasowe Gemini na limicie. Inne błędy
-// (limit neuronów, zły token, sieć) nie wysyłają „agree”.
+// (limit neuronów, zły token, sieć) nie wysyłają „agree”. Format zgody
+// wg dokumentacji Cloudflare Workers AI: {"prompt":"agree"} — format
+// messages model wizyjny odrzuca błędem 403 Model Agreement.
 const isLicenseError = (e) => /agree|licen[cs]e/i.test(`${e?.message || ''} ${e?.detail || ''}`);
 async function cloudflareWithAgree(model, run) {
   try {
     return await run();
   } catch (e) {
     if (!isLicenseError(e)) throw e;
-    await cloudflareRequest(model, { messages: [{ role: 'user', content: 'agree' }], max_tokens: 16 }, 20_000);
+    await cloudflareRequest(model, { prompt: 'agree' }, 20_000);
     return run();
   }
 }
