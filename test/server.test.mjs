@@ -2,7 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 process.env.MOCK_AI = '1';
 process.env.APP_TOKEN = 'test-token';
-const { server, callAi, pingAi, callCloudflare } = await import('../src/server.mjs');
+// Fikcyjne dane Cloudflare tylko do testów ze stubowanym fetch —
+// prawdziwy token nigdy nie trafia do repozytorium.
+process.env.CLOUDFLARE_ACCOUNT_ID = 'test-account';
+process.env.CLOUDFLARE_API_TOKEN = 'test-cf-token';
+const { server, callAi, pingAi, callCloudflare, pingCloudflare } = await import('../src/server.mjs');
 const { validateResult } = await import('../src/validate.mjs');
 await new Promise((r) => server.listen(0, r));
 const base = `http://127.0.0.1:${server.address().port}`;
@@ -39,9 +43,10 @@ test('health bez przechowywania', async () => {
   // Modele 2.5 zwracają nowym projektom 404 — health ma pokazywać aktualne.
   assert.equal(j.model, 'gemini-3.5-flash-lite');
   assert.equal(j.documentModel, 'gemini-3.8-flash');
-  // Cloudflare jest głównym dostawcą po ustawieniu zmiennych; w teście
-  // bez kluczy health uczciwie pokazuje Gemini i modele Cloudflare.
-  assert.equal(j.cloudflareConfigured, false);
+  // Cloudflare jest głównym dostawcą po ustawieniu zmiennych (w teście
+  // fikcyjnych, ze stubowanym fetch).
+  assert.equal(j.cloudflareConfigured, true);
+  assert.equal(j.primaryProvider, 'cloudflare');
   assert.match(j.cloudflareModel, /llama-3\.2-11b-vision/);
   assert.match(j.cloudflareDocumentModel, /qwen3\.8-27b/);
 });
@@ -144,6 +149,48 @@ test('wywołanie Cloudflare: data URI i parsowanie JSON z odpowiedzi', async () 
     assert.match(seen.url, /llama-3\.2-11b-vision-instruct$/);
     assert.match(seen.body.messages[0].content[1].image_url.url, /^data:image\/jpeg;base64,/);
     assert.match(seen.auth, /^Bearer /);
+  } finally { globalThis.fetch = orig; }
+});
+const cfLicenseError = () => ({ ok: false, status: 403,
+  json: async () => ({ success: false, errors: [{ code: 5016, message: 'You must agree to the Meta Llama license before using this model' }] }) });
+const cfOk = (response) => ({ ok: true, status: 200,
+  json: async () => ({ success: true, result: { response } }) });
+
+test('skan: błąd licencji Meta = raz „agree” i ponowienie zapytania', async () => {
+  const orig = globalThis.fetch;
+  const bodies = [];
+  const queue = [cfLicenseError(), cfOk('Thank you'), cfOk('{"mileageKm":357056,"uncertain":[]}')];
+  globalThis.fetch = async (url, opts) => { bodies.push(JSON.parse(opts.body)); return queue.shift(); };
+  try {
+    const out = await callCloudflare('odometer', 'image/jpeg', img);
+    assert.equal(out.result.mileageKm, 357056);
+    assert.equal(bodies.length, 3);
+    assert.equal(bodies[1].messages[0].content, 'agree');
+    // Ponowione zapytanie to oryginalny skan ze zdjęciem, nie sam „agree”.
+    assert.match(bodies[2].messages[0].content[1].image_url.url, /^data:image\/jpeg;base64,/);
+  } finally { globalThis.fetch = orig; }
+});
+test('ping: błąd licencji Meta = raz „agree” i ponowienie testu', async () => {
+  const orig = globalThis.fetch;
+  const bodies = [];
+  const queue = [cfLicenseError(), cfOk('Thank you'), cfOk('{"ok":true}')];
+  globalThis.fetch = async (url, opts) => { bodies.push(JSON.parse(opts.body)); return queue.shift(); };
+  try {
+    const out = await pingCloudflare();
+    assert.equal(out.aiOk, true); assert.equal(out.provider, 'cloudflare');
+    assert.equal(bodies.length, 3);
+    assert.equal(bodies[1].messages[0].content, 'agree');
+  } finally { globalThis.fetch = orig; }
+});
+test('ping: błąd inny niż licencja nie wysyła „agree”', async () => {
+  const orig = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls += 1; return { ok: false, status: 429,
+    json: async () => ({ success: false, errors: [{ code: 429, message: 'Rate limit exceeded' }] }) }; };
+  try {
+    const out = await pingCloudflare();
+    assert.equal(out.aiOk, false); assert.equal(out.aiError, 'ai_http_429');
+    assert.equal(calls, 1);
   } finally { globalThis.fetch = orig; }
 });
 test.after(() => server.close());
