@@ -75,6 +75,31 @@ export function validateResult(type, raw) {
   if (out.mileageKm != null && out.nextMileageKm != null && out.nextMileageKm <= out.mileageKm) {
     flag('nextMileageKm');
   }
+  if (type === 'estimate') {
+    // Kosztorys EXPERT: tylko operacje z nazwą i sensownymi liczbami;
+    // absurdalne kwoty/czasy odrzucamy zamiast pokazywać użytkownikowi.
+    const ops = Array.isArray(out.operations) ? out.operations : [];
+    out.operations = ops
+      .map((op) => {
+        if (!op || typeof op !== 'object') return null;
+        const name = String(op.name || '').trim().slice(0, 160);
+        if (!name) return null;
+        const hours = cleanNumber(op.hours, 0, 80);
+        const partsPln = cleanNumber(op.partsPln, 0, 200000);
+        const paintPln = cleanNumber(op.paintPln, 0, 100000);
+        if (hours == null && partsPln == null && paintPln == null) return null;
+        return {
+          name,
+          hours: hours ?? 0,
+          partsPln: partsPln ?? 0,
+          paintPln: paintPln ?? 0,
+        };
+      })
+      .filter(Boolean)
+      .slice(0, 20);
+    if (typeof out.summary !== 'string') out.summary = '';
+    out.summary = out.summary.slice(0, 1000);
+  }
   out.uncertain = [...uncertain];
   if (!Array.isArray(out.notes)) out.notes = [];
   return out;

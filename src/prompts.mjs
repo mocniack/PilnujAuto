@@ -71,6 +71,16 @@ export const SCAN_TYPES = {
     fields: 'visible (true/false), severity (jedna z: brak, nalot, zaawansowana, dziury, nie-widac), summary, recommendation',
     extra: 'Oceń wyłącznie to, co widać. visible=false i severity nie-widac tylko, gdy elementu nie widać albo zdjęcie jest nieostre/ciemne. Gdy element widać: brak = blacha czysta bez rdzy; nalot = powierzchniowy nalot/pęcherze lakieru; zaawansowana = głęboka korozja, łuszcząca się blacha, mocne wżery bez dziur na wylot; dziury = przegnicie na wylot. summary 1-2 zdania po polsku, co konkretnie widać; recommendation konkretny następny krok prostym językiem.',
   },
+  estimate: {
+    label: 'Kosztorys naprawy EXPERT ze zdjęcia uszkodzeń pojazdu',
+    fields: 'operations: [{name, hours, partsPln, paintPln}], summary',
+    extra: [
+      'Ułóż orientacyjny kosztorys naprawy wyłącznie z uszkodzeń widocznych na zdjęciu: każda operacja po polsku z nazwą elementu i stroną (lewa/prawa z perspektywy kierowcy; przy niepewności strony bez strony), hours = czas robocizny w roboczogodzinach (liczba), partsPln = orientacyjna cena części netto w zł (liczba), paintPln = orientacyjny koszt lakierowania netto w zł (liczba, 0 gdy elementu się nie lakieruje).',
+      'Ceny typowe dla niezależnego warsztatu blacharsko-lakierniczego w Polsce, bez danych Audatex i bez numerów części. Ten sam element widoczny raz = jedna operacja; nie dubluj operacji.',
+      'Uszkodzeń ukrytych (pod zderzakiem, w komorze silnika, zawieszenie) nie zgaduj: dopisz je do uncertain jako nazwy elementów do sprawdzenia na oględzinach. Gdy na zdjęciu nie widać uszkodzeń, operations = [] i summary mówi o tym wprost.',
+      'summary: 1-2 zdania po polsku, co widać i że kosztorys jest orientacyjny, ostateczna cena po oględzinach.',
+    ].join(' '),
+  },
   form: {
     label: 'Zdjęcie do formularza',
     fields: 'fields: [{label, value}]',
