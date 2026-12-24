@@ -323,6 +323,35 @@ test('Cloudflare: ucięty JSON dwa razy = ai_bad_json do zapasu, bez zgadywania'
   } finally { globalThis.fetch = orig; }
 });
 
+test('estimate 429: ponowienie z backoffem na lżejszym modelu wizyjnym', async () => {
+  const orig = globalThis.fetch;
+  const urls = []; const sleeps = [];
+  globalThis.fetch = async (url) => {
+    urls.push(String(url));
+    if (urls.length === 1) return { ok: false, status: 429,
+      json: async () => ({ success: false, errors: [{ code: 429, message: 'Rate limit exceeded' }] }) };
+    return cfOk('{"operations":[{"part":"błotnik przedni","side":"lewa","action":"wymiana","name":"Błotnik przedni lewy","hours":2,"partsPln":600,"paintPln":400,"totalLowPln":1100,"totalHighPln":1500,"confidence":"wysoka","confidenceReason":"widoczne"}],"summary":"ok","uncertain":[],"notes":[]}');
+  };
+  try {
+    const out = await callCloudflare('estimate', 'image/jpeg', img, { sleep: async (ms) => sleeps.push(ms) });
+    assert.equal(out.result.operations[0].part, 'błotnik przedni');
+    assert.match(urls[0], /llama-3\.2-11b-vision-instruct$/); // estimate = lekki model, nie Qwen
+    assert.match(urls[1], /llava-1\.5-7b-hf$/);
+    assert.deepEqual(sleeps, [2000]);
+  } finally { globalThis.fetch = orig; }
+});
+test('estimate 429 na wszystkich modelach: błąd po próbach, bez zgadywania', async () => {
+  const orig = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls += 1; return { ok: false, status: 429,
+    json: async () => ({ success: false, errors: [{ code: 429, message: 'Rate limit exceeded' }] }) }; };
+  try {
+    await assert.rejects(
+      callCloudflare('estimate', 'image/jpeg', img, { sleep: async () => {} }), /ai_http_429/);
+    assert.equal(calls, 2); // Llama 11B + lżejszy LLaVA 7B
+  } finally { globalThis.fetch = orig; }
+});
+
 test('parts: health ogłasza asystenta części', async () => {
   const j = await (await fetch(base + '/health')).json();
   assert.equal(j.partsAssistant, true);
