@@ -6,7 +6,7 @@ process.env.APP_TOKEN = 'test-token';
 // prawdziwy token nigdy nie trafia do repozytorium.
 process.env.CLOUDFLARE_ACCOUNT_ID = 'test-account';
 process.env.CLOUDFLARE_API_TOKEN = 'test-cf-token';
-const { server, callAi, pingAi, callCloudflare, pingCloudflare, parseAiJson, validatePartsResult, partsPrompt, isSymptomPartName, callAiText, diagnosisChatPrompt, validateDiagnosisChatResult, sanitizeDiagnosisChatInput, fallbackDiagnosisChatReply } = await import('../src/server.mjs');
+const { server, callAi, pingAi, callCloudflare, pingCloudflare, parseAiJson, validatePartsResult, partsPrompt, isSymptomPartName, callAiText, diagnosisChatPrompt, validateDiagnosisChatResult, sanitizeDiagnosisChatInput, fallbackDiagnosisChatReply, degradedDiagnosisChatReply, handleDiagnosisChat } = await import('../src/server.mjs');
 const { validateResult } = await import('../src/validate.mjs');
 await new Promise((r) => server.listen(0, r));
 const base = `http://127.0.0.1:${server.address().port}`;
@@ -452,8 +452,72 @@ test('diagnosis-chat: walidacja odrzuca powtórkę i formułkę, prompt bez VIN'
   assert.doesNotMatch(formula.reply, /mStłuczk/);
   const prompt = diagnosisChatPrompt(input);
   assert.match(prompt, /dowolne dodatkowe pytanie/);
-  assert.match(prompt, /NIE powtarzaj/);
+  assert.match(prompt, /Nie powtarzaj/);
   assert.doesNotMatch(prompt, /TMB00000000000000/);
+});
+test('diagnosis-chat: padnięte AI (ai_bad_json) daje 200 degraded z akcją kosztorys', async () => {
+  const input = sanitizeDiagnosisChatInput({
+    history: [{ role: 'user', text: 'Stwórz kosztorys naprawy' }],
+    category: 'szkoda', make: 'Skoda', model: 'Fabia', photoCount: 2, expertUnlocked: true });
+  const out = await handleDiagnosisChat(input, {
+    mock: false,
+    callAiText: async () => { throw new Error('ai_bad_json'); },
+  });
+  assert.equal(out.degraded, true);
+  assert.equal(out.aiError, 'ai_bad_json');
+  assert.equal(out.result.degraded, true);
+  assert.equal(out.result.action, 'kosztorys');
+  assert.match(out.result.reply, /Wykonaj kosztorys/);
+  assert.match(out.result.reply, /2\/6 zdjęć/);
+  assert.doesNotMatch(out.result.reply, /mStłuczk|offline/i);
+});
+test('diagnosis-chat: timeout/abort AI daje degraded, dowolne pytanie uczciwie', async () => {
+  const mk = (q) => sanitizeDiagnosisChatInput({
+    history: [{ role: 'user', text: q }], make: 'Skoda', model: 'Fabia',
+    photoCount: 2, expertUnlocked: true,
+    assessment: { summary: 'Szkoda komunikacyjna.', canDrive: 'ostroznie' } });
+  const abort = new Error('This operation was aborted'); abort.name = 'AbortError';
+  const drive = await handleDiagnosisChat(mk('Czy mogę tym jeździć?'), {
+    mock: false, callAiText: async () => { throw abort; } });
+  assert.equal(drive.degraded, true);
+  assert.equal(drive.aiError, 'ai_timeout');
+  assert.match(drive.result.reply, /ostrożnie, prosto do warsztatu/);
+  const anyQ = degradedDiagnosisChatReply(mk('Jaki kolor lakieru najlepiej pasuje?'));
+  assert.equal(anyQ.degraded, true);
+  assert.equal(anyQ.action, 'none');
+  assert.match(anyQ.reply, /chwilowo niedostępny/);
+  assert.match(anyQ.reply, /jeszcze raz/);
+  assert.doesNotMatch(anyQ.reply, /Tryb offline/);
+});
+test('diagnosis-chat: normalna odpowiedź AI bez degraded, prompt krótki', async () => {
+  const input = sanitizeDiagnosisChatInput({
+    history: [{ role: 'user', text: 'Czy mogę tym jeździć?' }],
+    make: 'Skoda', model: 'Fabia', photoCount: 2, expertUnlocked: true });
+  let seenOpts;
+  const out = await handleDiagnosisChat(input, {
+    mock: false,
+    callAiText: async (prompt, strong, deps) => {
+      seenOpts = deps.opts;
+      assert.match(prompt, /maksymalnie 600 znaków/);
+      return { result: { reply: 'Jedź ostrożnie prosto do warsztatu.', action: 'warsztat', question: null },
+        model: 'mock-chat', provider: 'cloudflare' };
+    },
+  });
+  assert.equal(out.degraded, undefined);
+  assert.equal(out.result.reply, 'Jedź ostrożnie prosto do warsztatu.');
+  assert.equal(seenOpts.timeoutMs, 60_000);
+  assert.match(seenOpts.cloudflareModel, /llama-3\.1-8b/);
+  // Abort jest ponawiany w callAiText, nie pada po pierwszej próbie.
+  let calls = 0;
+  const retried = await callAiText('prompt', false, {
+    callOnce: async (prompt, strong, attempt) => {
+      calls += 1;
+      if (attempt === 0) { const e = new Error('This operation was aborted'); e.name = 'AbortError'; throw e; }
+      return { result: { ok: true }, model: 'mock', provider: 'mock' };
+    },
+  });
+  assert.equal(calls, 2);
+  assert.equal(retried.result.ok, true);
 });
 test('diagnosis-chat: health ogłasza rozmowę bota', async () => {
   const j = await (await fetch(base + '/health')).json();
