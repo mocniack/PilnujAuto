@@ -69,7 +69,7 @@ export const SCAN_TYPES = {
   corrosion: {
     label: 'Ocena korozji elementu auta ze zdjęcia',
     fields: 'visible (true/false), severity (jedna z: brak, nalot, zaawansowana, dziury, nie-widac), summary, recommendation',
-    extra: 'Oceń wyłącznie to, co widać. visible=false i severity nie-widac tylko, gdy elementu nie widać albo zdjęcie jest nieostre/ciemne. Gdy element widać: brak = blacha czysta bez rdzy; nalot = powierzchniowy nalot/pęcherze lakieru; zaawansowana = głęboka korozja, łuszcząca się blacha, mocne wżery bez dziur na wylot; dziury = przegnicie na wylot. summary 1-2 zdania po polsku, co konkretnie widać; recommendation konkretny następny krok prostym językiem.',
+    extra: 'Oceń wyłącznie to, co widać. visible=false i severity nie-widac tylko, gdy elementu nie widać albo zdjęcie jest nieostre/ciemne. Gdy element widać: brak = blacha czysta bez rdzy; nalot = powierzchniowy nalot/pęcherze lakieru; zaawansowana = głęboka korozja, łuszcząca się blacha, mocne wżery bez dziur na wylot; dziury = przegnicie na wylot. summary 1-2 zdania po polsku, co konkretnie widać; recommendation konkretny następny krok prostym językiem. Pisz poprawną polszczyzną, z właściwą odmianą: np. „nalot na blasze” (nie „na blachie”), „rdza na progu”, „pęcherze lakieru”.',
   },
   estimate: {
     label: 'Kosztorys naprawy EXPERT ze zdjęcia uszkodzeń pojazdu',
