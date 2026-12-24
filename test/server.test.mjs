@@ -6,7 +6,7 @@ process.env.APP_TOKEN = 'test-token';
 // prawdziwy token nigdy nie trafia do repozytorium.
 process.env.CLOUDFLARE_ACCOUNT_ID = 'test-account';
 process.env.CLOUDFLARE_API_TOKEN = 'test-cf-token';
-const { server, callAi, pingAi, callCloudflare, pingCloudflare, parseAiJson, validatePartsResult, partsPrompt, isSymptomPartName, callAiText } = await import('../src/server.mjs');
+const { server, callAi, pingAi, callCloudflare, pingCloudflare, parseAiJson, validatePartsResult, partsPrompt, isSymptomPartName, callAiText, diagnosisChatPrompt, validateDiagnosisChatResult, sanitizeDiagnosisChatInput, fallbackDiagnosisChatReply } = await import('../src/server.mjs');
 const { validateResult } = await import('../src/validate.mjs');
 await new Promise((r) => server.listen(0, r));
 const base = `http://127.0.0.1:${server.address().port}`;
@@ -389,6 +389,75 @@ test('parts: nierownomierna praca silnika to objaw, nie czesc; uncertain ma pyta
     make: 'Opel', model: 'Vectra', year: 2006, engine: '1.9 120 KM', engineCode: 'Z19DT', fuel: 'Diesel', gearbox: '' });
   assert.match(prompt, /nierównomierna praca silnika diesla/);
   assert.match(prompt, /WYŁĄCZNIE JSON/);
+});
+
+test('diagnosis-chat: kosztorys daje akcje kosztorys, bez formułki mStłuczki', async () => {
+  const history = [
+    { role: 'user', text: 'Stłuczka, uszkodzony przód' },
+    { role: 'assistant', text: 'To wygląda na szkodę komunikacyjną. Zrób zdjęcia uszkodzeń, a przy kolizji z innym autem spisz oświadczenie sprawcy albo użyj mStłuczki w mObywatelu.' },
+    { role: 'user', text: 'Chciałbym dostać od razu kosztorysbnaprawy' },
+  ];
+  const r = await fetch(base + '/v1/diagnosis-chat', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-PilnujAuto-Install': 'test-install-1234567890' },
+    body: JSON.stringify({ history, category: 'Stłuczka / szkoda', symptom: 'uszkodzony przód',
+      make: 'Skoda', model: 'Fabia', photoCount: 2, expertUnlocked: true,
+      assessment: { summary: 'Szkoda komunikacyjna.', canDrive: 'nie-wiadomo' } }) });
+  assert.equal(r.status, 200);
+  const j = await r.json();
+  assert.equal(j.stored, false);
+  assert.equal(j.result.action, 'kosztorys');
+  assert.match(j.result.reply, /Wykonaj kosztorys/);
+  assert.match(j.result.reply, /2\/6 zdjęć/);
+  assert.doesNotMatch(j.result.reply, /mStłuczk/);
+  // Druga taka sama prośba: inna odpowiedź, nadal kosztorys.
+  const input2 = sanitizeDiagnosisChatInput({ history: [...history,
+    { role: 'assistant', text: j.result.reply },
+    { role: 'user', text: 'Stwórz kosztorys naprawy' }], photoCount: 2, expertUnlocked: true });
+  const out2 = fallbackDiagnosisChatReply(input2);
+  assert.equal(out2.action, 'kosztorys');
+  assert.notEqual(out2.reply, j.result.reply);
+  assert.doesNotMatch(out2.reply, /mStłuczk|Zrób zdjęcia/);
+});
+test('diagnosis-chat: dodatkowe pytania dostają odpowiedź na temat', () => {
+  const mk = (q, extra={}) => sanitizeDiagnosisChatInput({
+    history: [{ role: 'assistant', text: 'Ocena szkody.' }, { role: 'user', text: q }],
+    photoCount: 2, expertUnlocked: false,
+    assessment: { summary: 'Szkoda komunikacyjna.', likelyCause: 'Uszkodzenie nadwozia.', canDrive: 'ostroznie' }, ...extra });
+  const drive = fallbackDiagnosisChatReply(mk('Czy mogę tym jeździć?'));
+  assert.match(drive.reply, /ostrożnie, prosto do warsztatu/);
+  const cost = fallbackDiagnosisChatReply(mk('Ile to może kosztować?'));
+  assert.equal(cost.action, 'kosztorys');
+  assert.match(cost.reply, /19,99 zł\/mies/);
+  assert.doesNotMatch(cost.reply, /mStłuczk/);
+  const script = fallbackDiagnosisChatReply(mk('Co mam powiedzieć w warsztacie?'));
+  assert.match(script.reply, /W warsztacie powiedz/);
+  assert.match(script.reply, /Uszkodzenie nadwozia/);
+  const photos = fallbackDiagnosisChatReply(mk('Czy zdjęcia wystarczą?'));
+  assert.match(photos.reply, /2\/6 zdjęć/);
+  assert.doesNotMatch(photos.reply, /Zrób zdjęcia uszkodzeń/);
+  const replies = [drive.reply, cost.reply, script.reply, photos.reply];
+  assert.equal(new Set(replies).size, replies.length);
+});
+test('diagnosis-chat: walidacja odrzuca powtórkę i formułkę, prompt bez VIN', () => {
+  const input = sanitizeDiagnosisChatInput({
+    history: [{ role: 'assistant', text: 'Ta sama odpowiedź.' },
+      { role: 'user', text: 'Stwórz kosztorys naprawy' }],
+    make: 'Skoda', model: 'Fabia', photoCount: 2, expertUnlocked: true, vin: 'TMB00000000000000' });
+  const repeated = validateDiagnosisChatResult({ reply: 'Ta sama odpowiedź.', action: 'none' }, input);
+  assert.equal(repeated.action, 'kosztorys');
+  assert.notEqual(repeated.reply, 'Ta sama odpowiedź.');
+  const formula = validateDiagnosisChatResult(
+    { reply: 'Użyj mStłuczki w mObywatelu i spisz oświadczenie sprawcy.', action: 'none' }, input);
+  assert.equal(formula.action, 'kosztorys');
+  assert.doesNotMatch(formula.reply, /mStłuczk/);
+  const prompt = diagnosisChatPrompt(input);
+  assert.match(prompt, /dowolne dodatkowe pytanie/);
+  assert.match(prompt, /NIE powtarzaj/);
+  assert.doesNotMatch(prompt, /TMB00000000000000/);
+});
+test('diagnosis-chat: health ogłasza rozmowę bota', async () => {
+  const j = await (await fetch(base + '/health')).json();
+  assert.equal(j.diagnosisChat, true);
 });
 
 test.after(() => server.close());
