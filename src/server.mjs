@@ -50,6 +50,12 @@ const CLOUDFLARE_ACCOUNT_ID = String(process.env.CLOUDFLARE_ACCOUNT_ID || '').tr
 const CLOUDFLARE_API_TOKEN = String(process.env.CLOUDFLARE_API_TOKEN || process.env.CLOUDFLARE_AUTH_TOKEN || '').trim();
 const CLOUDFLARE_MODEL = String(process.env.CLOUDFLARE_MODEL || '@cf/meta/llama-3.2-11b-vision-instruct').trim();
 const CLOUDFLARE_MODEL_STRONG = String(process.env.CLOUDFLARE_MODEL_STRONG || '@cf/qwen/qwen3.8-27b').trim();
+// Rozmowa bota diagnozy: lekki model tekstowy zamiast mocnego Qwen.
+// Qwen 27B z reasoningiem przy długim prompcie rozmowy przekraczał
+// timeout 45 s (AbortError) albo zwracał ucięty JSON (ai_bad_json) —
+// żywe testy /v1/diagnosis-chat 2026-12-24, APK spadała do offline.
+// Llama 3.1 8B Instruct to model tekstowy Cloudflare do dialogu.
+const CLOUDFLARE_MODEL_CHAT = String(process.env.CLOUDFLARE_MODEL_CHAT || '@cf/meta/llama-3.1-8b-instruct').trim();
 const cloudflareConfigured = () => Boolean(CLOUDFLARE_ACCOUNT_ID && CLOUDFLARE_API_TOKEN);
 const cloudflareModelFor = (type) => (STRONG_TYPES.has(type) ? CLOUDFLARE_MODEL_STRONG : CLOUDFLARE_MODEL);
 const primaryProvider = () => (cloudflareConfigured() ? 'cloudflare' : 'gemini');
@@ -464,12 +470,22 @@ export function vinPrompt(vin) {
     'Warianty silnika to lista możliwości tego modelu i rocznika do wyboru przez użytkownika. ' +
     'Nie zgaduj: czego VIN nie koduje, daj null i wpisz nazwę pola do uncertain.';
 }
-async function callAiTextOnce(prompt, strong = false, attempt = 0) {
+// Abort timeoutu fetch ma name=AbortError i komunikat „This operation
+// was aborted” — bez normalizacji nie był rozpoznawany jako błąd do
+// ponowienia i endpoint padał po pierwszej próbie (2026-12-24).
+function normalizeAiError(e) {
+  if (e?.name === 'AbortError' || /aborted/i.test(String(e?.message || ''))) {
+    const err = new Error('ai_timeout'); err.cause = e; return err;
+  }
+  return e;
+}
+async function callAiTextOnce(prompt, strong = false, attempt = 0, opts = {}) {
+  const timeoutMs = opts.timeoutMs ?? 45_000;
   const strict = attempt > 0
     ? '\nPOPRZEDNIA ODPOWIEDŹ NIE BYŁA POPRAWNYM JSON. Zwróć WYŁĄCZNIE jeden kompletny, poprawny obiekt JSON: bez markdown, bez <think>, bez komentarza przed i po. Zacznij od znaku { i skończ na znaku }. Wszystkie stringi w podwójnych cudzysłowach, bez przecinka po ostatnim elemencie.'
     : '\nZwróć WYŁĄCZNIE poprawny JSON, bez markdown i bez komentarza.';
   if (cloudflareConfigured()) {
-    const model = strong ? CLOUDFLARE_MODEL_STRONG : CLOUDFLARE_MODEL;
+    const model = opts.cloudflareModel || (strong ? CLOUDFLARE_MODEL_STRONG : CLOUDFLARE_MODEL);
     const isQwen = /qwen/i.test(model);
     const data = await cloudflareWithAgree(model, () => cloudflareRequest(model, {
       messages: [{ role: 'user', content: prompt + strict }],
@@ -477,13 +493,13 @@ async function callAiTextOnce(prompt, strong = false, attempt = 0) {
       ...(isQwen ? { reasoning_effort: 'low' } : {}),
       // Kolejne próby dostają większy limit: ucięty JSON (myślenie Qwen
       // zjadło limit) był przyczyną ai_bad_json w /v1/parts 2026-12-24.
-      max_tokens: (strong ? 3000 : 1500) + attempt * 1500,
-    }, 45_000));
+      max_tokens: (opts.maxTokens ?? (strong ? 3000 : 1500)) + attempt * (opts.maxTokensStep ?? 1500),
+    }, timeoutMs)).catch((e) => { throw normalizeAiError(e); });
     return { result: parseAiJson(cloudflareResponseText(data)), model, provider: 'cloudflare' };
   }
   const model = strong ? GEMINI_MODEL_STRONG : GEMINI_MODEL;
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 45_000);
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST', signal: ctrl.signal,
@@ -497,7 +513,7 @@ async function callAiTextOnce(prompt, strong = false, attempt = 0) {
     const data = await r.json();
     const text = data?.candidates?.[0]?.content?.parts?.map((x) => x.text || '').join('') || '';
     return { result: parseAiJson(text), model, provider: 'gemini' };
-  } finally { clearTimeout(timer); }
+  } catch (e) { throw normalizeAiError(e); } finally { clearTimeout(timer); }
 }
 
 // Tekstowe AI z ponowieniami: model czasem zwraca zły/ucięty JSON
@@ -508,15 +524,28 @@ async function callAiTextOnce(prompt, strong = false, attempt = 0) {
 export async function callAiText(prompt, strong = false, deps = {}) {
   const once = deps.callOnce || callAiTextOnce;
   const attempts = deps.attempts ?? 3;
+  const opts = deps.opts || {};
+  // Budżet czasu całego zapytania: pojedynczy timeout może być dłuższy
+  // (rozmowa 60 s), ale suma prób nie może wisieć w nieskończoność —
+  // APK ma własny timeout i ponowienie, użytkownik nie może czekać minut.
+  const deadline = opts.deadlineMs ? Date.now() + opts.deadlineMs : null;
   let lastError;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const remaining = deadline ? deadline - Date.now() : null;
+    if (remaining !== null && remaining < 5_000 && lastError) break;
     try {
-      return await once(prompt, strong, attempt);
+      return await once(prompt, strong, attempt, {
+        ...opts,
+        timeoutMs: remaining !== null
+          ? Math.min(opts.timeoutMs ?? 45_000, Math.max(5_000, remaining))
+          : opts.timeoutMs,
+      });
     } catch (e) {
-      lastError = e;
-      const retryable = e?.message === 'ai_bad_json' ||
-        /^ai_http_5\d\d$/.test(String(e?.message || ''));
-      if (!retryable) throw e;
+      lastError = normalizeAiError(e);
+      const retryable = lastError?.message === 'ai_bad_json' ||
+        lastError?.message === 'ai_timeout' ||
+        /^ai_http_5\d\d$/.test(String(lastError?.message || ''));
+      if (!retryable) throw lastError;
     }
   }
   // Zapas: Gemini, gdy główne Cloudflare padło, a klucz jest ustawiony.
@@ -760,31 +789,31 @@ export function diagnosisChatPrompt(input) {
   const car = [input.make, input.model, input.year, input.engine,
     input.engineCode ? `kod silnika ${input.engineCode}` : '', input.fuel]
     .filter(Boolean).join(' ');
-  const history = input.history
-    .map((t) => `${t.role === 'user' ? 'Użytkownik' : 'Bot'}: ${t.text}`).join('\n');
-  return 'Jesteś botem DIAGNOZA AI w aplikacji PilnujAuto — doświadczonym mechanikiem i doradcą właściciela auta. ' +
-    `Auto: ${car || 'nieznane'}. Kategoria: ${input.category || 'brak'}. Opis objawów: „${input.symptom || 'brak'}”. ` +
-    `Zdjęcia uszkodzeń dodane przez użytkownika: ${input.photoCount}/6. ` +
-    `Dotychczasowa ocena: ${input.assessment.summary || 'brak'} Przyczyna: ${input.assessment.likelyCause || 'brak'} ` +
+  // Krótki prompt: długi (16 tur historii + pełna ocena) powodował
+  // timeouty i ucięty JSON na żywo 2026-12-24. Wystarcza 8 ostatnich
+  // tur; odpowiedź ograniczamy do 600 znaków.
+  const history = input.history.slice(-8)
+    .map((t) => `${t.role === 'user' ? 'Użytkownik' : 'Bot'}: ${t.text.slice(0, 300)}`).join('\n');
+  return 'Jesteś botem DIAGNOZA AI w PilnujAuto — mechanikiem i doradcą właściciela auta. ' +
+    `Auto: ${car || 'nieznane'}. Kategoria: ${input.category || 'brak'}. Objawy: „${(input.symptom || 'brak').slice(0, 300)}”. ` +
+    `Zdjęcia uszkodzeń: ${input.photoCount}/6. Ocena: ${(input.assessment.summary || 'brak').slice(0, 300)} ` +
+    `Przyczyna: ${(input.assessment.likelyCause || 'brak').slice(0, 200)} ` +
     `Pilność: ${input.assessment.urgency || 'brak'}, czy można jechać: ${input.assessment.canDrive || 'nie-wiadomo'}. ` +
-    `Kosztorys EXPERT odblokowany: ${input.expertUnlocked ? 'tak' : 'nie (pakiet PRO + EXPERT 19,99 zł/mies., tryb PROFESJONALNY)'}. ` +
-    `Historia rozmowy:\n${history}\n` +
-    'Odpowiedz na OSTATNIĄ wiadomość użytkownika — dowolne dodatkowe pytanie, nie tylko o objawy. ' +
-    'Uwzględnij historię, auto, zdjęcia i ocenę. NIE powtarzaj poprzednich odpowiedzi ani formułek, ' +
-    'nie odsyłaj do ponownego opisywania objawów. Jeśli zdjęcia są już dodane, NIE każ robić zdjęć od nowa. ' +
-    'Gdy użytkownik prosi o kosztorys albo pyta o koszt naprawy: ustaw action="kosztorys", wyjaśnij krótko ' +
-    '(odblokowany: przycisk „Wykonaj kosztorys” ze zdjęciami; nieodblokowany: pakiet PRO + EXPERT 19,99 zł/mies.), ' +
-    'NIGDY nie odpowiadaj wtedy formułką o mStłuczce ani oświadczeniu sprawcy. ' +
-    'Na pytanie „czy mogę jeździć” odpowiedz według oceny canDrive. Na „ile to może kosztować” nie zgaduj ' +
-    'dokładnej kwoty — wyjaśnij, od czego zależy, i skieruj do kosztorysu/wyceny warsztatu. ' +
-    'Na „co powiedzieć w warsztacie” daj gotowe, konkretne zdania. Bezpieczeństwo najpierw: czerwona ' +
-    'kontrolka, brak hamulców, dym, ranni = stop i 112. Nie podawaj numerów części OEM. ' +
-    'Zwróć WYŁĄCZNIE JSON: {"reply":string,"action":"none"|"kosztorys"|"warsztat"|"czesci"|"zdjecia","question":string|null}. ' +
-    'reply po polsku, na „Ty”, konkretnie, 2-5 zdań. question tylko jedno krótkie pytanie doprecyzowujące, gdy naprawdę trzeba.';
+    `Kosztorys EXPERT: ${input.expertUnlocked ? 'odblokowany' : 'nieodblokowany (PRO + EXPERT 19,99 zł/mies.)'}.\n` +
+    `Rozmowa:\n${history}\n` +
+    'Odpowiedz na OSTATNIĄ wiadomość użytkownika (dowolne dodatkowe pytanie) w kontekście auta, zdjęć i oceny. ' +
+    'Nie powtarzaj poprzednich odpowiedzi ani formułek; nie odsyłaj do ponownego opisywania objawów. ' +
+    'Jeśli zdjęcia są dodane, nie każ robić ich od nowa. ' +
+    'Kosztorys albo koszt naprawy: action="kosztorys", krótko wyjaśnij (odblokowany: przycisk „Wykonaj kosztorys” ze zdjęciami; ' +
+    'nieodblokowany: pakiet PRO + EXPERT 19,99 zł/mies.), nigdy formułka o mStłuczce. ' +
+    '„Czy mogę jeździć”: według oceny canDrive. „Ile kosztuje”: nie zgaduj kwoty, skieruj do kosztorysu/wyceny. ' +
+    '„Co powiedzieć w warsztacie”: gotowe zdania. Czerwona kontrolka, brak hamulców, dym, ranni = stop i 112. ' +
+    'Bez numerów części OEM. Zwróć WYŁĄCZNIE JSON: {"reply":string,"action":"none"|"kosztorys"|"warsztat"|"czesci"|"zdjecia","question":string|null}. ' +
+    'reply po polsku, na „Ty”, konkretnie, maksymalnie 600 znaków (2-4 zdania). question tylko gdy naprawdę trzeba.';
 }
 export function validateDiagnosisChatResult(raw, input) {
   const clean = (v, max) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
-  let reply = clean(raw?.reply, 1200);
+  let reply = clean(raw?.reply, 600);
   let action = DIAGNOSIS_CHAT_ACTIONS.has(raw?.action) ? raw.action : 'none';
   const lastUser = [...input.history].reverse().find((t) => t.role === 'user')?.text || '';
   const intent = diagnosisChatIntent(lastUser);
@@ -798,6 +827,57 @@ export function validateDiagnosisChatResult(raw, input) {
   if (badReply) return fallbackDiagnosisChatReply(input);
   if (intent === 'kosztorys' || intent === 'koszt') action = 'kosztorys';
   return { reply, action, question: clean(raw?.question, 240) || null };
+}
+
+// Gdy AI padnie po wszystkich próbach, endpoint NIE zwraca 502:
+// deterministyczna odpowiedź zależna od intencji (ta sama co fallback
+// walidacji) z degraded:true. APK nie spada wtedy do lokalnego
+// „offline gada głupoty”, skoro serwer żyje (zgłoszenie 2026-12-24).
+// Dla dowolnego pytania bez intencji: uczciwie, że asystent chwilowo
+// niedostępny i prośba o ponowienie — też 200, nie błąd sieciowy.
+export function degradedDiagnosisChatReply(input) {
+  const lastUser = [...input.history].reverse().find((t) => t.role === 'user')?.text || '';
+  if (diagnosisChatIntent(lastUser) === 'pytanie') {
+    return {
+      reply: 'Asystent AI jest chwilowo niedostępny i nie chcę zgadywać odpowiedzi na to pytanie. ' +
+        'Spróbuj wysłać je jeszcze raz za chwilę. ' +
+        (input.assessment.summary ? `Z dotychczasowej oceny: ${input.assessment.summary.slice(0, 300)} ` : '') +
+        'Możesz też od razu umówić warsztat z gotowym opisem albo wykonać kosztorys ze zdjęć.',
+      action: 'none', question: null, degraded: true,
+    };
+  }
+  return { ...fallbackDiagnosisChatReply(input), degraded: true };
+}
+
+// Rozmowa diagnozy: lekki model czatu, timeout 60 s na próbę w budżecie
+// 75 s całości, ponowienia przy ai_bad_json/timeoucie. Błąd AI po
+// próbach = degraded 200, nigdy 502. deps tylko do testów.
+export async function handleDiagnosisChat(input, deps = {}) {
+  if (deps.mock ?? MOCK) {
+    return { result: fallbackDiagnosisChatReply(input), model: 'mock', provider: 'mock' };
+  }
+  const runAiText = deps.callAiText || callAiText;
+  try {
+    const { result: raw, model, provider } = await runAiText(
+      diagnosisChatPrompt(input), false, {
+        opts: {
+          cloudflareModel: CLOUDFLARE_MODEL_CHAT,
+          timeoutMs: 60_000,
+          deadlineMs: 75_000,
+          maxTokens: 2000,
+          maxTokensStep: 1000,
+        },
+      });
+    return { result: validateDiagnosisChatResult(raw, input), model, provider };
+  } catch (e) {
+    const aiError = String(normalizeAiError(e)?.message || 'ai_error')
+      .replace(/[^a-z0-9_]/gi, '').slice(0, 40);
+    console.error(JSON.stringify({ t: new Date().toISOString(), path: '/v1/diagnosis-chat', aiError, degraded: true }));
+    return {
+      result: degradedDiagnosisChatReply(input),
+      model: 'fallback', provider: 'fallback', degraded: true, aiError,
+    };
+  }
 }
 
 async function pingGemini() {
@@ -1037,16 +1117,12 @@ export const server = http.createServer(async (req, res) => {
     catch { return done(400, { error: 'bad_json' }); }
     const input = sanitizeDiagnosisChatInput(payload);
     if (!input.history.some((t) => t.role === 'user')) return done(400, { error: 'bad_history' });
-    try {
-      const { result: raw, model, provider } = MOCK
-        ? { result: fallbackDiagnosisChatReply(input), model: 'mock', provider: 'mock' }
-        : await callAiText(diagnosisChatPrompt(input), true);
-      return done(200, { ok: true, result: validateDiagnosisChatResult(raw, input), stored: false, model, provider });
-    } catch (e) {
-      const aiError = String(e?.message || 'ai_error').replace(/[^a-z0-9_]/gi, '').slice(0, 40);
-      console.error(JSON.stringify({ t: new Date().toISOString(), path, aiError }));
-      return done(502, { error: 'ai_unavailable', aiError });
-    }
+    // Nigdy 502: przy padniętym AI handleDiagnosisChat zwraca
+    // deterministyczną odpowiedź degraded, żeby APK nie spadała
+    // do fallbacku offline, gdy serwer żyje.
+    const { result, model, provider, degraded, aiError } = await handleDiagnosisChat(input);
+    return done(200, { ok: true, result, stored: false, model, provider,
+      ...(degraded ? { degraded: true, aiError } : {}) });
   }
   if (req.method !== 'POST' || path !== '/v1/scan') return done(404, { error: 'not_found' });
   if (!scanAuthorized(req)) return done(401, { error: 'unauthorized' });
