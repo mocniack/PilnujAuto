@@ -546,4 +546,26 @@ test('estimate: typ kosztorysu EXPERT znany, walidacja operacji', async () => {
   assert.match(v.summary, /orientacyjny/);
 });
 
+test('fuel-receipt i trip-computer: typy spalania znane, walidacja liczb', async () => {
+  for (const type of ['fuel-receipt', 'trip-computer']) {
+    const r = await post({type, imageBase64: img, consent:true, consentVersion:'2026-12-20'});
+    assert.equal(r.status, 200);
+    const j = await r.json();
+    assert.equal(j.type, type);
+    assert.equal(j.stored, false);
+  }
+  const v = validateResult('fuel-receipt', {
+    liters: 48.2, pricePerLiter: 6.19, totalCost: 298.36,
+    fuelType: 'Diesel', date: '24.12.2026', uncertain: [],
+  });
+  assert.equal(v.liters, 48.2);
+  assert.equal(v.date, '2026-12-24');
+  const bad = validateResult('trip-computer', {
+    averageConsumption: 620, mileageKm: 116604, uncertain: [],
+  });
+  assert.equal(bad.averageConsumption, null);
+  assert.ok(bad.uncertain.includes('averageConsumption'));
+  assert.equal(bad.mileageKm, 116604);
+});
+
 test.after(() => server.close());
