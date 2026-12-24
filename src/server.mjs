@@ -464,19 +464,19 @@ export function vinPrompt(vin) {
     'Warianty silnika to lista możliwości tego modelu i rocznika do wyboru przez użytkownika. ' +
     'Nie zgaduj: czego VIN nie koduje, daj null i wpisz nazwę pola do uncertain.';
 }
-export async function callAiText(prompt) {
+export async function callAiText(prompt, strong = false) {
   if (cloudflareConfigured()) {
-    const model = CLOUDFLARE_MODEL;
+    const model = strong ? CLOUDFLARE_MODEL_STRONG : CLOUDFLARE_MODEL;
     const isQwen = /qwen/i.test(model);
     const data = await cloudflareWithAgree(model, () => cloudflareRequest(model, {
       messages: [{ role: 'user', content: prompt }],
       temperature: 0,
       ...(isQwen ? { reasoning_effort: 'low' } : {}),
-      max_tokens: 1500,
+      max_tokens: strong ? 3000 : 1500,
     }, 45_000));
     return { result: parseAiJson(cloudflareResponseText(data)), model, provider: 'cloudflare' };
   }
-  const model = GEMINI_MODEL;
+  const model = strong ? GEMINI_MODEL_STRONG : GEMINI_MODEL;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 45_000);
   try {
@@ -509,6 +509,73 @@ export function validateVinResult(raw) {
     year: Number.isFinite(year) && year >= 1980 && year <= new Date().getFullYear() + 1 ? year : null,
     engineVariants: variants,
     uncertain: Array.isArray(raw?.uncertain) ? raw.uncertain.map((x) => String(x).slice(0, 40)) : [],
+  };
+}
+
+
+// Asystent doboru części (APK 5.9, jak prototyp): interpretacja objawów
+// serwerowym AI, bo lokalna lista regexów w APK przepisywała opis objawów
+// jako nazwę części (zgłoszenie Michała 2026-12-24). VIN NIE trafia do AI —
+// dopasowanie po VIN zostaje lokalnie w APK. Nic nie przechowujemy.
+const SYMPTOM_WORDS = /drgani|stukot|stuka|cichnie|piszcz|hucz|szarp|wibruj|grzechocz|trzeszcz|skrzypi|nie odpala|nie kręci|nie kreci|przegrzewa|gaśnie|gasnie|świeci się kontrolka|swieci sie kontrolka/i;
+export function isSymptomPartName(name) {
+  const t = String(name || '').trim();
+  if (!t) return true;
+  if (SYMPTOM_WORDS.test(t)) return true;
+  // Nazwa części to 1-6 słów, nie zdanie z przecinkami.
+  if (t.includes(',') || t.split(/\s+/).length > 6) return true;
+  return false;
+}
+export function partsPrompt(input) {
+  const car = [input.make, input.model, input.year, input.engine,
+    input.engineCode ? `kod silnika ${input.engineCode}` : '',
+    input.fuel, input.gearbox].filter(Boolean).join(' ');
+  return 'Jesteś doświadczonym mechanikiem samochodowym. Użytkownik opisuje objawy usterki albo nazwę części, ' +
+    `a Ty dobierasz konkretną część do auta: ${car || 'auto nieznane'}. ` +
+    `Wpis użytkownika: „${input.query}”. ` +
+    'Zinterpretuj objawy jak mechanik: np. drgania na postoju i stukot cichnący po wciśnięciu sprzęgła w dieslu ' +
+    'to koło dwumasowe; stuki na nierównościach to wahacz/łącznik stabilizatora; huczenie rosnące z prędkością ' +
+    'to łożysko koła; strzelanie przy skręcie to przegub napędowy. ' +
+    'Zwróć WYŁĄCZNIE JSON: {"partName":string|null,"interpretation":string,"whyThisPart":string,' +
+    '"companionParts":[string],"fitWarnings":[string],"checkBeforeBuy":[string],"avoid":[string],' +
+    '"question":string|null,"questionOptions":[string],"uncertain":boolean}. ' +
+    'partName to KONKRETNA polska nazwa części katalogowej (np. „Koło dwumasowe”), NIGDY opis objawów ani zdanie. ' +
+    'companionParts to elementy zwykle dokupywane razem przy tej wymianie (dla koła dwumasowego: zestaw sprzęgła, ' +
+    'wysprzęglik, śruby koła zamachowego, uszczelniacz wału korbowego). fitWarnings: dopasowanie do tego auta ' +
+    '(kod silnika, skrzynia, strona lewa/prawa, oś, warianty). checkBeforeBuy: checklista przed zakupem, ' +
+    'w tym potwierdzenie dopasowania po VIN u sprzedawcy. avoid: czego unikać przy zakupie. ' +
+    'question tylko gdy trzeba strony albo osi, z questionOptions. ' +
+    'NIE podawaj numerów OEM ani katalogowych — nie zgadujesz ich. ' +
+    'Jeśli objawów nie da się jednoznacznie przypisać do jednej części, ustaw uncertain:true, partName:null ' +
+    'i zadaj w question jedno pytanie doprecyzowujące z opcjami — nie zgaduj części. ' +
+    'Wszystkie teksty po polsku, zwracaj się do użytkownika na „Ty”, krótko i konkretnie.';
+}
+export function validatePartsResult(raw) {
+  const clean = (v, max) => {
+    const t = String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
+    return t && !/^(null|unknown|brak)$/i.test(t) ? t : null;
+  };
+  const list = (v, maxItems, maxLen) => (Array.isArray(v) ? v : [])
+    .map((x) => clean(x, maxLen)).filter(Boolean).slice(0, maxItems);
+  let partName = clean(raw?.partName, 80);
+  // Twarda walidacja: objaw albo zdanie jako część = odrzucamy wynik
+  // jako niepewny, zamiast budować z niego frazy sklepowe w APK.
+  const rejected = partName !== null && isSymptomPartName(partName);
+  if (rejected) partName = null;
+  const uncertain = raw?.uncertain === true || partName === null;
+  const companionParts = list(raw?.companionParts, 8, 80)
+    .filter((x) => !isSymptomPartName(x));
+  return {
+    partName,
+    interpretation: clean(raw?.interpretation, 400) || '',
+    whyThisPart: clean(raw?.whyThisPart, 400) || '',
+    companionParts: uncertain ? [] : companionParts,
+    fitWarnings: list(raw?.fitWarnings, 6, 240),
+    checkBeforeBuy: list(raw?.checkBeforeBuy, 8, 240),
+    avoid: list(raw?.avoid, 6, 240),
+    question: clean(raw?.question, 240),
+    questionOptions: list(raw?.questionOptions, 4, 40),
+    uncertain,
   };
 }
 
@@ -666,7 +733,7 @@ export const server = http.createServer(async (req, res) => {
 
   if (req.method === 'GET' && path === '/health') {
     return done(200, { ok: true, service: 'pilnujauto-scan', storage: 'none', consentVersion: CONSENT_VERSION,
-      tokenRequired: false, installScan: true, vinDecode: true, ...aiStatus() });
+      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, ...aiStatus() });
   }
   // Diagnostyka tokenu bez zdjęcia: APK sprawdza, czy wpisany token
   // zgadza się z APP_TOKEN na Renderze i czy klucz Gemini jest ustawiony.
@@ -699,6 +766,38 @@ export const server = http.createServer(async (req, res) => {
         ? { result: { make: null, model: null, year: null, engineVariants: [], uncertain: ['make', 'model', 'year'] }, model: 'mock', provider: 'mock' }
         : await callAiText(vinPrompt(vin));
       return done(200, { ok: true, result: validateVinResult(raw), stored: false, model, provider });
+    } catch (e) {
+      const aiError = String(e?.message || 'ai_error').replace(/[^a-z0-9_]/gi, '').slice(0, 40);
+      console.error(JSON.stringify({ t: new Date().toISOString(), path, aiError }));
+      return done(502, { error: 'ai_unavailable', aiError });
+    }
+  }
+
+  if (req.method === 'POST' && path === '/v1/parts') {
+    if (!scanAuthorized(req)) return done(401, { error: 'unauthorized' });
+    if (rateLimited(req)) return done(429, { error: 'rate_limited' });
+    const chunks = [];
+    for await (const chunk of req) { bytes += chunk.length; if (bytes <= 8192) chunks.push(chunk); }
+    if (bytes > 8192) return done(413, { error: 'too_large' });
+    let payload;
+    try { payload = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+    catch { return done(400, { error: 'bad_json' }); }
+    const cleanIn = (v, max) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
+    const input = {
+      query: cleanIn(payload.query, 300),
+      make: cleanIn(payload.make, 40), model: cleanIn(payload.model, 60),
+      year: Number.isFinite(Number(payload.year)) && payload.year ? Number(payload.year) : '',
+      engine: cleanIn(payload.engine, 60), engineCode: cleanIn(payload.engineCode, 30),
+      fuel: cleanIn(payload.fuel, 30), gearbox: cleanIn(payload.gearbox, 30),
+    };
+    if (input.query.length < 2) return done(400, { error: 'bad_query' });
+    try {
+      const { result: raw, model, provider } = MOCK
+        ? { result: { partName: null, interpretation: 'Tryb testowy MOCK_AI.', whyThisPart: '',
+            companionParts: [], fitWarnings: [], checkBeforeBuy: [], avoid: [],
+            question: null, questionOptions: [], uncertain: true }, model: 'mock', provider: 'mock' }
+        : await callAiText(partsPrompt(input), true);
+      return done(200, { ok: true, result: validatePartsResult(raw), stored: false, model, provider });
     } catch (e) {
       const aiError = String(e?.message || 'ai_error').replace(/[^a-z0-9_]/gi, '').slice(0, 40);
       console.error(JSON.stringify({ t: new Date().toISOString(), path, aiError }));
