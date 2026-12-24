@@ -449,6 +449,69 @@ export async function callAi(type, mimeType, imageBase64, deps = {}) {
 
 // Głęboki test klucza Gemini bez zdjęcia i bez danych klienta: samo
 // „klucz ustawiony” nie znaczy, że działa (billing, quota, model).
+
+// Dekodowanie VIN tekstowym AI (przygotowane 2026-12-24, do wdrożenia
+// po decyzji Michała): ta sama ścieżka co prototyp — marka, model, rok
+// i warianty silnika dla aut europejskich, których NHTSA nie zna.
+// VIN tylko w RAM tego zapytania, nie logujemy go ani nie przechowujemy.
+export function vinPrompt(vin) {
+  return `Zdekoduj numer VIN europejskiego auta: ${vin}. ` +
+    'Grupa VW (VW/Audi/Skoda/SEAT/Cupra): znaki 7-8 to kod typu/modelu ' +
+    '(np. KM=Cupra Formentor, KN=SEAT Tarraco, KL=Leon, PJ=Fabia, NX=Octavia, CD=Golf), ' +
+    'znak 10 to rok modelowy (T=2026, S=2025, R=2024). Renault: model w znakach 4-6, rok niekodowany. ' +
+    'Zwróć WYŁĄCZNIE JSON: {"make":string|null,"model":string|null,"year":number|null,' +
+    '"engineVariants":[{"engine":string,"fuel":string}],"uncertain":[string]}. ' +
+    'Warianty silnika to lista możliwości tego modelu i rocznika do wyboru przez użytkownika. ' +
+    'Nie zgaduj: czego VIN nie koduje, daj null i wpisz nazwę pola do uncertain.';
+}
+export async function callAiText(prompt) {
+  if (cloudflareConfigured()) {
+    const model = CLOUDFLARE_MODEL;
+    const isQwen = /qwen/i.test(model);
+    const data = await cloudflareWithAgree(model, () => cloudflareRequest(model, {
+      messages: [{ role: 'user', content: prompt }],
+      temperature: 0,
+      ...(isQwen ? { reasoning_effort: 'low' } : {}),
+      max_tokens: 1500,
+    }, 45_000));
+    return { result: parseAiJson(cloudflareResponseText(data)), model, provider: 'cloudflare' };
+  }
+  const model = GEMINI_MODEL;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 45_000);
+  try {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: 'POST', signal: ctrl.signal,
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { responseMimeType: 'application/json' },
+      }),
+    });
+    if (!r.ok) { const e = new Error('ai_http_' + r.status); e.status = r.status; throw e; }
+    const data = await r.json();
+    const text = data?.candidates?.[0]?.content?.parts?.map((x) => x.text || '').join('') || '';
+    return { result: parseAiJson(text), model, provider: 'gemini' };
+  } finally { clearTimeout(timer); }
+}
+export function validateVinResult(raw) {
+  const clean = (v, max) => {
+    const t = String(v ?? '').trim().slice(0, max);
+    return t && !/^(null|unknown|brak)$/i.test(t) ? t : null;
+  };
+  const year = Number(raw?.year);
+  const variants = Array.isArray(raw?.engineVariants) ? raw.engineVariants.slice(0, 12)
+    .map((v) => ({ engine: clean(v?.engine, 60), fuel: clean(v?.fuel, 30) }))
+    .filter((v) => v.engine) : [];
+  return {
+    make: clean(raw?.make, 40),
+    model: clean(raw?.model, 60),
+    year: Number.isFinite(year) && year >= 1980 && year <= new Date().getFullYear() + 1 ? year : null,
+    engineVariants: variants,
+    uncertain: Array.isArray(raw?.uncertain) ? raw.uncertain.map((x) => String(x).slice(0, 40)) : [],
+  };
+}
+
 async function pingGemini() {
   if (MOCK) return { aiOk: true, model: GEMINI_MODEL_STRONG };
   if (!GEMINI_API_KEY) return { aiOk: false, aiError: 'ai_no_key' };
@@ -603,7 +666,7 @@ export const server = http.createServer(async (req, res) => {
 
   if (req.method === 'GET' && path === '/health') {
     return done(200, { ok: true, service: 'pilnujauto-scan', storage: 'none', consentVersion: CONSENT_VERSION,
-      tokenRequired: false, installScan: true, ...aiStatus() });
+      tokenRequired: false, installScan: true, vinDecode: true, ...aiStatus() });
   }
   // Diagnostyka tokenu bez zdjęcia: APK sprawdza, czy wpisany token
   // zgadza się z APP_TOKEN na Renderze i czy klucz Gemini jest ustawiony.
@@ -619,6 +682,28 @@ export const server = http.createServer(async (req, res) => {
     } catch { /* pusty ping = sam token */ }
     const ai = testAi ? await pingAi() : {};
     return done(200, { ok: true, tokenOk: true, ...aiStatus(), ...ai });
+  }
+
+  if (req.method === 'POST' && path === '/v1/vin') {
+    if (!scanAuthorized(req)) return done(401, { error: 'unauthorized' });
+    if (rateLimited(req)) return done(429, { error: 'rate_limited' });
+    const chunks = [];
+    for await (const chunk of req) { bytes += chunk.length; if (bytes <= 4096) chunks.push(chunk); }
+    let payload;
+    try { payload = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+    catch { return done(400, { error: 'bad_json' }); }
+    const vin = String(payload.vin || '').trim().toUpperCase().replace(/\s/g, '');
+    if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)) return done(400, { error: 'bad_vin' });
+    try {
+      const { result: raw, model, provider } = MOCK
+        ? { result: { make: null, model: null, year: null, engineVariants: [], uncertain: ['make', 'model', 'year'] }, model: 'mock', provider: 'mock' }
+        : await callAiText(vinPrompt(vin));
+      return done(200, { ok: true, result: validateVinResult(raw), stored: false, model, provider });
+    } catch (e) {
+      const aiError = String(e?.message || 'ai_error').replace(/[^a-z0-9_]/gi, '').slice(0, 40);
+      console.error(JSON.stringify({ t: new Date().toISOString(), path, aiError }));
+      return done(502, { error: 'ai_unavailable', aiError });
+    }
   }
   if (req.method !== 'POST' || path !== '/v1/scan') return done(404, { error: 'not_found' });
   if (!scanAuthorized(req)) return done(401, { error: 'unauthorized' });
