@@ -56,6 +56,12 @@ const CLOUDFLARE_MODEL_STRONG = String(process.env.CLOUDFLARE_MODEL_STRONG || '@
 // żywe testy /v1/diagnosis-chat 2026-12-24, APK spadała do offline.
 // Llama 3.1 8B Instruct to model tekstowy Cloudflare do dialogu.
 const CLOUDFLARE_MODEL_CHAT = String(process.env.CLOUDFLARE_MODEL_CHAT || '@cf/meta/llama-3.1-8b-instruct').trim();
+// Lżejszy model wizyjny na wypadek limitu 429: kosztorys estimate już
+// idzie na lekkiej Llamie 11B (nie jest w STRONG_TYPES), ale przy
+// wyczerpanej dziennej puli neuronów / rate limicie ponawiamy na
+// jeszcze lżejszym modelu wizyjnym zamiast od razu zwracać 502
+// (zgłoszenie Michała 2026-12-24: kosztorys AI błąd 502 ai_http_429).
+const CLOUDFLARE_MODEL_LIGHT = String(process.env.CLOUDFLARE_MODEL_LIGHT || '@cf/llava-hf/llava-1.5-7b-hf').trim();
 const cloudflareConfigured = () => Boolean(CLOUDFLARE_ACCOUNT_ID && CLOUDFLARE_API_TOKEN);
 const cloudflareModelFor = (type) => (STRONG_TYPES.has(type) ? CLOUDFLARE_MODEL_STRONG : CLOUDFLARE_MODEL);
 const primaryProvider = () => (cloudflareConfigured() ? 'cloudflare' : 'gemini');
@@ -381,8 +387,30 @@ function cloudflareResponseText(data) {
   return '';
 }
 
-export async function callCloudflare(type, mimeType, imageBase64) {
-  const model = cloudflareModelFor(type);
+export async function callCloudflare(type, mimeType, imageBase64, deps = {}) {
+  const sleep = deps.sleep || ((ms) => new Promise((r) => setTimeout(r, ms)));
+  const primaryModel = cloudflareModelFor(type);
+  // Kolejność prób: model właściwy dla typu, przy 429/503 ponowienie
+  // po backoffie na lżejszym modelu wizyjnym (tańsze neurony), a dla
+  // typów mocnych najpierw lekka Llama 11B. Dopiero wyczerpanie prób
+  // zwraca błąd — APK pokazuje wtedy prosty komunikat o przeciążeniu.
+  const models = [...new Set([primaryModel, CLOUDFLARE_MODEL, CLOUDFLARE_MODEL_LIGHT])];
+  let lastError;
+  for (let i = 0; i < models.length; i += 1) {
+    const model = models[i];
+    try {
+      return await callCloudflareModel(model, type, mimeType, imageBase64);
+    } catch (e) {
+      lastError = e;
+      const status = e?.status || Number(String(e?.message || '').replace('ai_http_', '')) || 0;
+      if (status !== 429 && status !== 503) throw e;
+      if (i < models.length - 1) await sleep(2000 * (i + 1));
+    }
+  }
+  throw lastError;
+}
+
+async function callCloudflareModel(model, type, mimeType, imageBase64) {
   const isQwen = /qwen/i.test(model);
   const attempt = async (strictJsonRetry) => {
     const prompt = buildPrompt(type) + (strictJsonRetry
@@ -400,7 +428,7 @@ export async function callCloudflare(type, mimeType, imageBase64) {
       // low (none Qwen odrzuca błędem 400), a limit podnosimy, żeby
       // kompletny obiekt zmieścił się po rozumowaniu.
       ...(isQwen ? { reasoning_effort: 'low' } : {}),
-      max_tokens: isQwen ? (strictJsonRetry ? 4000 : 3000) : 1500,
+      max_tokens: isQwen ? (strictJsonRetry ? 4000 : 3000) : (type === 'estimate' ? 1200 : 1500),
     }, 45_000);
     return { result: parseAiJson(cloudflareResponseText(data)), model };
   };
