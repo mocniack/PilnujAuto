@@ -524,4 +524,26 @@ test('diagnosis-chat: health ogłasza rozmowę bota', async () => {
   assert.equal(j.diagnosisChat, true);
 });
 
+test('estimate: typ kosztorysu EXPERT znany, walidacja operacji', async () => {
+  const r = await post({type:'estimate', imageBase64: img, consent:true, consentVersion:'2026-12-20'});
+  assert.equal(r.status, 200);
+  const j = await r.json();
+  assert.equal(j.type, 'estimate');
+  assert.equal(j.stored, false);
+  const v = validateResult('estimate', {
+    operations: [
+      {name:'Wymiana zderzaka przedniego', hours:2.5, partsPln:1400, paintPln:800},
+      {name:'', hours:1, partsPln:100, paintPln:0},
+      {name:'Absurd', hours:9999, partsPln:99999999, paintPln:-5},
+      {name:'Reflektor lewy', hours:'1', partsPln:'900', paintPln:0},
+    ],
+    summary: 'Uszkodzony przód. Kosztorys orientacyjny.',
+    uncertain: ['chłodnica'],
+  });
+  assert.equal(v.operations.length, 2);
+  assert.equal(v.operations[0].partsPln, 1400);
+  assert.equal(v.operations[1].hours, 1);
+  assert.match(v.summary, /orientacyjny/);
+});
+
 test.after(() => server.close());
