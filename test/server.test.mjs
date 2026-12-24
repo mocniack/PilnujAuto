@@ -6,7 +6,7 @@ process.env.APP_TOKEN = 'test-token';
 // prawdziwy token nigdy nie trafia do repozytorium.
 process.env.CLOUDFLARE_ACCOUNT_ID = 'test-account';
 process.env.CLOUDFLARE_API_TOKEN = 'test-cf-token';
-const { server, callAi, pingAi, callCloudflare, pingCloudflare, parseAiJson } = await import('../src/server.mjs');
+const { server, callAi, pingAi, callCloudflare, pingCloudflare, parseAiJson, validatePartsResult, partsPrompt, isSymptomPartName } = await import('../src/server.mjs');
 const { validateResult } = await import('../src/validate.mjs');
 await new Promise((r) => server.listen(0, r));
 const base = `http://127.0.0.1:${server.address().port}`;
@@ -322,4 +322,40 @@ test('Cloudflare: ucięty JSON dwa razy = ai_bad_json do zapasu, bez zgadywania'
     assert.equal(calls, 2);
   } finally { globalThis.fetch = orig; }
 });
+
+test('parts: health ogłasza asystenta części', async () => {
+  const j = await (await fetch(base + '/health')).json();
+  assert.equal(j.partsAssistant, true);
+});
+test('parts: endpoint mock bez przechowywania, autoryzacja instalacją', async () => {
+  const r = await fetch(base + '/v1/parts', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-PilnujAuto-Install': 'test-install-1234567890' },
+    body: JSON.stringify({ query: 'Drgania na postoju, cichnie stukot po wciśnięciu sprzęgła',
+      make: 'Opel', model: 'Vectra', year: 2006, engine: '1.9 120 KM', engineCode: 'Z19DT' }) });
+  assert.equal(r.status, 200);
+  const j = await r.json();
+  assert.equal(j.stored, false);
+  assert.equal(j.result.uncertain, true);
+});
+test('parts: objaw jako nazwa części jest odrzucany', () => {
+  assert.equal(isSymptomPartName('Drgania na postoju'), true);
+  assert.equal(isSymptomPartName('Koło dwumasowe'), false);
+  const out = validatePartsResult({ partName: 'Drgania na postoju, cichnie stukot po wciśnięciu sprzęgła',
+    companionParts: ['Zestaw sprzęgła'], uncertain: false });
+  assert.equal(out.partName, null);
+  assert.equal(out.uncertain, true);
+  assert.deepEqual(out.companionParts, []);
+  const ok = validatePartsResult({ partName: 'Koło dwumasowe',
+    companionParts: ['Zestaw sprzęgła', 'Wysprzęglik'], uncertain: false });
+  assert.equal(ok.partName, 'Koło dwumasowe');
+  assert.equal(ok.companionParts.length, 2);
+});
+test('parts: prompt bez VIN i z zakazem numerów OEM', () => {
+  const prompt = partsPrompt({ query: 'stuka na postoju', make: 'Opel', model: 'Vectra',
+    year: 2006, engine: '1.9 120 KM', engineCode: 'Z19DT', fuel: 'diesel', gearbox: '' });
+  assert.match(prompt, /Z19DT/);
+  assert.match(prompt, /NIE podawaj numerów OEM/);
+  assert.match(prompt, /NIGDY opis objawów/);
+});
+
 test.after(() => server.close());
