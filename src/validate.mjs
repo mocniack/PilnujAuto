@@ -100,6 +100,22 @@ export function validateResult(type, raw) {
     if (typeof out.summary !== 'string') out.summary = '';
     out.summary = out.summary.slice(0, 1000);
   }
+  if (type === 'fuel-receipt' || type === 'trip-computer') {
+    // Spalanie paliwa: absurdalne odczyty = null + uncertain,
+    // użytkownik wpisze ręcznie zamiast dostać zgadniętą liczbę.
+    for (const [f, min, max] of [['liters', 0.1, 500], ['pricePerLiter', 0.5, 30],
+        ['totalCost', 1, 5000], ['averageConsumption', 1, 60]]) {
+      if (f in out && out[f] != null) {
+        const n = cleanNumber(out[f], min, max);
+        if (n == null) flag(f); else out[f] = n;
+      }
+    }
+    if ('date' in out && out.date != null) {
+      const d = cleanDate(out.date);
+      if (d) out.date = d; else flag('date');
+    }
+    if (typeof out.fuelType === 'string') out.fuelType = out.fuelType.slice(0, 40);
+  }
   out.uncertain = [...uncertain];
   if (!Array.isArray(out.notes)) out.notes = [];
   return out;

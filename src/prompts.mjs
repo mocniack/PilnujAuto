@@ -81,6 +81,16 @@ export const SCAN_TYPES = {
       'summary: 1-2 zdania po polsku, co widać i że kosztorys jest orientacyjny, ostateczna cena po oględzinach.',
     ].join(' '),
   },
+  'fuel-receipt': {
+    label: 'Dystrybutor paliwa albo paragon ze stacji paliw',
+    fields: 'liters (ilość paliwa w litrach, liczba), pricePerLiter (cena za litr w zł, liczba), totalCost (kwota do zapłaty w zł, liczba), fuelType (nazwa paliwa, np. Diesel, Benzyna 95, LPG), date (YYYY-MM-DD)',
+    extra: 'Czytaj tylko wartości faktycznie widoczne na dystrybutorze albo paragonie. Litrów nie przeliczaj z kwoty i ceny — jeśli nie widać ilości, liters = null i uncertain. Nie odczytuj danych klienta, numeru karty ani NIP nabywcy.',
+  },
+  'trip-computer': {
+    label: 'Komputer pokładowy auta — średnie spalanie',
+    fields: 'averageConsumption (średnie spalanie w l/100 km, liczba), mileageKm (przebieg całkowity, jeśli widoczny)',
+    extra: 'Średnie spalanie to wartość z jednostką l/100km (albo L/100), nie spalanie chwilowe i nie zasięg w km. Jeśli widać tylko chwilowe albo nie da się odróżnić, averageConsumption = null i uncertain. Przebieg dzienny (trip) to nie przebieg całkowity.',
+  },
   form: {
     label: 'Zdjęcie do formularza',
     fields: 'fields: [{label, value}]',
