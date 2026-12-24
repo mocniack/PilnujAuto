@@ -73,12 +73,13 @@ export const SCAN_TYPES = {
   },
   estimate: {
     label: 'Kosztorys naprawy EXPERT ze zdjęcia uszkodzeń pojazdu',
-    fields: 'operations: [{name, hours, partsPln, paintPln}], summary',
+    fields: 'operations: [{part, side, action, name, hours, partsPln, paintPln, totalLowPln, totalHighPln, confidence, confidenceReason}], summary',
     extra: [
-      'Ułóż orientacyjny kosztorys naprawy wyłącznie z uszkodzeń widocznych na zdjęciu: każda operacja po polsku z nazwą elementu i stroną (lewa/prawa z perspektywy kierowcy; przy niepewności strony bez strony), hours = czas robocizny w roboczogodzinach (liczba), partsPln = orientacyjna cena części netto w zł (liczba), paintPln = orientacyjny koszt lakierowania netto w zł (liczba, 0 gdy elementu się nie lakieruje).',
-      'Ceny typowe dla niezależnego warsztatu blacharsko-lakierniczego w Polsce, bez danych Audatex i bez numerów części. Ten sam element widoczny raz = jedna operacja; nie dubluj operacji.',
-      'Uszkodzeń ukrytych (pod zderzakiem, w komorze silnika, zawieszenie) nie zgaduj: dopisz je do uncertain jako nazwy elementów do sprawdzenia na oględzinach. Gdy na zdjęciu nie widać uszkodzeń, operations = [] i summary mówi o tym wprost.',
-      'summary: 1-2 zdania po polsku, co widać i że kosztorys jest orientacyjny, ostateczna cena po oględzinach.',
+      'Ułóż orientacyjny kosztorys naprawy wyłącznie z uszkodzeń widocznych na zdjęciu. Każda pozycja to wytypowana część do wymiany albo naprawy: part = nazwa elementu po polsku (np. błotnik przedni, zderzak przedni, reflektor), side = strona lewa/prawa z perspektywy kierowcy (przy niepewności strony puste), action = jedna z: wymiana, naprawa, lakierowanie, name = krótka nazwa pozycji po polsku.',
+      'Ceny każdej pozycji: hours = czas robocizny w roboczogodzinach (liczba), partsPln = orientacyjna cena części netto w zł (liczba, 0 przy samej naprawie/lakierowaniu bez wymiany), paintPln = orientacyjny koszt lakierowania netto w zł (liczba, 0 gdy elementu się nie lakieruje). Ceny typowe dla niezależnego warsztatu blacharsko-lakierniczego w Polsce, bez danych Audatex i bez numerów części/OEM — numerów części nigdy nie wymyślaj.',
+      'Widełki i pewność przy każdej pozycji: totalLowPln i totalHighPln = przedział ceny całej pozycji netto w zł (część + robocizna przy stawce 150 zł/rbh + lakierowanie), góra przedziału mniej niż 2× dół, suma pozycji wewnątrz przedziału. confidence = jedna z: wysoka (uszkodzenie dobrze widoczne), srednia, niska (możliwe uszkodzenie ukryte). confidenceReason = krótki powód po polsku, np. „uszkodzenie dobrze widoczne na zdjęciu” albo „możliwe uszkodzenie ukryte — do sprawdzenia na oględzinach”.',
+      'Ten sam element widoczny raz = jedna pozycja; nie dubluj pozycji. Uszkodzeń ukrytych (pod zderzakiem, w komorze silnika, zawieszenie) nie zgaduj jako pewnych: pozycja z confidence niska i powodem o oględzinach albo wpis do uncertain. Gdy na zdjęciu nie widać uszkodzeń, operations = [] i summary mówi o tym wprost.',
+      'summary: 1-2 zdania po polsku, co widać i że kosztorys jest orientacyjny, ostateczna cena po oględzinach. Pisz poprawną polszczyzną.',
     ].join(' '),
   },
   'fuel-receipt': {

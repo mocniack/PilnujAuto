@@ -79,20 +79,53 @@ export function validateResult(type, raw) {
     // Kosztorys EXPERT: tylko operacje z nazwą i sensownymi liczbami;
     // absurdalne kwoty/czasy odrzucamy zamiast pokazywać użytkownikowi.
     const ops = Array.isArray(out.operations) ? out.operations : [];
+    const foldPl = (v) => String(v ?? '').toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').trim();
     out.operations = ops
       .map((op) => {
         if (!op || typeof op !== 'object') return null;
-        const name = String(op.name || '').trim().slice(0, 160);
+        const part = String(op.part || '').trim().slice(0, 120);
+        const sideRaw = foldPl(op.side);
+        const side = sideRaw.startsWith('lew') ? 'lewa'
+          : sideRaw.startsWith('praw') ? 'prawa' : '';
+        const name = String(op.name || '').trim().slice(0, 160)
+          || (part ? `${part}${side ? ` (strona ${side})` : ''}` : '');
         if (!name) return null;
+        const actionRaw = foldPl(op.action);
+        const action = actionRaw.startsWith('wymian') ? 'wymiana'
+          : actionRaw.startsWith('lakier') ? 'lakierowanie' : 'naprawa';
         const hours = cleanNumber(op.hours, 0, 80);
         const partsPln = cleanNumber(op.partsPln, 0, 200000);
         const paintPln = cleanNumber(op.paintPln, 0, 100000);
         if (hours == null && partsPln == null && paintPln == null) return null;
+        const total = (hours ?? 0) * 150 + (partsPln ?? 0) + (paintPln ?? 0);
+        const confRaw = foldPl(op.confidence);
+        const confidence = confRaw.startsWith('wysok') ? 'wysoka'
+          : confRaw.startsWith('nisk') ? 'niska' : 'srednia';
+        // Widełki: sensowne, obejmują sumę pozycji i węższe niż 2×;
+        // inaczej liczymy je z pewności zamiast pokazywać absurd.
+        let totalLowPln = cleanNumber(op.totalLowPln, 0, 500000);
+        let totalHighPln = cleanNumber(op.totalHighPln, 0, 500000);
+        if (!(totalLowPln > 0 && totalHighPln > totalLowPln
+            && totalHighPln < totalLowPln * 2
+            && totalLowPln <= total && total <= totalHighPln)) {
+          const [fLow, fHigh] = confidence === 'wysoka' ? [0.9, 1.1]
+            : confidence === 'niska' ? [0.8, 1.45] : [0.85, 1.25];
+          totalLowPln = Math.round(total * fLow);
+          totalHighPln = Math.round(total * fHigh);
+        }
         return {
+          part: part || name,
+          side,
+          action,
           name,
           hours: hours ?? 0,
           partsPln: partsPln ?? 0,
           paintPln: paintPln ?? 0,
+          totalLowPln,
+          totalHighPln,
+          confidence,
+          confidenceReason: String(op.confidenceReason || '').trim().slice(0, 200),
         };
       })
       .filter(Boolean)
