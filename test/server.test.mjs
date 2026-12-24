@@ -544,6 +544,38 @@ test('estimate: typ kosztorysu EXPERT znany, walidacja operacji', async () => {
   assert.equal(v.operations[0].partsPln, 1400);
   assert.equal(v.operations[1].hours, 1);
   assert.match(v.summary, /orientacyjny/);
+  // 5.20: wytypowane części z cenami, widełki węższe niż 2x, pewność.
+  const v2 = validateResult('estimate', {
+    operations: [
+      {part:'Błotnik przedni', side:'lewa', action:'wymiana', name:'Błotnik przedni lewy',
+       hours:2, partsPln:600, paintPln:700, totalLowPln:1400, totalHighPln:1900,
+       confidence:'wysoka', confidenceReason:'uszkodzenie dobrze widoczne na zdjęciu'},
+      {part:'Wzmocnienie czołowe', side:'', action:'naprawa', name:'Wzmocnienie czołowe',
+       hours:3, partsPln:500, paintPln:0, totalLowPln:100, totalHighPln:9000,
+       confidence:'niska', confidenceReason:'możliwe uszkodzenie ukryte — do sprawdzenia na oględzinach'},
+      {part:'Reflektor', side:'prawa', action:'wymiana', name:'Reflektor prawy',
+       hours:1, partsPln:900, paintPln:0, confidence:'dziwna'},
+    ],
+    summary: 'Kosztorys orientacyjny.', uncertain: [],
+  });
+  assert.equal(v2.operations.length, 3);
+  const [fender, beam, lamp] = v2.operations;
+  assert.equal(fender.part, 'Błotnik przedni');
+  assert.equal(fender.side, 'lewa');
+  assert.equal(fender.action, 'wymiana');
+  assert.equal(fender.confidence, 'wysoka');
+  assert.equal(fender.totalLowPln, 1400);
+  assert.equal(fender.totalHighPln, 1900);
+  assert.ok(fender.totalHighPln < fender.totalLowPln * 2);
+  // Absurdalne widełki 100-9000 zastąpione widełkami z pewności niskiej.
+  const beamTotal = 3 * 150 + 500;
+  assert.equal(beam.totalLowPln, Math.round(beamTotal * 0.8));
+  assert.equal(beam.totalHighPln, Math.round(beamTotal * 1.45));
+  assert.ok(beam.totalHighPln < beam.totalLowPln * 2);
+  assert.match(beam.confidenceReason, /oględzinach/);
+  // Nieznana pewność = średnia, widełki policzone lokalnie.
+  assert.equal(lamp.confidence, 'srednia');
+  assert.ok(lamp.totalLowPln < 1050 && lamp.totalHighPln > 1050);
 });
 
 test('fuel-receipt i trip-computer: typy spalania znane, walidacja liczb', async () => {
