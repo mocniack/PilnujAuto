@@ -39,7 +39,7 @@ export const SCAN_TYPES = {
   'element-sticker': {
     label: 'Naklejka/kartka serwisowa elementu',
     fields: 'serviceDate (YYYY-MM-DD), mileageKm, nextMileageKm, nextDate, detail, filtersChanged: {oil, fuel, cabin, air}',
-    extra: 'Jeśli naklejka dotyczy innego elementu niż oczekiwany, wpisz to w uncertain zamiast zgadywać daty.',
+    extra: 'Jeśli naklejka dotyczy innego elementu niż oczekiwany, wpisz to w uncertain zamiast zgadywać daty. Wyjątek — badanie techniczne SKP: datę ważności badania przyjmuj wyłącznie z dowodu rejestracyjnego z wpisem/pieczątką badania albo z zaświadczenia SKP. Sama naklejka kontrolna na szybie (numer, miesiąc/rok) nigdy nie jest podstawą daty: zwróć wtedy pola dat jako null, a w notes wpisz dokładnie: „To naklejka kontrolna na szybie — zeskanuj dowód rejestracyjny z wpisem badania albo zaświadczenie SKP.” Miesiąca/roku z naklejki nie przeliczaj na datę ważności.',
   },
   invoice: {
     label: 'Faktura/paragon warsztatowy',
@@ -65,6 +65,11 @@ export const SCAN_TYPES = {
     label: 'Uszkodzenie pojazdu',
     fields: 'damagedParts: [{part, side, severity}], description',
     extra: 'Strona lewa/prawa z perspektywy kierowcy siedzącego w aucie. Przy niepewności strony wpisz null.',
+  },
+  corrosion: {
+    label: 'Ocena korozji elementu auta ze zdjęcia',
+    fields: 'visible (true/false), severity (jedna z: brak, nalot, zaawansowana, dziury, nie-widac), summary, recommendation',
+    extra: 'Oceń wyłącznie to, co widać. visible=false i severity nie-widac tylko, gdy elementu nie widać albo zdjęcie jest nieostre/ciemne. Gdy element widać: brak = blacha czysta bez rdzy; nalot = powierzchniowy nalot/pęcherze lakieru; zaawansowana = głęboka korozja, łuszcząca się blacha, mocne wżery bez dziur na wylot; dziury = przegnicie na wylot. summary 1-2 zdania po polsku, co konkretnie widać; recommendation konkretny następny krok prostym językiem.',
   },
   form: {
     label: 'Zdjęcie do formularza',
