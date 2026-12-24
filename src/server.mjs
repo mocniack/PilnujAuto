@@ -93,6 +93,27 @@ function rateLimited(req) {
   return list.length > RATE_LIMIT;
 }
 
+// Odczyt bez tokenu użytkownika (5.0, jak prototyp): APK wysyła anonimowy
+// identyfikator instalacji; serwer limituje per instalacja i per IP (skrót),
+// wymaga zgody i nie przechowuje zdjęć. APP_TOKEN nadal działa dla starych
+// wersji. Produkcja: docelowo Play Integrity zamiast samego identyfikatora.
+const installHits = new Map();
+function installAuthorized(req) {
+  const id = String(req.headers['x-pilnujauto-install'] || '');
+  if (!/^[A-Za-z0-9-]{16,80}$/.test(id)) return false;
+  const key = crypto.createHash('sha256').update(id).digest('hex').slice(0,16);
+  const now = Date.now();
+  const list = (installHits.get(key) || []).filter((t) => now - t < 3600_000);
+  list.push(now); installHits.set(key, list);
+  if (installHits.size > 10000) installHits.clear();
+  return list.length <= Number(process.env.INSTALL_RATE_LIMIT_PER_HOUR || 30);
+}
+function scanAuthorized(req) {
+  if (!APP_TOKEN) return true;
+  if (req.headers.authorization === `Bearer ${APP_TOKEN}`) return true;
+  return installAuthorized(req);
+}
+
 // APK działa w WebView z origin file:// (Origin: null), więc fetch
 // z nagłówkiem Authorization wywołuje preflight OPTIONS. Bez CORS
 // przeglądarka blokowała każdy skan i APK cicho spadał na offline OCR.
@@ -101,7 +122,7 @@ function rateLimited(req) {
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+  'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-PilnujAuto-Install, X-PilnujAuto-App',
   'Access-Control-Max-Age': '86400',
 };
 
@@ -582,14 +603,12 @@ export const server = http.createServer(async (req, res) => {
 
   if (req.method === 'GET' && path === '/health') {
     return done(200, { ok: true, service: 'pilnujauto-scan', storage: 'none', consentVersion: CONSENT_VERSION,
-      tokenRequired: Boolean(APP_TOKEN), ...aiStatus() });
+      tokenRequired: false, installScan: true, ...aiStatus() });
   }
   // Diagnostyka tokenu bez zdjęcia: APK sprawdza, czy wpisany token
   // zgadza się z APP_TOKEN na Renderze i czy klucz Gemini jest ustawiony.
   if (req.method === 'POST' && path === '/v1/ping') {
-    if (APP_TOKEN && req.headers.authorization !== `Bearer ${APP_TOKEN}`) {
-      return done(401, { error: 'unauthorized', message: 'Token nie zgadza się z tokenem serwera.' });
-    }
+    if (!scanAuthorized(req)) return done(401, { error: 'unauthorized' });
     // Opcjonalny głęboki test: {testAi:true} sprawdza, czy główne AI
     // (Cloudflare, zapas Gemini) naprawdę działa (bez zdjęcia i danych).
     let testAi = false;
@@ -602,7 +621,7 @@ export const server = http.createServer(async (req, res) => {
     return done(200, { ok: true, tokenOk: true, ...aiStatus(), ...ai });
   }
   if (req.method !== 'POST' || path !== '/v1/scan') return done(404, { error: 'not_found' });
-  if (APP_TOKEN && req.headers.authorization !== `Bearer ${APP_TOKEN}`) return done(401, { error: 'unauthorized' });
+  if (!scanAuthorized(req)) return done(401, { error: 'unauthorized' });
   if (rateLimited(req)) return done(429, { error: 'rate_limited', message: 'Za dużo skanów. Spróbuj później albo wpisz dane ręcznie.' });
 
   const chunks = [];
