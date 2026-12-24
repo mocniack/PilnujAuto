@@ -6,7 +6,7 @@ process.env.APP_TOKEN = 'test-token';
 // prawdziwy token nigdy nie trafia do repozytorium.
 process.env.CLOUDFLARE_ACCOUNT_ID = 'test-account';
 process.env.CLOUDFLARE_API_TOKEN = 'test-cf-token';
-const { server, callAi, pingAi, callCloudflare, pingCloudflare, parseAiJson, validatePartsResult, partsPrompt, isSymptomPartName } = await import('../src/server.mjs');
+const { server, callAi, pingAi, callCloudflare, pingCloudflare, parseAiJson, validatePartsResult, partsPrompt, isSymptomPartName, callAiText } = await import('../src/server.mjs');
 const { validateResult } = await import('../src/validate.mjs');
 await new Promise((r) => server.listen(0, r));
 const base = `http://127.0.0.1:${server.address().port}`;
@@ -356,6 +356,39 @@ test('parts: prompt bez VIN i z zakazem numerów OEM', () => {
   assert.match(prompt, /Z19DT/);
   assert.match(prompt, /NIE podawaj numerów OEM/);
   assert.match(prompt, /NIGDY opis objawów/);
+});
+
+test('parts: ponowienie po ai_bad_json (mock)', async () => {
+  let calls = 0;
+  const out = await callAiText('prompt', true, {
+    callOnce: async (prompt, strong, attempt) => {
+      calls += 1;
+      if (attempt < 2) throw new Error('ai_bad_json');
+      return { result: { partName: null, uncertain: true }, model: 'mock', provider: 'mock' };
+    },
+  });
+  assert.equal(calls, 3);
+  assert.equal(out.result.uncertain, true);
+  // Błąd nieretryowalny nie jest ponawiany.
+  let calls2 = 0;
+  await assert.rejects(callAiText('prompt', true, {
+    callOnce: async () => { calls2 += 1; const e = new Error('ai_http_401'); e.status = 401; throw e; },
+  }), /ai_http_401/);
+  assert.equal(calls2, 1);
+});
+test('parts: nierownomierna praca silnika to objaw, nie czesc; uncertain ma pytanie', () => {
+  assert.equal(isSymptomPartName('Nierownomierna praca silnika przy 1000 obr'), true);
+  assert.equal(isSymptomPartName('Nierównomierna praca silnika'), true);
+  assert.equal(isSymptomPartName('Czujnik obrotów wału korbowego'), false);
+  const out = validatePartsResult({ partName: 'Nierownomierna praca silnika przy 1000 obr', uncertain: false });
+  assert.equal(out.partName, null);
+  assert.equal(out.uncertain, true);
+  assert.ok(out.question);
+  assert.ok(out.questionOptions.length >= 3);
+  const prompt = partsPrompt({ query: 'Nierownomierna praca silnika przy 1000 obr',
+    make: 'Opel', model: 'Vectra', year: 2006, engine: '1.9 120 KM', engineCode: 'Z19DT', fuel: 'Diesel', gearbox: '' });
+  assert.match(prompt, /nierównomierna praca silnika diesla/);
+  assert.match(prompt, /WYŁĄCZNIE JSON/);
 });
 
 test.after(() => server.close());
