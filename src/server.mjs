@@ -464,15 +464,20 @@ export function vinPrompt(vin) {
     'Warianty silnika to lista możliwości tego modelu i rocznika do wyboru przez użytkownika. ' +
     'Nie zgaduj: czego VIN nie koduje, daj null i wpisz nazwę pola do uncertain.';
 }
-export async function callAiText(prompt, strong = false) {
+async function callAiTextOnce(prompt, strong = false, attempt = 0) {
+  const strict = attempt > 0
+    ? '\nPOPRZEDNIA ODPOWIEDŹ NIE BYŁA POPRAWNYM JSON. Zwróć WYŁĄCZNIE jeden kompletny, poprawny obiekt JSON: bez markdown, bez <think>, bez komentarza przed i po. Zacznij od znaku { i skończ na znaku }. Wszystkie stringi w podwójnych cudzysłowach, bez przecinka po ostatnim elemencie.'
+    : '\nZwróć WYŁĄCZNIE poprawny JSON, bez markdown i bez komentarza.';
   if (cloudflareConfigured()) {
     const model = strong ? CLOUDFLARE_MODEL_STRONG : CLOUDFLARE_MODEL;
     const isQwen = /qwen/i.test(model);
     const data = await cloudflareWithAgree(model, () => cloudflareRequest(model, {
-      messages: [{ role: 'user', content: prompt }],
+      messages: [{ role: 'user', content: prompt + strict }],
       temperature: 0,
       ...(isQwen ? { reasoning_effort: 'low' } : {}),
-      max_tokens: strong ? 3000 : 1500,
+      // Kolejne próby dostają większy limit: ucięty JSON (myślenie Qwen
+      // zjadło limit) był przyczyną ai_bad_json w /v1/parts 2026-12-24.
+      max_tokens: (strong ? 3000 : 1500) + attempt * 1500,
     }, 45_000));
     return { result: parseAiJson(cloudflareResponseText(data)), model, provider: 'cloudflare' };
   }
@@ -484,7 +489,7 @@ export async function callAiText(prompt, strong = false) {
       method: 'POST', signal: ctrl.signal,
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
       body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
+        contents: [{ parts: [{ text: prompt + strict }] }],
         generationConfig: { responseMimeType: 'application/json' },
       }),
     });
@@ -493,6 +498,54 @@ export async function callAiText(prompt, strong = false) {
     const text = data?.candidates?.[0]?.content?.parts?.map((x) => x.text || '').join('') || '';
     return { result: parseAiJson(text), model, provider: 'gemini' };
   } finally { clearTimeout(timer); }
+}
+
+// Tekstowe AI z ponowieniami: model czasem zwraca zły/ucięty JSON
+// (ai_bad_json) — /v1/parts padał wtedy 502 zamiast ponowić, a APK
+// spadała do lokalnego zgadywania (zgłoszenie Michała 2026-12-24).
+// Do 3 prób z ostrzejszym promptem; po wyczerpaniu prób na Cloudflare
+// zapasowe Gemini, jeśli klucz jest ustawiony. deps tylko do testów.
+export async function callAiText(prompt, strong = false, deps = {}) {
+  const once = deps.callOnce || callAiTextOnce;
+  const attempts = deps.attempts ?? 3;
+  let lastError;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      return await once(prompt, strong, attempt);
+    } catch (e) {
+      lastError = e;
+      const retryable = e?.message === 'ai_bad_json' ||
+        /^ai_http_5\d\d$/.test(String(e?.message || ''));
+      if (!retryable) throw e;
+    }
+  }
+  // Zapas: Gemini, gdy główne Cloudflare padło, a klucz jest ustawiony.
+  const geminiReady = deps.geminiConfigured ?? Boolean(GEMINI_API_KEY);
+  if (geminiReady && cloudflareConfigured() && !deps.callOnce) {
+    try {
+      // Jedna próba na Gemini: tymczasowo omijamy gałąź Cloudflare
+      // przez bezpośrednie wywołanie z wymuszonym brakiem konfiguracji CF
+      // nie jest możliwe (stałe modułu), więc wołamy Gemini wprost.
+      const model = strong ? GEMINI_MODEL_STRONG : GEMINI_MODEL;
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 45_000);
+      try {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: 'POST', signal: ctrl.signal,
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt + '\nZwróć WYŁĄCZNIE poprawny JSON, bez markdown i bez komentarza.' }] }],
+            generationConfig: { responseMimeType: 'application/json' },
+          }),
+        });
+        if (!r.ok) { const e = new Error('ai_http_' + r.status); e.status = r.status; throw e; }
+        const data = await r.json();
+        const text = data?.candidates?.[0]?.content?.parts?.map((x) => x.text || '').join('') || '';
+        return { result: parseAiJson(text), model, provider: 'gemini', fallbackFrom: 'cloudflare' };
+      } finally { clearTimeout(timer); }
+    } catch { throw lastError; }
+  }
+  throw lastError;
 }
 export function validateVinResult(raw) {
   const clean = (v, max) => {
@@ -517,7 +570,7 @@ export function validateVinResult(raw) {
 // serwerowym AI, bo lokalna lista regexów w APK przepisywała opis objawów
 // jako nazwę części (zgłoszenie Michała 2026-12-24). VIN NIE trafia do AI —
 // dopasowanie po VIN zostaje lokalnie w APK. Nic nie przechowujemy.
-const SYMPTOM_WORDS = /drgani|stukot|stuka|cichnie|piszcz|hucz|szarp|wibruj|grzechocz|trzeszcz|skrzypi|nie odpala|nie kręci|nie kreci|przegrzewa|gaśnie|gasnie|świeci się kontrolka|swieci sie kontrolka/i;
+const SYMPTOM_WORDS = /drgani|wibracj|stukot|stuka|stuki|cichnie|piszcz|hucz|szarp|wibruj|grzechocz|trzeszcz|skrzypi|hałas|halas|nierównomiern|nierownomiern|praca silnika|\bobroty\b|\bobr\b|dymi|cieknie|wycieka|gaśnie|gasnie|nie odpala|nie kręci|nie kreci|przegrzewa|świeci się kontrolka|swieci sie kontrolka|szarpie|faluje|traci moc|brak mocy/i;
 export function isSymptomPartName(name) {
   const t = String(name || '').trim();
   if (!t) return true;
@@ -546,6 +599,10 @@ export function partsPrompt(input) {
     'w tym potwierdzenie dopasowania po VIN u sprzedawcy. avoid: czego unikać przy zakupie. ' +
     'question tylko gdy trzeba strony albo osi, z questionOptions. ' +
     'NIE podawaj numerów OEM ani katalogowych — nie zgadujesz ich. ' +
+    'Objawy niejednoznaczne (np. nierównomierna praca silnika diesla przy 1000 obr — wtryskiwacze, EGR, ' +
+    'przepływomierz, filtr paliwa albo koło dwumasowe) NIE zgaduj jednej części: ustaw uncertain:true, partName:null, ' +
+    'w interpretation wymień prawdopodobne przyczyny, a w question zadaj jedno pytanie doprecyzowujące ' +
+    '(np. czy tylko na zimnym, czy dymi/szarpie, czy świeci kontrolka) z 3-4 krótkimi opcjami w questionOptions. ' +
     'Jeśli objawów nie da się jednoznacznie przypisać do jednej części, ustaw uncertain:true, partName:null ' +
     'i zadaj w question jedno pytanie doprecyzowujące z opcjami — nie zgaduj części. ' +
     'Wszystkie teksty po polsku, zwracaj się do użytkownika na „Ty”, krótko i konkretnie.';
@@ -573,8 +630,15 @@ export function validatePartsResult(raw) {
     fitWarnings: list(raw?.fitWarnings, 6, 240),
     checkBeforeBuy: list(raw?.checkBeforeBuy, 8, 240),
     avoid: list(raw?.avoid, 6, 240),
-    question: clean(raw?.question, 240),
-    questionOptions: list(raw?.questionOptions, 4, 40),
+    question: clean(raw?.question, 240) || (uncertain
+      ? 'Doprecyzuj objawy: kiedy występują i co jeszcze się dzieje?'
+      : null),
+    questionOptions: (() => {
+      const opts = list(raw?.questionOptions, 4, 40);
+      return uncertain && opts.length === 0
+        ? ['Tylko na zimnym silniku', 'Na ciepłym też', 'Dymi albo szarpie', 'Świeci kontrolka silnika']
+        : opts;
+    })(),
     uncertain,
   };
 }
