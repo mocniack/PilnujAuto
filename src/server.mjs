@@ -643,6 +643,163 @@ export function validatePartsResult(raw) {
   };
 }
 
+// Rozmowa bota DIAGNOZA AI (APK 5.11): bot odpowiada na DOWOLNE
+// dodatkowe pytania użytkownika w kontekście auta, zdjęć, oceny i
+// historii rozmowy. Wcześniej każda odpowiedź użytkownika ponownie
+// uruchamiała ocenę usterki, a lokalna reguła szkody zwracała tę samą
+// formułkę o mStłuczce — także na prośbę o kosztorys (zgłoszenie
+// Michała 2026-12-24). VIN NIE trafia do AI. Nic nie przechowujemy.
+const DIAGNOSIS_CHAT_ACTIONS = new Set(['none', 'kosztorys', 'warsztat', 'czesci', 'zdjecia']);
+const foldPlText = (v) => String(v ?? '').toLowerCase()
+  .replace(/ą/g, 'a').replace(/ć/g, 'c').replace(/ę/g, 'e').replace(/ł/g, 'l')
+  .replace(/ń/g, 'n').replace(/ó/g, 'o').replace(/ś/g, 's')
+  .replace(/ź/g, 'z').replace(/ż/g, 'z');
+export function diagnosisChatIntent(text) {
+  const q = foldPlText(text);
+  if (/kosztorys|wycen/.test(q)) return 'kosztorys';
+  if (/ile.*(koszt|zapla)|koszt.*napraw|cena napraw/.test(q)) return 'koszt';
+  if (/czy moge.*(jechac|jezdzic)|mozna.*jechac|nadaje sie do jazdy/.test(q)) return 'jazda';
+  if (/co.*(powiedziec|mowic).*warszta|jak.*rozmawiac.*warszta/.test(q)) return 'warsztat-tekst';
+  if (/umow.*warszta|warszta|mechanik|blacharz|lakiernik/.test(q)) return 'warsztat';
+  if (/kup.*czesci|czesci|zamow.*czesc/.test(q)) return 'czesci';
+  if (/zdjec|foto/.test(q)) return 'zdjecia';
+  if (/mstluczk|oswiadczen|sprawc|policj/.test(q)) return 'szkoda-formalnosci';
+  if (/ubezpiecz|polisa|odszkodowan|ac\b|oc\b/.test(q)) return 'ubezpieczenie';
+  return 'pytanie';
+}
+export function sanitizeDiagnosisChatInput(payload) {
+  const cleanIn = (v, max) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
+  const history = (Array.isArray(payload?.history) ? payload.history : [])
+    .slice(-16)
+    .map((t) => ({
+      role: t?.role === 'assistant' ? 'assistant' : 'user',
+      text: cleanIn(t?.text, 600),
+    }))
+    .filter((t) => t.text);
+  const a = payload?.assessment ?? {};
+  return {
+    history,
+    category: cleanIn(payload?.category, 60),
+    symptom: cleanIn(payload?.symptom, 600),
+    make: cleanIn(payload?.make, 40), model: cleanIn(payload?.model, 60),
+    year: Number.isFinite(Number(payload?.year)) && payload?.year ? Number(payload.year) : '',
+    engine: cleanIn(payload?.engine, 60), engineCode: cleanIn(payload?.engineCode, 30),
+    fuel: cleanIn(payload?.fuel, 30),
+    photoCount: Math.max(0, Math.min(6, Math.floor(Number(payload?.photoCount) || 0))),
+    expertUnlocked: payload?.expertUnlocked === true,
+    assessment: {
+      summary: cleanIn(a.summary, 600), likelyCause: cleanIn(a.likelyCause, 400),
+      urgency: cleanIn(a.urgency, 40), canDrive: cleanIn(a.canDrive, 40),
+    },
+  };
+}
+function diagnosisKosztorysReply(input, repeated) {
+  const photos = input.photoCount > 0
+    ? `Masz już dodane ${input.photoCount}/6 zdjęć uszkodzeń — przeniosę je do kosztorysu, nie dodawaj ich od nowa. `
+    : 'Do kosztorysu dodasz zdjęcia uszkodzeń w panelu kosztorysu. ';
+  if (input.expertUnlocked) {
+    return (repeated ? 'Tak, kosztorys zrobisz od razu tutaj. ' : 'Jasne, przechodzimy do kosztorysu. ') +
+      photos + 'Dotknij przycisk „Wykonaj kosztorys” poniżej, a aplikacja ułoży operacje, czasy, części i lakierowanie w kosztorys z PDF.';
+  }
+  return (repeated ? 'Kosztorys nadal jest w pakiecie PRO + EXPERT. ' : 'Kosztorys naprawy robi moduł EXPERT. ') +
+    photos + 'Jest dostępny w pakiecie PRO + EXPERT za 19,99 zł/mies. w trybie PROFESJONALNYM — dotknij przycisk poniżej, żeby zobaczyć pakiet.';
+}
+export function fallbackDiagnosisChatReply(input) {
+  const lastUser = [...input.history].reverse().find((t) => t.role === 'user')?.text || '';
+  const intent = diagnosisChatIntent(lastUser);
+  const prevBot = [...input.history].reverse().find((t) => t.role === 'assistant')?.text || '';
+  const askedBefore = input.history.filter((t) => t.role === 'user' &&
+    diagnosisChatIntent(t.text) === intent).length > 1;
+  let reply; let action = 'none';
+  if (intent === 'kosztorys') { reply = diagnosisKosztorysReply(input, askedBefore); action = 'kosztorys'; }
+  else if (intent === 'koszt') {
+    reply = 'Dokładnej kwoty nie zgadnę bez zakresu naprawy — zależy od uszkodzonych elementów, cen części, lakierowania i stawki roboczogodziny. ' +
+      (input.expertUnlocked
+        ? 'Policzysz ją od razu w kosztorysie EXPERT z Twoich zdjęć, a warsztat potwierdzi po oględzinach.'
+        : 'Kosztorys EXPERT w pakiecie PRO + EXPERT (19,99 zł/mies.) policzy ją z Twoich zdjęć; warsztat potwierdzi kwotę po oględzinach.');
+    action = 'kosztorys';
+  } else if (intent === 'jazda') {
+    const cd = input.assessment.canDrive;
+    reply = cd === 'nie' ? 'Nie jedź dalej tym autem — wezwij pomoc drogową albo warsztat.'
+      : cd === 'ostroznie' ? 'Możesz jechać ostrożnie, prosto do warsztatu. Unikaj długich tras i obserwuj, czy objaw się nasila.'
+      : cd === 'tak' ? 'Możesz jeździć, ale nie odkładaj sprawy — umów warsztat w najbliższych dniach.'
+      : 'Na podstawie samej oceny nie mam pewności, czy auto nadaje się do jazdy — zachowaj ostrożność, a przy wątpliwościach co do hamulców, kierownicy, świateł albo wycieków nie jedź i wezwij pomoc.';
+  } else if (intent === 'warsztat-tekst') {
+    reply = 'W warsztacie powiedz wprost: co się stało, co jest uszkodzone i poproś o diagnostykę z wyceną przed naprawą. ' +
+      (input.assessment.likelyCause ? `Z oceny: ${input.assessment.likelyCause} ` : '') +
+      (input.photoCount > 0 ? `Pokaż też ${input.photoCount} zdjęć uszkodzeń z aplikacji. ` : '') +
+      'Gotowy opis zgłoszenia masz pod oceną — wyślesz go przyciskiem umawiania warsztatu.';
+    action = 'warsztat';
+  } else if (intent === 'warsztat') {
+    reply = 'Warsztat umówisz przyciskiem pod oceną — tytuł i czysty opis objawów wpiszą się same, bez cytowania naszej rozmowy. Sprawdź opis przed wysłaniem i wybierz przypomnienie o wizycie.';
+    action = 'warsztat';
+  } else if (intent === 'czesci') {
+    reply = 'Części dobierze asystent części po danych Twojego auta i kodzie silnika — dotknij „Kup części” pod oceną. Numerów części nie zgadujemy; dopasowanie potwierdzisz po VIN u sprzedawcy.';
+    action = 'czesci';
+  } else if (intent === 'zdjecia') {
+    reply = input.photoCount > 0
+      ? `Masz już dodane ${input.photoCount}/6 zdjęć — nie musisz robić ich od nowa. Możesz dodać kolejne z aparatu albo galerii, jeśli chcesz pokazać inny element.`
+      : 'Dodaj zdjęcia uszkodzeń przyciskiem aparatu albo z galerii (maksymalnie 6, z galerii kilka naraz), a ocenię je razem z opisem.';
+    action = 'zdjecia';
+  } else if (intent === 'szkoda-formalnosci') {
+    reply = 'Przy kolizji z innym autem spisz oświadczenie sprawcy — najszybciej w mStłuczce w mObywatelu, jeśli oboje macie aplikację i zgadzacie się co do sprawcy; inaczej na papierze. Przy rannych dzwoń pod 112 i wzywaj policję.';
+  } else if (intent === 'ubezpieczenie') {
+    reply = 'Szkodę zgłoś z OC sprawcy albo własnego AC — dane polisy sprawdzisz w dziale Polisa OC/AC. Kosztorys EXPERT pomoże Ci zweryfikować, czy odszkodowanie ubezpieczyciela wystarczy na naprawę.';
+    action = 'kosztorys';
+  } else {
+    reply = 'Tryb offline: pełne odpowiedzi na dodatkowe pytania wymagają połączenia z serwerem AI. ' +
+      (input.assessment.summary ? `Z dotychczasowej oceny: ${input.assessment.summary} ` : '') +
+      'Możesz też od razu umówić warsztat z gotowym opisem albo wykonać kosztorys ze zdjęć.';
+  }
+  if (reply.trim() === prevBot.trim()) {
+    reply = `Dopowiem wprost: ${reply}`;
+  }
+  return { reply, action, question: null };
+}
+export function diagnosisChatPrompt(input) {
+  const car = [input.make, input.model, input.year, input.engine,
+    input.engineCode ? `kod silnika ${input.engineCode}` : '', input.fuel]
+    .filter(Boolean).join(' ');
+  const history = input.history
+    .map((t) => `${t.role === 'user' ? 'Użytkownik' : 'Bot'}: ${t.text}`).join('\n');
+  return 'Jesteś botem DIAGNOZA AI w aplikacji PilnujAuto — doświadczonym mechanikiem i doradcą właściciela auta. ' +
+    `Auto: ${car || 'nieznane'}. Kategoria: ${input.category || 'brak'}. Opis objawów: „${input.symptom || 'brak'}”. ` +
+    `Zdjęcia uszkodzeń dodane przez użytkownika: ${input.photoCount}/6. ` +
+    `Dotychczasowa ocena: ${input.assessment.summary || 'brak'} Przyczyna: ${input.assessment.likelyCause || 'brak'} ` +
+    `Pilność: ${input.assessment.urgency || 'brak'}, czy można jechać: ${input.assessment.canDrive || 'nie-wiadomo'}. ` +
+    `Kosztorys EXPERT odblokowany: ${input.expertUnlocked ? 'tak' : 'nie (pakiet PRO + EXPERT 19,99 zł/mies., tryb PROFESJONALNY)'}. ` +
+    `Historia rozmowy:\n${history}\n` +
+    'Odpowiedz na OSTATNIĄ wiadomość użytkownika — dowolne dodatkowe pytanie, nie tylko o objawy. ' +
+    'Uwzględnij historię, auto, zdjęcia i ocenę. NIE powtarzaj poprzednich odpowiedzi ani formułek, ' +
+    'nie odsyłaj do ponownego opisywania objawów. Jeśli zdjęcia są już dodane, NIE każ robić zdjęć od nowa. ' +
+    'Gdy użytkownik prosi o kosztorys albo pyta o koszt naprawy: ustaw action="kosztorys", wyjaśnij krótko ' +
+    '(odblokowany: przycisk „Wykonaj kosztorys” ze zdjęciami; nieodblokowany: pakiet PRO + EXPERT 19,99 zł/mies.), ' +
+    'NIGDY nie odpowiadaj wtedy formułką o mStłuczce ani oświadczeniu sprawcy. ' +
+    'Na pytanie „czy mogę jeździć” odpowiedz według oceny canDrive. Na „ile to może kosztować” nie zgaduj ' +
+    'dokładnej kwoty — wyjaśnij, od czego zależy, i skieruj do kosztorysu/wyceny warsztatu. ' +
+    'Na „co powiedzieć w warsztacie” daj gotowe, konkretne zdania. Bezpieczeństwo najpierw: czerwona ' +
+    'kontrolka, brak hamulców, dym, ranni = stop i 112. Nie podawaj numerów części OEM. ' +
+    'Zwróć WYŁĄCZNIE JSON: {"reply":string,"action":"none"|"kosztorys"|"warsztat"|"czesci"|"zdjecia","question":string|null}. ' +
+    'reply po polsku, na „Ty”, konkretnie, 2-5 zdań. question tylko jedno krótkie pytanie doprecyzowujące, gdy naprawdę trzeba.';
+}
+export function validateDiagnosisChatResult(raw, input) {
+  const clean = (v, max) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
+  let reply = clean(raw?.reply, 1200);
+  let action = DIAGNOSIS_CHAT_ACTIONS.has(raw?.action) ? raw.action : 'none';
+  const lastUser = [...input.history].reverse().find((t) => t.role === 'user')?.text || '';
+  const intent = diagnosisChatIntent(lastUser);
+  const prevBot = [...input.history].reverse().find((t) => t.role === 'assistant')?.text || '';
+  // Twarde strażniki: identyczna odpowiedź, formułka mStłuczki na
+  // prośbę o kosztorys i kazanie robić zdjęć, gdy już są — zastępujemy
+  // odpowiedzią zależną od intencji zamiast powtarzać formułkę.
+  const badReply = !reply || reply === prevBot.trim() ||
+    ((intent === 'kosztorys' || intent === 'koszt') && /mstluczk|oświadczenie sprawcy/i.test(foldPlText(reply))) ||
+    (input.photoCount > 0 && /zrob zdjecia uszkodzen|zrób zdjęcia uszkodzeń/i.test(foldPlText(reply)));
+  if (badReply) return fallbackDiagnosisChatReply(input);
+  if (intent === 'kosztorys' || intent === 'koszt') action = 'kosztorys';
+  return { reply, action, question: clean(raw?.question, 240) || null };
+}
+
 async function pingGemini() {
   if (MOCK) return { aiOk: true, model: GEMINI_MODEL_STRONG };
   if (!GEMINI_API_KEY) return { aiOk: false, aiError: 'ai_no_key' };
@@ -797,7 +954,7 @@ export const server = http.createServer(async (req, res) => {
 
   if (req.method === 'GET' && path === '/health') {
     return done(200, { ok: true, service: 'pilnujauto-scan', storage: 'none', consentVersion: CONSENT_VERSION,
-      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, ...aiStatus() });
+      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, diagnosisChat: true, ...aiStatus() });
   }
   // Diagnostyka tokenu bez zdjęcia: APK sprawdza, czy wpisany token
   // zgadza się z APP_TOKEN na Renderze i czy klucz Gemini jest ustawiony.
@@ -862,6 +1019,29 @@ export const server = http.createServer(async (req, res) => {
             question: null, questionOptions: [], uncertain: true }, model: 'mock', provider: 'mock' }
         : await callAiText(partsPrompt(input), true);
       return done(200, { ok: true, result: validatePartsResult(raw), stored: false, model, provider });
+    } catch (e) {
+      const aiError = String(e?.message || 'ai_error').replace(/[^a-z0-9_]/gi, '').slice(0, 40);
+      console.error(JSON.stringify({ t: new Date().toISOString(), path, aiError }));
+      return done(502, { error: 'ai_unavailable', aiError });
+    }
+  }
+
+  if (req.method === 'POST' && path === '/v1/diagnosis-chat') {
+    if (!scanAuthorized(req)) return done(401, { error: 'unauthorized' });
+    if (rateLimited(req)) return done(429, { error: 'rate_limited' });
+    const chunks = [];
+    for await (const chunk of req) { bytes += chunk.length; if (bytes <= 16384) chunks.push(chunk); }
+    if (bytes > 16384) return done(413, { error: 'too_large' });
+    let payload;
+    try { payload = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+    catch { return done(400, { error: 'bad_json' }); }
+    const input = sanitizeDiagnosisChatInput(payload);
+    if (!input.history.some((t) => t.role === 'user')) return done(400, { error: 'bad_history' });
+    try {
+      const { result: raw, model, provider } = MOCK
+        ? { result: fallbackDiagnosisChatReply(input), model: 'mock', provider: 'mock' }
+        : await callAiText(diagnosisChatPrompt(input), true);
+      return done(200, { ok: true, result: validateDiagnosisChatResult(raw, input), stored: false, model, provider });
     } catch (e) {
       const aiError = String(e?.message || 'ai_error').replace(/[^a-z0-9_]/gi, '').slice(0, 40);
       console.error(JSON.stringify({ t: new Date().toISOString(), path, aiError }));
