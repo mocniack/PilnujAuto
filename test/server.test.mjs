@@ -865,7 +865,12 @@ test('5.34 endpoint /v1/pro-guides: autoryzacja, statusy i źródła przy punkta
   assert.ok(Array.isArray(data.guides) && data.guides.length > 0);
   const verified = data.guides.filter((g) => g.verification.status === 'zweryfikowana');
   const drafts = data.guides.filter((g) => g.verification.status === 'w-weryfikacji');
-  assert.ok(verified.length > 0 && drafts.length > 0);
+  assert.ok(verified.length > 0);
+  // 2026-12-25.3: wszystkie instrukcje zatwierdzone, szkiców może nie być.
+  const vectraTiming = data.guides.find((g) => g.id === 'pro-vectra-rozrzad');
+  const vectraBelt = data.guides.find((g) => g.id === 'pro-vectra-pasek-osprzetu');
+  assert.equal(vectraTiming.verification.status, 'zweryfikowana');
+  assert.equal(vectraBelt.verification.status, 'zweryfikowana');
   // Zweryfikowana tylko z zaliczonymi punktami ze źródłami.
   assert.ok(verified.every((g) => g.verification.checklist.every(
     (c) => c.done === true && typeof c.source === 'string' && c.source.trim())));
