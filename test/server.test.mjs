@@ -1201,3 +1201,65 @@ test('5.45 kosztorys EXPERT z opisu usterki: walidacja, prompt pod silnik, opera
   assert.equal(okJson.stored, false);
   assert.ok(Array.isArray(okJson.result.operations));
 });
+
+test('5.46 Tankerkönig: sortowanie po cenie, cache i limit 1/min, bez klucza panel jak dotąd', async () => {
+  const tk = await import('../src/tankerkoenig.mjs');
+  tk._resetTankerkoenigForTests();
+  // Bez klucza: configured:false, zero zapytań do Tankerkönig.
+  let calls = 0;
+  const noKey = await tk.getGermanStations({
+    lat: 48.8, lng: 9.82, type: 'diesel', apiKey: '',
+    fetchImpl: async () => { calls += 1; throw new Error('nie wołać'); },
+  });
+  assert.equal(noKey.configured, false);
+  assert.equal(calls, 0);
+  const payload = { ok: true, stations: [
+    { id: 'b', name: 'Droższa', brand: 'B', street: 'Hauptstr.', houseNumber: '2',
+      postCode: '73525', place: 'Schwäbisch Gmünd', dist: 1.2, diesel: 1.899, isOpen: true },
+    { id: 'a', name: 'Tańsza', brand: 'A', street: 'Lorcher Str.', houseNumber: '108',
+      postCode: '73529', place: 'Schwäbisch Gmünd', dist: 4.5, diesel: 1.799, isOpen: true },
+    { id: 'c', name: 'Bez ceny', brand: 'C', dist: 0.5, diesel: false, isOpen: false },
+  ] };
+  let seenUrl = '';
+  const fetchImpl = async (url) => {
+    calls += 1; seenUrl = url;
+    return { ok: true, json: async () => payload };
+  };
+  const t0 = Date.now();
+  const first = await tk.getGermanStations({
+    lat: 48.799, lng: 9.819, type: 'diesel', apiKey: 'test-key',
+    fetchImpl, now: t0,
+  });
+  assert.equal(first.configured, true);
+  assert.match(seenUrl, /rad=25&sort=price&type=diesel/);
+  assert.deepEqual(first.stations.map((s) => s.id), ['a', 'b']);
+  assert.equal(first.stations[0].priceEur, 1.799);
+  // Cache: to samo zapytanie bez drugiego wywołania Tankerkönig.
+  const cached = await tk.getGermanStations({
+    lat: 48.801, lng: 9.821, type: 'diesel', apiKey: 'test-key',
+    fetchImpl, now: t0 + 1000,
+  });
+  assert.equal(cached.cached, true);
+  assert.equal(calls, 1);
+  // Limit 1/min: inny typ w tej samej minucie = rate_limited.
+  await assert.rejects(
+    tk.getGermanStations({ lat: 48.8, lng: 9.82, type: 'e5',
+      apiKey: 'test-key', fetchImpl, now: t0 + 2000 }),
+    (e) => e.code === 'rate_limited' && e.retryAfterSec > 0);
+  await assert.rejects(
+    tk.getGermanStations({ lat: 52.2, lng: 21.0, type: 'diesel',
+      apiKey: 'test-key', fetchImpl, now: t0 + 120000 }),
+    (e) => e.code === 'bad_coords');
+  tk._resetTankerkoenigForTests();
+});
+
+test('5.46 endpoint /v1/fuel-prices/de: autoryzacja i walidacja bez wołania Tankerkönig', async () => {
+  const noAuth = await fetch(base + '/v1/fuel-prices/de?lat=48.8&lng=9.82&type=diesel');
+  assert.equal(noAuth.status, 401);
+  const bad = await fetch(base + '/v1/fuel-prices/de?lat=48.8&lng=9.82&type=lpg',
+    { headers: { 'X-PilnujAuto-Install': 'test-install-123456' } });
+  assert.equal(bad.status, 400);
+  assert.equal((await bad.json()).error, 'bad_type');
+  const h = await (await fetch(base + '/health')).json();
+  assert.equal(typeof h.germanFuelPrices, 'boolean');
+});
