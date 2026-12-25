@@ -1263,3 +1263,40 @@ test('5.46 endpoint /v1/fuel-prices/de: autoryzacja i walidacja bez wołania Tan
   const h = await (await fetch(base + '/health')).json();
   assert.equal(typeof h.germanFuelPrices, 'boolean');
 });
+
+test('quota mocnego Gemini (429) = lekki model Gemini, kosztorys z opisu działa', async () => {
+  // 2026-12-25: gemini-3.8-flash wyczerpał quotę (429), lekki działał,
+  // a kosztorys z opisu padał „AI przeciążone”, bo serwer nie próbował
+  // drugiego modelu Gemini i spadał na wyczerpane Cloudflare.
+  const origFetch = globalThis.fetch;
+  const urls = [];
+  globalThis.fetch = async (url) => {
+    urls.push(String(url));
+    if (String(url).includes('gemini-3.8-flash')) {
+      return { ok: false, status: 429,
+        json: async () => ({ error: { message: 'You exceeded your current quota' } }) };
+    }
+    return { ok: true, json: async () => ({ candidates: [{ content: { parts: [
+      { text: '{"operations":[],"summary":"ok","uncertain":[],"notes":[]}' }] } }] }) };
+  };
+  try {
+    const out = await handleEstimateText(
+      sanitizeEstimateTextInput({ description: 'Głośne koło dwumasowe, stuka na postoju',
+        make: 'Opel', model: 'Vectra', year: 2006, engineCode: 'Z19DT' }),
+      { mock: false });
+    assert.equal(out.provider, 'gemini');
+    assert.equal(out.model, 'gemini-3.5-flash-lite');
+    assert.ok(urls[0].includes('gemini-3.8-flash'));
+    assert.ok(urls[1].includes('gemini-3.5-flash-lite'));
+    // Skan dokumentu (mocny model) też schodzi na lekki przy 429.
+    urls.length = 0;
+    const scan = await callAi('registration', 'image/jpeg', img,
+      { geminiConfigured: true, cloudflareConfigured: false });
+    assert.equal(scan.provider, 'gemini');
+    assert.equal(scan.model, 'gemini-3.5-flash-lite');
+    // Ping pokazuje działający lekki model, nie błąd quoty mocnego.
+    const ping = await pingAi({ geminiConfigured: true, cloudflareConfigured: false });
+    assert.equal(ping.aiOk, true);
+    assert.equal(ping.model, 'gemini-3.5-flash-lite');
+  } finally { globalThis.fetch = origFetch; }
+});
