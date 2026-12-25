@@ -2,6 +2,18 @@
 // i wpis na liście "uncertain". Dane właściciela (imię, adres, PESEL, telefon,
 // e-mail) NIE są odczytywane ani zwracane, poza numerem polisy i tablicą
 // sprawcy, które są potrzebne do odnalezienia sprawcy.
+export const CHASSIS_SCHEME = [
+  'Schemat podwozia auta osobowego (nadwozie samonośne), widok od spodu, przód auta u góry:',
+  'progi biegną wzdłuż auta po bokach, tuż pod drzwiami, między przednim a tylnym kołem;',
+  'podłużnice to mocne belki wzdłuż auta, od przodu do tyłu, po lewej i prawej stronie podłogi — nigdy w poprzek;',
+  'belki poprzeczne (sanki z przodu, belka/sanki z tyłu) łączą podłużnice w poprzek auta przy osiach kół;',
+  'podłoga to płaska blacha na środku, między podłużnicami, z tunelem pośrodku;',
+  'wahacze to ramiona zawieszenia od belek/sanek do kół, przy każdym kole;',
+  'półosie to wałki z gumowymi osłonami przegubów, od skrzyni biegów/dyferencjału w środku auta do kół napędowych;',
+  'błotniki/nadkola są nad kołami, na bokach auta, nie pod spodem.',
+  'Strona lewa/prawa zawsze z perspektywy kierowcy siedzącego w aucie; na zdjęciu spodu robionym od dołu lewa strona auta wypada po prawej stronie kadru.',
+].join(' ');
+
 export const SCAN_TYPES = {
   registration: {
     label: 'Polski dowód rejestracyjny',
@@ -64,7 +76,18 @@ export const SCAN_TYPES = {
   damage: {
     label: 'Uszkodzenie pojazdu',
     fields: 'damagedParts: [{part, side, severity}], description',
-    extra: 'Strona lewa/prawa z perspektywy kierowcy siedzącego w aucie. Przy niepewności strony wpisz null.',
+    extra: 'Strona lewa/prawa z perspektywy kierowcy siedzącego w aucie. Przy niepewności strony wpisz null. ' + CHASSIS_SCHEME,
+  },
+  'corrosion-element': {
+    label: 'Rozpoznanie miejsca auta na zdjęciu do Antykorozji EXPERT',
+    fields: 'element (jedna z: prog, podluznica, podloga, blotnik, belka-poprzeczna, wahacz, polos, inne, nie-widac), side (lewa, prawa albo null), axle (przednia, tylna albo null), confidence (wysoka, srednia, niska), confidenceReason (krótki powód po polsku, co konkretnie widać), candidates: [{element, side, axle}]',
+    extra: [
+      CHASSIS_SCHEME,
+      'Nazwij JEDNO główne miejsce auta widoczne na zdjęciu. Rozróżniaj po kształcie i sąsiedztwie: próg to długa listwa pod drzwiami na boku auta; podłużnica to gruba belka wzdłuż auta pod podłogą; podłoga to szeroka płaska blacha; błotnik/nadkole to łuk blachy nad kołem; belka poprzeczna idzie w poprzek auta przy osi kół; wahacz to ramię od belki do koła; półoś to wałek z gumową osłoną przegubu do koła.',
+      'Stronę (lewa/prawa) i oś (przednia/tylna) podaj tylko, gdy widać punkt odniesienia: koło, drzwi, reflektor/lampę, zderzak albo układ podwozia. Sam zbliżony fragment blachy bez odniesienia = side null, axle null, confidence niska — nigdy nie zgaduj strony ani osi.',
+      'confidence wysoka tylko, gdy element i strona są jednoznaczne; srednia, gdy element pewny, a strona/oś wątpliwa; niska, gdy nie widać, co to za miejsce. candidates to inne możliwe miejsca, gdy wahasz się między dwoma.',
+      'Gdy zdjęcia nie da się przypisać (ciemne, nieostre, sam fragment rdzy bez kształtu elementu), element nie-widac i confidence niska.',
+    ].join(' '),
   },
   corrosion: {
     label: 'Ocena korozji elementu auta ze zdjęcia',
