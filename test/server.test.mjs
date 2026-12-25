@@ -882,3 +882,83 @@ test('5.34 endpoint /v1/pro-guides: autoryzacja, statusy i źródła przy punkta
   const cabin = data.guides.find((g) => g.id === 'pro-vectra-filtr-kabinowy');
   assert.equal(cabin.verification.status, 'zweryfikowana');
 });
+
+const engineGuides = await import('../src/engineGuides.mjs');
+const { loadProGuides } = await import('../src/proGuides.mjs');
+
+test('5.36 baza wiedzy: dane silnika guideData tylko ze źródłem, dokładny kod silnika', () => {
+  const kb = new knowledge.KnowledgeBase({ seedPath: '/tmp/brak-seeda.json', dataPath: `/tmp/pilnujauto-test-knowledge-none-${process.pid}.json` });
+  const saved = kb.contribute({
+    make: 'Seat', model: 'Ibiza', year: 2018, engineCode: 'CHZL',
+    facts: { guideData: { olej: {
+      'Filtr oleju': { value: 'MANN W 712/95', source: 'katalog MANN Seat Ibiza CHZL' },
+      'Moment korka spustowego': { value: '30 Nm', source: '' },
+    } } },
+    source: 'katalog MANN',
+  });
+  assert.equal(saved.facts.guideData.olej['Filtr oleju'].value, 'MANN W 712/95');
+  // Dana bez źródła nie wchodzi do bazy.
+  assert.equal(saved.facts.guideData.olej['Moment korka spustowego'], undefined);
+  assert.equal(kb.findExactEngine({ make: 'Seat', model: 'Ibiza', year: 2018, engineCode: 'CHZL' }).engineCode, 'CHZL');
+  // Inny kod silnika i brak kodu: brak wpisu, dane nie przechodzą.
+  assert.equal(kb.findExactEngine({ make: 'Seat', model: 'Ibiza', year: 2018, engineCode: 'CHZJ' }), null);
+  assert.equal(kb.findExactEngine({ make: 'Seat', model: 'Ibiza', year: 2018, engineCode: '' }), null);
+  // Seed: Freemont 939B5.000 i Vectra Z19DT z danymi instrukcji.
+  const seeded = new knowledge.KnowledgeBase({ dataPath: `/tmp/pilnujauto-test-knowledge-none-${process.pid}.json` });
+  assert.match(seeded.findExactEngine({ make: 'Fiat', model: 'Freemont', year: 2012, engineCode: '939B5.000' }).facts.guideData.olej['Olej'].value, /9\.55535-S1/);
+  assert.match(seeded.findExactEngine({ make: 'Opel', model: 'Vectra C', year: 2006, engineCode: 'Z19DT' }).facts.guideData.rozrzad['Zestaw rozrządu z pompą wody'].value, /INA 530 0624 30/);
+  assert.equal(seeded.findExactEngine({ make: 'Opel', model: 'Vectra C', year: 2006, engineCode: 'Z19DTH' }), null);
+});
+
+test('5.36 generowanie instrukcji pod silnik: procedura ogólna + dane ze źródłami, braki oznaczone', () => {
+  const kb = new knowledge.KnowledgeBase({ dataPath: `/tmp/pilnujauto-test-knowledge-none-${process.pid}.json` });
+  const guides = loadProGuides().guides;
+  const car = { make: 'Fiat', model: 'Freemont', year: 2012, engineCode: '939B5.000' };
+  const result = engineGuides.generateEngineGuide(guides, kb.findExactEngine(car), { ...car, service: 'olej' });
+  assert.equal(result.generated, true);
+  assert.equal(result.guide.generatedForEngineCode, '939B5.000');
+  assert.ok(result.guide.engineData.every((d) => d.value && d.source));
+  assert.match(result.guide.engineData[0].value, /5W-30/);
+  // Brakująca dana oznaczona wprost, bez zgadywania.
+  assert.ok(result.guide.missingData.includes('Filtr oleju'));
+  assert.ok(result.guide.full.checkpoints.some((c) => c.includes('Brak danej w bazie wiedzy: Filtr oleju')));
+  assert.ok(result.guide.full.checkpoints.some((c) => c.includes('Dane silnika 939B5.000')));
+  assert.equal(result.guide.verification.status, 'zweryfikowana');
+  assert.ok(result.guide.verification.checklist.every((c) => c.done && c.source));
+  // Ręczna instrukcja modelowa ma pierwszeństwo (rozrząd Freemonta, olej Vectry).
+  assert.deepEqual(
+    engineGuides.generateEngineGuide(guides, kb.findExactEngine(car), { ...car, service: 'rozrzad' }),
+    { generated: false, reason: 'manual_guide', manualGuideId: 'pro-rozrzad-freemont' });
+  const vectra = { make: 'Opel', model: 'Vectra C', year: 2006, engineCode: 'Z19DT' };
+  assert.equal(
+    engineGuides.generateEngineGuide(guides, kb.findExactEngine(vectra), { ...vectra, service: 'olej' }).manualGuideId,
+    'pro-vectra-olej');
+  // Z19DTH nie dostaje danych Z19DT.
+  const stronger = { ...vectra, engineCode: 'Z19DTH' };
+  assert.equal(kb.findExactEngine(stronger), null);
+  assert.equal(
+    engineGuides.generateEngineGuide(guides, kb.findExactEngine(stronger), { ...stronger, service: 'olej' }).generated,
+    false);
+  // Wpis innego silnika odrzucony także przy bezpośrednim wywołaniu.
+  assert.equal(
+    engineGuides.generateEngineGuide(guides, kb.findExactEngine(vectra), { ...stronger, service: 'plyn-chlodniczy' }).reason,
+    'engine_code_mismatch');
+});
+
+test('5.36 endpoint /v1/pro-guides/engine: autoryzacja, generowanie, pierwszeństwo ręcznych', async () => {
+  assert.equal((await fetch(base + '/v1/pro-guides/engine?make=Fiat&model=Freemont&engineCode=939B5.000')).status, 401);
+  const one = await (await fetch(base + '/v1/pro-guides/engine?make=Fiat&model=Freemont&year=2012&engineCode=939B5.000&service=olej', { headers: kbHeaders })).json();
+  assert.equal(one.generated, true);
+  assert.equal(one.guide.generatedForEngineCode, '939B5.000');
+  const all = await (await fetch(base + '/v1/pro-guides/engine?make=Opel&model=Vectra%20C&year=2006&engineCode=Z19DT', { headers: kbHeaders })).json();
+  assert.equal(all.found, true);
+  assert.equal(all.manual.olej, 'pro-vectra-olej');
+  assert.ok(all.guides.every((g) => g.generated && g.generatedForEngineCode === 'Z19DT'));
+  assert.ok(!all.guides.some((g) => g.service === 'olej'));
+  const other = await (await fetch(base + '/v1/pro-guides/engine?make=Opel&model=Vectra%20C&year=2006&engineCode=Z19DTH&service=olej', { headers: kbHeaders })).json();
+  assert.equal(other.generated, false);
+  const bad = await fetch(base + '/v1/pro-guides/engine?make=Fiat&model=Freemont', { headers: kbHeaders });
+  assert.equal(bad.status, 400);
+  const health = await (await fetch(base + '/health')).json();
+  assert.equal(health.engineGuides, true);
+});
