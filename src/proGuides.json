@@ -1,0 +1,2911 @@
+{
+ "version": "2026-12-25.1",
+ "guides": [
+  {
+   "id": "pro-rozrzad-freemont",
+   "service": "rozrzad",
+   "title": "Wymiana rozrządu i pompy wody",
+   "subtitle": "Instrukcja pod konkretny silnik, z punktami kontrolnymi",
+   "scope": "Fiat Freemont 2.0 MultiJet 140 KM",
+   "diagramScope": "silnik",
+   "appliesTo": {
+    "makes": [
+     "Fiat"
+    ],
+    "models": [
+     "Freemont"
+    ],
+    "engineKeywords": [
+     "2.0",
+     "MultiJet",
+     "JTD"
+    ],
+    "engineExcludeKeywords": []
+   },
+   "difficulty": "Zaawansowana",
+   "minutes": "kilka godzin",
+   "icon": "cog",
+   "intro": "Przykład instrukcji PRO pod konkretny model. Ten sam silnik 2.0 JTDm/CDTI pracuje też w Oplach i Alfach, ale dostęp i osłony we Freemoncie są inne — z filmów bierz układ i kolejność, a szczegóły sprawdzaj dla swojego auta. Jeśli nie masz doświadczenia i blokad pod ten silnik, oddaj auto do warsztatu: błąd przy rozrządzie potrafi zniszczyć silnik.",
+   "warning": "Silnik musi być zimny, a auto stać na kobyłkach — nigdy tylko na podnośniku. Wałem korbowym obracaj wyłącznie w kierunku pracy silnika i nigdy nie uruchamiaj silnika, dopóki znaki po kontroli nie pokrywają się co do zęba.",
+   "partsCount": 4,
+   "toolsCount": 6,
+   "checkpointsCount": 4,
+   "stepsCount": 9,
+   "videosCount": 4,
+   "verification": {
+    "status": "zweryfikowana",
+    "source": "Dokumentacja zestawu rozrządu i filmy instruktażowe tego silnika; układ elementów i punkty kontrolne poprawione po przeglądzie praktyka.",
+    "verifiedLabel": "Zweryfikowana przez praktyka · 19.12.2026 · wersja 1.0",
+    "checklist": [
+     {
+      "label": "Źródło: instrukcja auta / dokumentacja producenta części",
+      "done": true,
+      "source": "Dokumentacja i filmy instruktażowe silnika 2.0 MultiJet z listy źródeł instrukcji, układ zweryfikowany na zdjęciu silnika autora"
+     },
+     {
+      "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
+      "done": true,
+      "source": "Kroki sprawdzone przez praktyka (autor aplikacji) jeden po drugim, 19.12.2026"
+     },
+     {
+      "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
+      "done": true,
+      "source": "Momenty i ilości z dokumentacji silnika; pompa CR bez ustawiania względem wałka w tym aucie"
+     },
+     {
+      "label": "Ostrzeżenia bezpieczeństwa na miejscu",
+      "done": true,
+      "source": "Ostrzeżenia bezpieczeństwa i punkty kontrolne na miejscu, w tym dwa obroty wału"
+     },
+     {
+      "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
+      "done": true,
+      "source": "Schematy dopasowane do silnika Freemonta i opisane zdjęcie silnika autora (diagramScope silnik)"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "Zestaw rozrządu OE 6000629055 do Freemonta 2.0 JTD 140 KM (katalog)",
+     "url": "https://www.epiesa.ro/en/water-pump-and-timing-belt-kit-fiat-freemont-345-2-0-jtd-diesel-140-hp-oe-fiat-6000629055/9609/100091/prd26-90149038/"
+    },
+    {
+     "title": "Zestaw rozrządu OE 6000629056 do 1.9/2.0 JTD MultiJet (sprzedawca: dobór po VIN)",
+     "url": "https://ricambi.pl/oryginalny-zestaw-rozrzadu-z-pompa-wody-do-1-9-i-2-0-jtd-mult-oe-6000629056-kartapdf-19.html"
+    }
+   ],
+   "full": {
+    "parts": [
+     {
+      "name": "Zestaw rozrządu z pompą wody: pasek, rolka napinająca, rolka prowadząca, pompa wody",
+      "partNumber": "OE 6000629055 / 6000629056",
+      "note": "Dla tego silnika występują warianty zestawu — właściwy potwierdź po numerze VIN przed zakupem, np. u sprzedawcy części."
+     },
+     {
+      "name": "Płyn chłodniczy o specyfikacji z instrukcji auta",
+      "partNumber": null,
+      "note": null
+     },
+     {
+      "name": "Śruby i uszczelki dołączone do zestawu",
+      "partNumber": null,
+      "note": null
+     },
+     {
+      "name": "Pasek osprzętu, jeśli stary jest zużyty",
+      "partNumber": "6PK1722",
+      "note": "Oznaczenie odczytaj ze starego paska i potwierdź po VIN oraz wyposażeniu auta — długość zależy od osprzętu."
+     }
+    ],
+    "tools": [
+     "Blokady wałka rozrządu i wału korbowego pod ten silnik",
+     "Klucz dynamometryczny",
+     "Zestaw nasadek i kluczy",
+     "Podnośnik i kobyłki",
+     "Pojemnik na płyn chłodniczy",
+     "Marker i telefon do zdjęć każdego etapu"
+    ],
+    "checkpoints": [
+     "Znaki ustawiasz tylko na wałku rozrządu i wale korbowym. Pompy CR (wysokiego ciśnienia) w tym silniku NIE ustawia się względem wałka — nie szukaj na niej znaku i nie obracaj jej „do znaku”.",
+     "Nie pomyl pompy wody z rolką prowadzącą. Pompa wody ma przyłącze płynu chłodniczego i jest wpięta w obieg chłodzenia; rolka prowadząca to tylko koło, po którym toczy się pasek. Zanim cokolwiek odkręcisz, zrób zdjęcie i oznacz elementy markerem.",
+     "Schemat znaleziony w internecie może być lustrzanym odbiciem Twojego silnika. Porównaj układ kół ze zdjęciem własnego silnika — nie ufaj rysunkowi w ciemno.",
+     "Momentów dokręcania nie bierz z pamięci ani z forum. Obowiązują wartości z dokumentacji producenta zestawu i silnika — przygotuj je przed rozpoczęciem pracy."
+    ],
+    "steps": [
+     {
+      "title": "Przygotuj auto i dostęp",
+      "body": "Zimny silnik, odłączony minus akumulatora, auto na kobyłkach. Zdemontuj osłony i elementy blokujące dostęp do rozrządu. Fotografuj każdy etap — zdjęcia własnego silnika są pewniejsze niż schemat z internetu."
+     },
+     {
+      "title": "Ustaw silnik na znaki i załóż blokady",
+      "body": "Obracaj wałem korbowym tylko w kierunku pracy silnika, aż znaki wałka rozrządu i wału korbowego pokryją się ze znakami na obudowie. Załóż blokady. Jeśli znaki się nie pokrywają, zatrzymaj się i nie zdejmuj paska — najpierw ustal dlaczego."
+     },
+     {
+      "title": "Oznacz układ, zanim rozbierzesz",
+      "body": "Na zdjęciu i markerem oznacz: koło wałka, koło wału, pompę wody, rolkę prowadzącą i napinacz. Narysuj przebieg paska. To ten etap chroni przed pomyleniem pompy wody z rolką prowadzącą przy składaniu."
+     },
+     {
+      "title": "Spuść płyn i zdejmij paski",
+      "body": "Spuść płyn chłodniczy do pojemnika. Zdejmij pasek osprzętu, zapamiętując jego przebieg. Odciąż napinacz rozrządu i zdejmij stary pasek rozrządu, nie obracając przy tym wałkiem ani wałem."
+     },
+     {
+      "title": "Wymień pompę wody i rolki",
+      "body": "Wymień pompę wody oraz rolkę napinającą i prowadzącą z zestawu. Oczyść powierzchnie przylgowe. Dokręcaj momentami z dokumentacji producenta zestawu i silnika — nie „na wyczucie”."
+     },
+     {
+      "title": "Załóż nowy pasek i napnij",
+      "body": "Załóż pasek zgodnie ze schematem dla tego silnika i napnij napinacz tak, jak wskazuje oznaczenie producenta zestawu. Sprawdź, czy pasek leży równo na każdym kole."
+     },
+     {
+      "title": "Kontrola krytyczna: dwa obroty wału",
+      "body": "Zdejmij blokady i obróć wałem korbowym o dwa pełne obroty w kierunku pracy silnika. Znaki wałka i wału muszą znów się pokrywać. Jeśli nie pokrywają się co do zęba — nie uruchamiaj silnika, ustaw rozrząd od nowa."
+     },
+     {
+      "title": "Złóż, uzupełnij płyn, odpowietrz",
+      "body": "Załóż osłony i pasek osprzętu. Uzupełnij płyn chłodniczy i odpowietrz układ chłodzenia zgodnie z instrukcją modelu. Sprawdź, czy przy pompie wody nie ma wycieków."
+     },
+     {
+      "title": "Pierwsze uruchomienie i zapis",
+      "body": "Uruchom silnik i obserwuj kontrolki, wycieki i dźwięk pracy. Po rozgrzaniu sprawdź poziom płynu jeszcze raz. Zapisz wymianę w aplikacji — termin następnej policzy się sam."
+     }
+    ],
+    "outro": "Po wymianie zapisz w historii auta datę, przebieg i markę zestawu. Przy sprzedaży auta udokumentowana wymiana rozrządu to jeden z najmocniejszych argumentów cenowych.",
+    "videos": [
+     {
+      "title": "Wymiana rozrządu Fiat Freemont — film znaleziony i polecany przez autora aplikacji",
+      "url": "https://youtu.be/ngObDDMwmL4?feature=shared"
+     },
+     {
+      "title": "Wymiana paska rozrządu i pompy wody Opel 2.0 CDTI Insignia — DIYDaly (ok. 39:30, z rozdziałami)",
+      "url": "https://www.youtube.com/watch?v=pfcVWeEi4RE"
+     },
+     {
+      "title": "Wymiana rozrządu Opel Insignia 2.0 DTH — Krzysztof MTRONIC, po polsku (35:23)",
+      "url": "https://www.youtube.com/watch?v=ubvg2O0c3FY"
+     },
+     {
+      "title": "Wymiana paska rozrządu Opel Zafira C 2.0 CDTI — Mototechnika, po polsku (23:56)",
+      "url": "https://www.youtube.com/watch?v=4auv59gTbs0"
+     }
+    ]
+   }
+  },
+  {
+   "id": "pro-olej-filtr",
+   "service": "olej",
+   "title": "Wymiana oleju i filtra oleju",
+   "subtitle": "Cała usługa krok po kroku, nie tylko dolewanie",
+   "scope": "Ogólna — dane pod model z instrukcji auta",
+   "diagramScope": "pogladowe",
+   "appliesTo": null,
+   "difficulty": "Średnia",
+   "minutes": "45–60 min",
+   "icon": "droplet",
+   "intro": "Pełna wymiana oleju z filtrem. Specyfikację i ilość oleju oraz moment dokręcenia korka miski bierzesz z instrukcji swojego auta — instrukcja prowadzi Cię przez kolejność i pułapki, a nie zgaduje danych za producenta.",
+   "warning": "Olej spuszczaj z ciepłego, nie gorącego silnika i uważaj na oparzenia. Auto podniesione do pracy stoi na kobyłkach, nigdy tylko na podnośniku.",
+   "partsCount": 3,
+   "toolsCount": 4,
+   "checkpointsCount": 2,
+   "stepsCount": 8,
+   "videosCount": 0,
+   "verification": {
+    "status": "zweryfikowana",
+    "source": "Ogólne zasady obsługi; specyfikacja, ilość i momenty — instrukcja konkretnego auta.",
+    "verifiedLabel": "Procedura ogólna zweryfikowana · 24.12.2026 · wersja 1.0 — miejsca filtra, wlewu i korka oraz dane z instrukcji Twojego auta",
+    "checklist": [
+     {
+      "label": "Źródło: instrukcja auta / dokumentacja producenta części",
+      "done": true,
+      "source": "Ogólne zasady obsługi; specyfikacja, ilość i momenty — instrukcja konkretnego auta."
+     },
+     {
+      "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
+      "done": true,
+      "source": "Procedura ogólna sprawdzona krok po kroku 24.12.2026; miejsca filtra, wlewu i korka z instrukcji auta"
+     },
+     {
+      "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
+      "done": true,
+      "source": "Specyfikacje, ilości i momenty z instrukcji auta — instrukcja nie podaje zgadywanych liczb"
+     },
+     {
+      "label": "Ostrzeżenia bezpieczeństwa na miejscu",
+      "done": true,
+      "source": "Ostrzeżenia bezpieczeństwa na miejscu w treści instrukcji"
+     },
+     {
+      "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
+      "done": true,
+      "source": "Schematy wyraźnie oznaczone jako poglądowe (diagramScope pogladowe)"
+     }
+    ]
+   },
+   "sources": [],
+   "full": {
+    "parts": [
+     {
+      "name": "Olej o specyfikacji z instrukcji auta, w ilości z instrukcji",
+      "partNumber": null,
+      "note": null
+     },
+     {
+      "name": "Nowy filtr oleju dobrany po VIN",
+      "partNumber": null,
+      "note": null
+     },
+     {
+      "name": "Nowa podkładka korka spustowego",
+      "partNumber": null,
+      "note": "Tylko Fiat Freemont: zweryfikuj wadliwy korek spustowy i wymień go razem z podkładką."
+     }
+    ],
+    "tools": [
+     "Klucz do korka spustowego i klucz do filtra oleju",
+     "Pojemnik na stary olej o pojemności większej niż miska",
+     "Lejek, rękawice, ręcznik papierowy",
+     "Podnośnik i kobyłki, jeśli korek jest niedostępny z ziemi"
+    ],
+    "checkpoints": [
+     "Uszczelka starego filtra potrafi zostać przyklejona do gniazda. Jeśli założysz nowy filtr na starą uszczelkę, olej wyciśnie się pod ciśnieniem — zawsze sprawdź gniazdo palcem i wzrokiem.",
+     "Nie przelewaj oleju ponad MAX. Wlewaj etapami i mierz bagnetem."
+    ],
+    "steps": [
+     {
+      "title": "Rozgrzej i zabezpiecz auto",
+      "body": "Przejedź kilka minut, żeby olej był ciepły i płynny. Zaparkuj na równym, zaciągnij hamulec ręczny i podłóż kliny. Jeśli musisz podnieść auto, postaw je na kobyłkach."
+     },
+     {
+      "title": "Odkręć korek wlewu na górze",
+      "body": "Odkręcony korek wlewu oleju sprawia, że stary olej spływa szybciej i równiej."
+     },
+     {
+      "title": "Spuść stary olej",
+      "body": "Podstaw pojemnik pod korek spustowy miski, odkręć korek i poczekaj, aż olej przestanie kapać. Uważaj — ciepły olej płynie szybko i potrafi chlapnąć."
+     },
+     {
+      "title": "Wymień filtr oleju",
+      "body": "Odkręć stary filtr kluczem do filtrów. Sprawdź, czy jego uszczelka zeszła razem z filtrem, i oczyść gniazdo. Uszczelkę nowego filtra posmaruj cienko świeżym olejem i dokręć filtr ręką zgodnie z oznaczeniem na jego obudowie."
+     },
+     {
+      "title": "Zakręć korek miski z nową podkładką",
+      "body": "Korek wkręć z nową podkładką i dokręć momentem z instrukcji auta. Zbyt mocne dokręcenie niszczy gwint miski — to droga naprawa."
+     },
+     {
+      "title": "Wlej nowy olej etapami",
+      "body": "Wlej około trzech czwartych ilości z instrukcji, odczekaj minutę i sprawdź bagnet. Dolewaj małymi porcjami do górnej połowy zakresu MIN–MAX."
+     },
+     {
+      "title": "Uruchom, sprawdź wycieki i poziom",
+      "body": "Uruchom silnik na chwilę — czerwona kontrolka ciśnienia oleju ma zgasnąć. Wyłącz, sprawdź suchość przy filtrze i korku, odczekaj kilka minut i zmierz poziom jeszcze raz."
+     },
+     {
+      "title": "Skasuj inspekcję i zapisz wymianę",
+      "body": "Skasuj wskazanie wymiany oleju według instrukcji auta i zapisz usługę w aplikacji z przebiegiem i kosztem. Stary olej i filtr oddaj do punktu zbiórki odpadów — nigdy do kanalizacji ani na ziemię."
+     }
+    ],
+    "outro": null,
+    "videos": null
+   }
+  },
+  {
+   "id": "pro-filtr-powietrza",
+   "service": "filtr-powietrza",
+   "title": "Wymiana filtra powietrza",
+   "subtitle": "Kilka minut, bez narzędzi w większości aut",
+   "scope": "Ogólna — umiejscowienie wg instrukcji auta",
+   "diagramScope": "pogladowe",
+   "appliesTo": null,
+   "difficulty": "Łatwa",
+   "minutes": "10–15 min",
+   "icon": "wind",
+   "intro": "Zapchany filtr powietrza podnosi spalanie i dusi silnik. Wymiana to jedna z najprostszych prac przy aucie — pod warunkiem, że nic nie wpadnie do dolotu.",
+   "warning": null,
+   "partsCount": 1,
+   "toolsCount": 2,
+   "checkpointsCount": 2,
+   "stepsCount": 4,
+   "videosCount": 0,
+   "verification": {
+    "status": "zweryfikowana",
+    "source": "Ogólne zasady obsługi; umiejscowienie i typ filtra — instrukcja konkretnego auta.",
+    "verifiedLabel": "Procedura ogólna zweryfikowana · 24.12.2026 · wersja 1.0 — miejsca filtra, wlewu i korka oraz dane z instrukcji Twojego auta",
+    "checklist": [
+     {
+      "label": "Źródło: instrukcja auta / dokumentacja producenta części",
+      "done": true,
+      "source": "Ogólne zasady obsługi; umiejscowienie i typ filtra — instrukcja konkretnego auta."
+     },
+     {
+      "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
+      "done": true,
+      "source": "Procedura ogólna sprawdzona krok po kroku 24.12.2026; miejsca filtra, wlewu i korka z instrukcji auta"
+     },
+     {
+      "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
+      "done": true,
+      "source": "Specyfikacje, ilości i momenty z instrukcji auta — instrukcja nie podaje zgadywanych liczb"
+     },
+     {
+      "label": "Ostrzeżenia bezpieczeństwa na miejscu",
+      "done": true,
+      "source": "Ostrzeżenia bezpieczeństwa na miejscu w treści instrukcji"
+     },
+     {
+      "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
+      "done": true,
+      "source": "Schematy wyraźnie oznaczone jako poglądowe (diagramScope pogladowe)"
+     }
+    ]
+   },
+   "sources": [],
+   "full": {
+    "parts": [
+     {
+      "name": "Nowy filtr powietrza dobrany po VIN",
+      "partNumber": null,
+      "note": null
+     }
+    ],
+    "tools": [
+     "Ewentualnie wkrętak lub nasadka do obudowy filtra",
+     "Odkurzacz lub wilgotna szmatka"
+    ],
+    "checkpoints": [
+     "Nic nie może wpaść do przewodu dolotowego za filtrem — liście i piasek z obudowy usuwaj na zewnątrz, nie zdmuchuj w stronę silnika.",
+     "Nie jeździj bez filtra, nawet „tylko do sklepu po nowy”."
+    ],
+    "steps": [
+     {
+      "title": "Znajdź obudowę filtra",
+      "body": "To duże plastikowe pudło na przewodzie dolotowym między grillem a silnikiem. Zrób zdjęcie przed demontażem, żeby pamiętać ułożenie zatrzasków i przewodów."
+     },
+     {
+      "title": "Otwórz obudowę i wyjmij stary filtr",
+      "body": "Odepnij zatrzaski lub odkręć wkręty pokrywy i wyjmij filtr. Porównaj go z nowym — kształt i uszczelka muszą się zgadzać."
+     },
+     {
+      "title": "Oczyść obudowę",
+      "body": "Wybierz liście i piasek z dolnej części obudowy, przetrzyj ją wilgotną szmatką. Uważaj na przewód dolotowy po stronie silnika."
+     },
+     {
+      "title": "Włóż nowy filtr i zamknij",
+      "body": "Nowy filtr włóż tą samą stroną co stary, uszczelką równo dookoła. Zamknij pokrywę i zapnij wszystkie zatrzaski — nieszczelna obudowa przepuszcza brudne powietrze obok filtra."
+     }
+    ],
+    "outro": null,
+    "videos": null
+   }
+  },
+  {
+   "id": "pro-filtr-kabinowy",
+   "service": "filtr-kabinowy",
+   "title": "Wymiana filtra kabinowego",
+   "subtitle": "Koniec parujących szyb i zapachu z nawiewu",
+   "scope": "Ogólna — umiejscowienie wg instrukcji auta",
+   "diagramScope": "pogladowe",
+   "appliesTo": null,
+   "difficulty": "Łatwa",
+   "minutes": "15–30 min",
+   "icon": "filter",
+   "intro": "Filtr kabinowy czyści powietrze, którym oddychasz w aucie. Gdy szyby parują, nawiew słabnie, a z kratek czuć stęchliznę, zwykle winny jest właśnie on.",
+   "warning": null,
+   "partsCount": 1,
+   "toolsCount": 2,
+   "checkpointsCount": 1,
+   "stepsCount": 4,
+   "videosCount": 0,
+   "verification": {
+    "status": "zweryfikowana",
+    "source": "Ogólne zasady obsługi; umiejscowienie i demontaż — instrukcja konkretnego auta.",
+    "verifiedLabel": "Procedura ogólna zweryfikowana · 24.12.2026 · wersja 1.0 — miejsca filtra, wlewu i korka oraz dane z instrukcji Twojego auta",
+    "checklist": [
+     {
+      "label": "Źródło: instrukcja auta / dokumentacja producenta części",
+      "done": true,
+      "source": "Ogólne zasady obsługi; umiejscowienie i demontaż — instrukcja konkretnego auta."
+     },
+     {
+      "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
+      "done": true,
+      "source": "Procedura ogólna sprawdzona krok po kroku 24.12.2026; miejsca filtra, wlewu i korka z instrukcji auta"
+     },
+     {
+      "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
+      "done": true,
+      "source": "Specyfikacje, ilości i momenty z instrukcji auta — instrukcja nie podaje zgadywanych liczb"
+     },
+     {
+      "label": "Ostrzeżenia bezpieczeństwa na miejscu",
+      "done": true,
+      "source": "Ostrzeżenia bezpieczeństwa na miejscu w treści instrukcji"
+     },
+     {
+      "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
+      "done": true,
+      "source": "Schematy wyraźnie oznaczone jako poglądowe (diagramScope pogladowe)"
+     }
+    ]
+   },
+   "sources": [],
+   "full": {
+    "parts": [
+     {
+      "name": "Nowy filtr kabinowy dobrany po VIN (z węglem aktywnym, jeśli chcesz mniej zapachów z zewnątrz)",
+      "partNumber": null,
+      "note": null
+     }
+    ],
+    "tools": [
+     "Latarka",
+     "Ewentualnie wkrętak do schowka lub klapki"
+    ],
+    "checkpoints": [
+     "Na filtrze jest strzałka kierunku przepływu powietrza. Włóż nowy dokładnie tak, jak stary — odwrotnie włożony filtr pracuje gorzej i szybciej się zapycha."
+    ],
+    "steps": [
+     {
+      "title": "Ustal, gdzie jest filtr w Twoim aucie",
+      "body": "W większości aut filtr kabinowy siedzi za schowkiem pasażera albo pod maską przy podszybiu. Dokładne miejsce i sposób demontażu sprawdź w instrukcji auta."
+     },
+     {
+      "title": "Wyjmij stary filtr",
+      "body": "Otwórz klapkę komory filtra i wysuń stary wkład. Zapamiętaj kierunek strzałki przepływu powietrza i to, którą stroną filtr był włożony."
+     },
+     {
+      "title": "Oczyść komorę i włóż nowy",
+      "body": "Wybierz liście i kurz z komory. Nowy filtr włóż strzałką zgodnie z przepływem powietrza, bez zgniatania harmonijki."
+     },
+     {
+      "title": "Zamknij i sprawdź nawiew",
+      "body": "Zamknij klapkę, zamontuj schowek i włącz nawiew na maksimum. Powietrze ma lecieć wyraźnie mocniej niż przed wymianą."
+     }
+    ],
+    "outro": null,
+    "videos": null
+   }
+  },
+  {
+   "id": "pro-akumulator",
+   "service": "akumulator",
+   "title": "Wymiana akumulatora",
+   "subtitle": "Kolejność klem i pułapka start-stop",
+   "scope": "Ogólna — typ akumulatora wg instrukcji auta",
+   "diagramScope": "pogladowe",
+   "appliesTo": null,
+   "difficulty": "Średnia",
+   "minutes": "20–40 min",
+   "icon": "battery",
+   "intro": "Wymiana akumulatora jest prosta, ale kolejność odłączania klem ma znaczenie, a w autach z systemem start-stop nowy akumulator często trzeba zarejestrować w elektronice auta.",
+   "warning": "Nie pal i nie używaj otwartego ognia przy akumulatorze. Jeśli obudowa jest spuchnięta, pęknięta albo cieknie — nie wymieniaj sam, wezwij pomoc.",
+   "partsCount": 2,
+   "toolsCount": 3,
+   "checkpointsCount": 2,
+   "stepsCount": 6,
+   "videosCount": 0,
+   "verification": {
+    "status": "zweryfikowana",
+    "source": "Ogólne zasady obsługi; typ akumulatora i rejestracja — instrukcja konkretnego auta.",
+    "verifiedLabel": "Procedura ogólna zweryfikowana · 24.12.2026 · wersja 1.0 — miejsca filtra, wlewu i korka oraz dane z instrukcji Twojego auta",
+    "checklist": [
+     {
+      "label": "Źródło: instrukcja auta / dokumentacja producenta części",
+      "done": true,
+      "source": "Ogólne zasady obsługi; typ akumulatora i rejestracja — instrukcja konkretnego auta."
+     },
+     {
+      "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
+      "done": true,
+      "source": "Procedura ogólna sprawdzona krok po kroku 24.12.2026; miejsca filtra, wlewu i korka z instrukcji auta"
+     },
+     {
+      "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
+      "done": true,
+      "source": "Specyfikacje, ilości i momenty z instrukcji auta — instrukcja nie podaje zgadywanych liczb"
+     },
+     {
+      "label": "Ostrzeżenia bezpieczeństwa na miejscu",
+      "done": true,
+      "source": "Ostrzeżenia bezpieczeństwa na miejscu w treści instrukcji"
+     },
+     {
+      "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
+      "done": true,
+      "source": "Schematy wyraźnie oznaczone jako poglądowe (diagramScope pogladowe)"
+     }
+    ]
+   },
+   "sources": [],
+   "full": {
+    "parts": [
+     {
+      "name": "Nowy akumulator: ta sama pojemność, prąd rozruchowy, wymiary i układ biegunów co stary",
+      "partNumber": null,
+      "note": null
+     },
+     {
+      "name": "W aucie start-stop: akumulator AGM lub EFB zgodny z instrukcją",
+      "partNumber": null,
+      "note": null
+     }
+    ],
+    "tools": [
+     "Klucz do klem i mocowania akumulatora",
+     "Rękawice i okulary ochronne",
+     "Szczotka do czyszczenia klem"
+    ],
+    "checkpoints": [
+     "Zawsze najpierw odłącz minus, a przy montażu najpierw podłącz plus. Odwrotna kolejność grozi zwarciem klucza o karoserię.",
+     "Auto z systemem start-stop i czujnikiem akumulatora może wymagać rejestracji nowego akumulatora komputerem diagnostycznym. Bez niej nowy akumulator będzie ładowany jak stary i szybko padnie — wtedy wymianę zrób w warsztacie."
+    ],
+    "steps": [
+     {
+      "title": "Sprawdź dane starego akumulatora",
+      "body": "Przepisz z etykiety pojemność, prąd rozruchowy i typ. Nowy akumulator musi mieć te same parametry, wymiary i położenie biegunów — inaczej kable mogą nie sięgnąć."
+     },
+     {
+      "title": "Wyłącz auto i odczekaj",
+      "body": "Wyłącz silnik, wyjmij kluczyk i odczekaj kilka minut, aż elektronika auta przejdzie w stan uśpienia."
+     },
+     {
+      "title": "Odłącz klemy: najpierw minus",
+      "body": "Odkręć i zdejmij klemę minusową, odsuń ją tak, żeby nie dotykała bieguna. Potem tak samo klemę plusową."
+     },
+     {
+      "title": "Wyjmij stary akumulator",
+      "body": "Odkręć mocowanie przy podstawie i wyjmij akumulator prosto do góry — jest ciężki, trzymaj go obiema rękami. Oczyść tacę i klemy z nalotu."
+     },
+     {
+      "title": "Włóż nowy i podłącz: najpierw plus",
+      "body": "Postaw nowy akumulator, dokręć mocowanie. Podłącz klemę plusową, potem minusową, dokręć je i załóż osłony biegunów."
+     },
+     {
+      "title": "Sprawdź auto po wymianie",
+      "body": "Uruchom silnik i sprawdź kontrolki. Ustaw zegar; w niektórych autach trzeba skalibrować szyby i czujnik kąta skrętu — sposób podaje instrukcja auta. Stary akumulator oddaj w sklepie lub punkcie zbiórki."
+     }
+    ],
+    "outro": null,
+    "videos": null
+   }
+  },
+  {
+   "id": "pro-klocki-przod",
+   "service": "klocki-przod",
+   "title": "Wymiana klocków hamulcowych przód",
+   "subtitle": "Hamulce bez zgadywania — z kontrolą tarcz i płynu",
+   "scope": "Ogólna — momenty i grubości wg dokumentacji modelu",
+   "diagramScope": "pogladowe",
+   "appliesTo": null,
+   "difficulty": "Średnia",
+   "minutes": "1–2 godziny",
+   "icon": "disc",
+   "intro": "Klocki wymienia się zawsze parami na jednej osi. Instrukcja prowadzi przez demontaż, czyszczenie i montaż, a momenty dokręcania oraz minimalną grubość tarcz bierzesz z dokumentacji swojego modelu.",
+   "warning": "Hamulce to bezpieczeństwo Twoje i innych. Jeśli cokolwiek budzi wątpliwość — zapieczone prowadnice, uszkodzony przewód, wyciek płynu — przerwij i oddaj auto do warsztatu. Auto stoi na kobyłkach, nigdy tylko na podnośniku.",
+   "partsCount": 3,
+   "toolsCount": 4,
+   "checkpointsCount": 3,
+   "stepsCount": 6,
+   "videosCount": 0,
+   "verification": {
+    "status": "w-weryfikacji",
+    "source": "Ogólne zasady obsługi; momenty, grubości tarcz i tryb serwisowy — dokumentacja modelu.",
+    "verifiedLabel": null,
+    "checklist": [
+     {
+      "label": "Źródło: instrukcja auta / dokumentacja producenta części",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Ostrzeżenia bezpieczeństwa na miejscu",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
+      "done": false,
+      "source": null
+     }
+    ]
+   },
+   "sources": [],
+   "full": {
+    "parts": [
+     {
+      "name": "Komplet klocków na przednią oś, dobrany po VIN",
+      "partNumber": null,
+      "note": null
+     },
+     {
+      "name": "Nowe blaszki i sprężynki, jeśli są w zestawie",
+      "partNumber": null,
+      "note": null
+     },
+     {
+      "name": "Smar do hamulców (tylko na punkty styku metal–metal)",
+      "partNumber": null,
+      "note": null
+     }
+    ],
+    "tools": [
+     "Podnośnik, kobyłki i kliny",
+     "Klucz do kół i klucz dynamometryczny",
+     "Przyrząd do cofania tłoczka zacisku",
+     "Szczotka druciana i środek do czyszczenia hamulców"
+    ],
+    "checkpoints": [
+     "Elektryczny hamulec postojowy w wielu autach wymaga trybu serwisowego z komputera diagnostycznego. Bez niego nie cofaj tłoczków na siłę — uszkodzisz zacisk.",
+     "Smar do hamulców nigdy nie może trafić na powierzchnię cierną klocka ani tarczy.",
+     "Przed pierwszą jazdą pompuj pedał hamulca, aż stanie się twardy. Bez tego pierwsze hamowanie może nie zadziałać."
+    ],
+    "steps": [
+     {
+      "title": "Poluzuj koła i zabezpiecz auto",
+      "body": "Na ziemi poluzuj śruby kół przednich. Podnieś auto, postaw na kobyłkach, podłóż kliny i zdejmij koła."
+     },
+     {
+      "title": "Oceń tarcze i płyn",
+      "body": "Sprawdź grubość tarcz względem minimum z dokumentacji modelu, głębokie rysy i rant na krawędzi. Sprawdź poziom płynu hamulcowego — przy cofaniu tłoczków poziom w zbiorniczku wzrośnie."
+     },
+     {
+      "title": "Zdejmij zacisk i stare klocki",
+      "body": "Zrób zdjęcie układu. Odkręć prowadnice zacisku, zdejmij zacisk i podwieś go na drucie — nigdy nie może wisieć na przewodzie hamulcowym. Wyjmij stare klocki."
+     },
+     {
+      "title": "Oczyść jarzmo i cofnij tłoczek",
+      "body": "Oczyść powierzchnie styku klocków w jarzmie szczotką i środkiem do hamulców. Cofnij tłoczek przyrządem, obserwując poziom płynu w zbiorniczku."
+     },
+     {
+      "title": "Załóż nowe klocki i zacisk",
+      "body": "Załóż nowe blaszki, posmaruj smarem do hamulców wyłącznie punkty styku metal–metal i włóż klocki. Załóż zacisk i dokręć prowadnice momentem z dokumentacji modelu."
+     },
+     {
+      "title": "Koła, pedał i docieranie",
+      "body": "Załóż koła i dokręć śruby momentem z instrukcji auta. Pompuj pedał hamulca do stwardnienia, sprawdź poziom płynu. Nowe klocki docieraj według zaleceń producenta klocków, a pierwsze hamowania wykonuj ostrożnie."
+     }
+    ],
+    "outro": null,
+    "videos": null
+   }
+  },
+  {
+   "id": "pro-pasek-osprzetu",
+   "service": "pasek-osprzetu",
+   "title": "Wymiana paska osprzętu",
+   "subtitle": "Schemat przebiegu i kontrola rolek",
+   "scope": "Ogólna — przebieg paska wg schematu silnika",
+   "diagramScope": "pogladowe",
+   "appliesTo": null,
+   "difficulty": "Średnia",
+   "minutes": "30–60 min",
+   "icon": "rotate",
+   "intro": "Pasek osprzętu napędza alternator, a w wielu silnikach także pompę wody i wspomaganie. Jego zerwanie w trasie oznacza koniec jazdy — wymiana w domu jest prosta, jeśli zapamiętasz przebieg paska.",
+   "warning": "Pracuj tylko na wyłączonym i zimnym silniku. Nigdy nie wkładaj rąk w okolice paska przy pracującym silniku.",
+   "partsCount": 1,
+   "toolsCount": 2,
+   "checkpointsCount": 2,
+   "stepsCount": 5,
+   "videosCount": 0,
+   "verification": {
+    "status": "w-weryfikacji",
+    "source": "Ogólne zasady obsługi; przebieg paska i kierunek napinacza — schemat konkretnego silnika.",
+    "verifiedLabel": null,
+    "checklist": [
+     {
+      "label": "Źródło: instrukcja auta / dokumentacja producenta części",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Ostrzeżenia bezpieczeństwa na miejscu",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
+      "done": false,
+      "source": null
+     }
+    ]
+   },
+   "sources": [],
+   "full": {
+    "parts": [
+     {
+      "name": "Nowy pasek osprzętu o oznaczeniu zgodnym ze starym (np. 6PK…) lub dobrany po VIN",
+      "partNumber": null,
+      "note": null
+     }
+    ],
+    "tools": [
+     "Klucz lub nasadka do napinacza paska",
+     "Latarka i telefon do zdjęcia przebiegu paska"
+    ],
+    "checkpoints": [
+     "Zanim zdejmiesz stary pasek, zrób zdjęcie jego przebiegu przez wszystkie koła i rolki. Po zdjęciu nie odtworzysz go z pamięci.",
+     "Oznaczenie na starym pasku porównaj z nowym. Pasek o kilka milimetrów za długi będzie ślizgał się i piszczał."
+    ],
+    "steps": [
+     {
+      "title": "Sfotografuj przebieg paska",
+      "body": "Zrób kilka zdjęć z różnych stron i narysuj schemat: które koło pasek opasa rowkami, a które gładką stroną."
+     },
+     {
+      "title": "Sprawdź rolki i napinacz",
+      "body": "Po zdjęciu paska obróć każdą rolkę ręką. Ma kręcić się cicho i bez luzu. Hałasująca lub chwiejąca się rolka zniszczy nowy pasek — wymień ją razem z paskiem."
+     },
+     {
+      "title": "Odciąż napinacz i zdejmij pasek",
+      "body": "Kluczem odciąż napinacz w kierunku wskazanym dla Twojego silnika i zsuń pasek z kół. Porównaj długość i oznaczenie starego i nowego paska."
+     },
+     {
+      "title": "Załóż nowy pasek wg schematu",
+      "body": "Załóż pasek zgodnie ze zdjęciem, na końcu odciążając napinacz. Sprawdź palcem i latarką, czy pasek leży dokładnie w rowkach każdego koła — przesunięcie o jeden rowek niszczy pasek."
+     },
+     {
+      "title": "Uruchom i obserwuj",
+      "body": "Uruchom silnik i z bezpiecznej odległości obserwuj pracę paska: ma biec równo, bez bicia i pisków. Po krótkiej jeździe sprawdź ułożenie jeszcze raz."
+     }
+    ],
+    "outro": null,
+    "videos": null
+   }
+  },
+  {
+   "id": "pro-tarcze-przod",
+   "service": "tarcze-przod",
+   "title": "Wymiana tarcz i klocków hamulcowych przód",
+   "subtitle": "Komplet na oś: tarcze zawsze razem z nowymi klockami",
+   "scope": "Ogólna — momenty i grubości wg dokumentacji modelu",
+   "diagramScope": "pogladowe",
+   "appliesTo": null,
+   "difficulty": "Średnia",
+   "minutes": "1,5–2,5 godziny",
+   "icon": "disc",
+   "intro": "Tarcze wymienia się parami na jednej osi i zawsze razem z nowymi klockami — stary klocek ma kształt starej tarczy i zniszczy nową powierzchnię. Instrukcja prowadzi przez demontaż zacisku i jarzma, czyszczenie piasty i docieranie.",
+   "warning": "Hamulce to bezpieczeństwo Twoje i innych. Auto stoi na kobyłkach, nigdy tylko na podnośniku. Jeśli jarzmo albo śruby mocujące są zapieczone, przewód uszkodzony, a płyn cieknie — przerwij i oddaj auto do warsztatu.",
+   "partsCount": 4,
+   "toolsCount": 6,
+   "checkpointsCount": 4,
+   "stepsCount": 7,
+   "videosCount": 0,
+   "verification": {
+    "status": "w-weryfikacji",
+    "source": "Ogólne zasady obsługi; średnice tarcz, momenty i docieranie — dokumentacja modelu i producenta części.",
+    "verifiedLabel": null,
+    "checklist": [
+     {
+      "label": "Źródło: instrukcja auta / dokumentacja producenta części",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Ostrzeżenia bezpieczeństwa na miejscu",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
+      "done": false,
+      "source": null
+     }
+    ]
+   },
+   "sources": [],
+   "full": {
+    "parts": [
+     {
+      "name": "Komplet tarcz hamulcowych na przednią oś, dobrany po VIN (średnica i grubość!)",
+      "partNumber": null,
+      "note": null
+     },
+     {
+      "name": "Komplet klocków na przednią oś, dobrany po VIN",
+      "partNumber": null,
+      "note": null
+     },
+     {
+      "name": "Nowe śruby jarzma, jeśli producent zaleca wymianę",
+      "partNumber": null,
+      "note": null
+     },
+     {
+      "name": "Środek do czyszczenia hamulców i smar do hamulców",
+      "partNumber": null,
+      "note": null
+     }
+    ],
+    "tools": [
+     "Podnośnik, kobyłki i kliny",
+     "Klucz do kół i klucz dynamometryczny",
+     "Nasadki do śrub jarzma (często Torx lub imbus — sprawdź przed zakupem)",
+     "Przyrząd do cofania tłoczka zacisku",
+     "Szczotka druciana, papier ścierny do piasty",
+     "Młotek gumowy i środek penetrujący"
+    ],
+    "checkpoints": [
+     "Tarcze do tego samego modelu występują w kilku średnicach. Porównaj nową tarczę ze starą przed montażem: średnica, grubość, wysokość i liczba otworów muszą się zgadzać.",
+     "Nowa tarcza jest zabezpieczona smarem antykorozyjnym. Zmyj go środkiem do hamulców z obu stron — smar na powierzchni ciernej to brak hamowania.",
+     "Piasta pod tarczą musi być czysta i równa. Rdza pod tarczą powoduje bicie kierownicy przy hamowaniu, które wraca jak bumerang.",
+     "Przed pierwszą jazdą pompuj pedał hamulca, aż stanie się twardy."
+    ],
+    "steps": [
+     {
+      "title": "Poluzuj koła i zabezpiecz auto",
+      "body": "Na ziemi poluzuj śruby kół przednich. Podnieś auto, postaw na kobyłkach, podłóż kliny i zdejmij koła."
+     },
+     {
+      "title": "Zdejmij zacisk i klocki",
+      "body": "Zrób zdjęcie układu. Odkręć prowadnice zacisku, zdejmij zacisk i podwieś go na drucie — nigdy na przewodzie hamulcowym. Wyjmij stare klocki."
+     },
+     {
+      "title": "Odkręć jarzmo i zdejmij tarczę",
+      "body": "Odkręć śruby jarzma (zwykle dwie, większe niż prowadnice) i zdejmij jarzmo. Tarcza trzyma się śrubą ustalającą, jeśli jest, albo tylko na piaście — zapieczoną obstukaj gumowym młotkiem od tyłu, obracając ją."
+     },
+     {
+      "title": "Oczyść piastę do gołego metalu",
+      "body": "Szczotką i papierem ściernym usuń rdzę z powierzchni styku piasty z tarczą. Powierzchnia ma być gładka i równa — to ona decyduje, czy tarcza będzie biła."
+     },
+     {
+      "title": "Załóż nową tarczę i jarzmo",
+      "body": "Zmyj smar zabezpieczający z nowej tarczy, załóż ją na piastę i przykręć śrubą ustalającą, jeśli występuje. Załóż jarzmo i dokręć śruby momentem z dokumentacji modelu — to mocowanie przenosi całą siłę hamowania."
+     },
+     {
+      "title": "Nowe klocki i zacisk",
+      "body": "Oczyść powierzchnie styku klocków w jarzmie, cofnij tłoczek przyrządem, obserwując poziom płynu w zbiorniczku. Włóż nowe klocki (smar tylko na punkty styku metal–metal), załóż zacisk i dokręć prowadnice momentem z dokumentacji."
+     },
+     {
+      "title": "Koła, pedał i docieranie",
+      "body": "Załóż koła, dokręć śruby momentem z instrukcji auta. Pompuj pedał do stwardnienia i sprawdź poziom płynu. Nowe tarcze i klocki docieraj według zaleceń producenta: zwykle seria łagodnych hamowań bez zatrzymywania się z gorącymi hamulcami przez pierwsze kilkaset kilometrów."
+     }
+    ],
+    "outro": "Po wymianie zapisz w historii auta datę, przebieg i markę tarcz oraz klocków. Przy następnej kontroli klocków będziesz wiedzieć, ile przejechały.",
+    "videos": null
+   }
+  },
+  {
+   "id": "pro-klocki-tyl",
+   "service": "klocki-tyl",
+   "title": "Wymiana klocków hamulcowych tył",
+   "subtitle": "Pułapki tylnej osi: hamulec postojowy i wkręcany tłoczek",
+   "scope": "Ogólna — momenty i tryb serwisowy wg dokumentacji modelu",
+   "diagramScope": "pogladowe",
+   "appliesTo": null,
+   "difficulty": "Średnia",
+   "minutes": "1–2 godziny",
+   "icon": "disc",
+   "intro": "Tylne klocki zużywają się wolniej niż przednie, ale wymiana ma dwie pułapki: elektryczny hamulec postojowy i tłoczek, który w wielu autach trzeba wkręcać, a nie wciskać. Instrukcja prowadzi przez obie.",
+   "warning": "Elektryczny hamulec postojowy (przycisk zamiast dźwigni) w większości aut wymaga trybu serwisowego z komputera diagnostycznego albo procedury z instrukcji auta. Bez niego nie cofaj tłoczków na siłę — uszkodzisz silniczek zacisku, a to droga część.",
+   "partsCount": 3,
+   "toolsCount": 4,
+   "checkpointsCount": 4,
+   "stepsCount": 7,
+   "videosCount": 0,
+   "verification": {
+    "status": "w-weryfikacji",
+    "source": "Ogólne zasady obsługi; tryb serwisowy EPB, kierunek wkręcania tłoczka i momenty — dokumentacja modelu.",
+    "verifiedLabel": null,
+    "checklist": [
+     {
+      "label": "Źródło: instrukcja auta / dokumentacja producenta części",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Ostrzeżenia bezpieczeństwa na miejscu",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
+      "done": false,
+      "source": null
+     }
+    ]
+   },
+   "sources": [],
+   "full": {
+    "parts": [
+     {
+      "name": "Komplet klocków na tylną oś, dobrany po VIN",
+      "partNumber": null,
+      "note": null
+     },
+     {
+      "name": "Nowe blaszki i sprężynki, jeśli są w zestawie",
+      "partNumber": null,
+      "note": null
+     },
+     {
+      "name": "Smar do hamulców (tylko na punkty styku metal–metal)",
+      "partNumber": null,
+      "note": null
+     }
+    ],
+    "tools": [
+     "Podnośnik, kobyłki i kliny",
+     "Klucz do kół i klucz dynamometryczny",
+     "Przyrząd do wkręcania tłoczka zacisku (z adapterami)",
+     "Szczotka druciana i środek do czyszczenia hamulców"
+    ],
+    "checkpoints": [
+     "Ustal przed zakupem części, jaki masz hamulec postojowy: dźwignia, pedał czy przycisk elektryczny. Od tego zależy procedura i narzędzia.",
+     "Tłoczek tylnego zacisku z hamulcem postojowym w zacisku cofa się przez wkręcanie z dociskiem. Sam docisk bez obrotu niszczy mechanizm.",
+     "Po wymianie hamulec postojowy ma trzymać auto na wzniesieniu. Sprawdź to przed wyjazdem z podwórka, nie na pierwszym parkingu pod górkę.",
+     "Przed pierwszą jazdą pompuj pedał hamulca, aż stanie się twardy."
+    ],
+    "steps": [
+     {
+      "title": "Ustal typ hamulca postojowego",
+      "body": "Dźwignia lub pedał: zwykle wystarczy przyrząd do wkręcania tłoczka. Przycisk elektryczny: sprawdź w instrukcji auta, czy jest procedura serwisowa dostępna bez komputera. Jeśli nie ma — warsztat albo diagnostyka, nie siła."
+     },
+     {
+      "title": "Poluzuj koła i zabezpiecz auto",
+      "body": "Na ziemi poluzuj śruby kół tylnych. Podnieś auto, postaw na kobyłkach, podłóż kliny pod przednie koła i zdejmij koła. Hamulec postojowy ma być zwolniony."
+     },
+     {
+      "title": "Oceń tarcze i linki",
+      "body": "Sprawdź grubość i stan tarcz oraz czy linki hamulca postojowego (jeśli są) chodzą swobodnie i nie są postrzępione. Zardzewiała linka to powód, dla którego jedno koło hamuje słabiej."
+     },
+     {
+      "title": "Zdejmij zacisk i stare klocki",
+      "body": "Zrób zdjęcie układu. Odkręć prowadnice, zdejmij zacisk i podwieś go na drucie. Wyjmij stare klocki i porównaj ich grubość z obu stron — duża różnica oznacza zapieczone prowadnice albo tłoczek."
+     },
+     {
+      "title": "Oczyść jarzmo i cofnij tłoczek",
+      "body": "Oczyść powierzchnie styku klocków. Cofnij tłoczek właściwą metodą dla swojego zacisku: wkręcanie z dociskiem albo tryb serwisowy. Obserwuj poziom płynu w zbiorniczku."
+     },
+     {
+      "title": "Nowe klocki i zacisk",
+      "body": "Załóż nowe blaszki, smar tylko na punkty styku metal–metal, włóż klocki i zacisk. Dokręć prowadnice momentem z dokumentacji modelu."
+     },
+     {
+      "title": "Koła, pedał i próba hamulca postojowego",
+      "body": "Załóż koła i dokręć śruby momentem z instrukcji. Pompuj pedał do stwardnienia. Zaciągnij hamulec postojowy kilka razy, żeby mechanizm ustawił się na nowych klockach, i sprawdź trzymanie na lekkim wzniesieniu."
+     }
+    ],
+    "outro": "Zapisz wymianę w historii auta. Tylne klocki starczają zwykle na dwa komplety przednich — historia powie Ci, kiedy zajrzeć ponownie.",
+    "videos": null
+   }
+  },
+  {
+   "id": "pro-tarcze-tyl",
+   "service": "tarcze-tyl",
+   "title": "Wymiana tarcz i klocków hamulcowych tył",
+   "subtitle": "Tarcza z bębnem hamulca postojowego i regulacja szczęk",
+   "scope": "Ogólna — momenty i regulacja wg dokumentacji modelu",
+   "diagramScope": "pogladowe",
+   "appliesTo": null,
+   "difficulty": "Zaawansowana",
+   "minutes": "2–3 godziny",
+   "icon": "disc",
+   "intro": "Tylne tarcze wymienia się parami i zawsze z nowymi klockami. W wielu autach wewnątrz tarczy pracuje jeszcze bęben hamulca postojowego ze szczękami — to on sprawia, że tył jest trudniejszy od przodu.",
+   "warning": "Elektryczny hamulec postojowy wymaga trybu serwisowego — bez niego nie cofaj tłoczków na siłę. Jeśli szczęki hamulca postojowego są zużyte, a nie masz nowych, nie składaj układu „na chwilę”: rozbierzesz go drugi raz.",
+   "partsCount": 4,
+   "toolsCount": 5,
+   "checkpointsCount": 4,
+   "stepsCount": 7,
+   "videosCount": 0,
+   "verification": {
+    "status": "w-weryfikacji",
+    "source": "Ogólne zasady obsługi; konstrukcja hamulca postojowego, regulacja szczęk i momenty — dokumentacja modelu.",
+    "verifiedLabel": null,
+    "checklist": [
+     {
+      "label": "Źródło: instrukcja auta / dokumentacja producenta części",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Ostrzeżenia bezpieczeństwa na miejscu",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
+      "done": false,
+      "source": null
+     }
+    ]
+   },
+   "sources": [],
+   "full": {
+    "parts": [
+     {
+      "name": "Komplet tarcz na tylną oś, dobrany po VIN (średnica, grubość, wersja z bębnem lub bez)",
+      "partNumber": null,
+      "note": null
+     },
+     {
+      "name": "Komplet klocków na tylną oś, dobrany po VIN",
+      "partNumber": null,
+      "note": null
+     },
+     {
+      "name": "Szczęki hamulca postojowego z zestawem sprężynek, jeśli Twój model je ma",
+      "partNumber": null,
+      "note": null
+     },
+     {
+      "name": "Środek do czyszczenia hamulców i smar do hamulców",
+      "partNumber": null,
+      "note": null
+     }
+    ],
+    "tools": [
+     "Podnośnik, kobyłki i kliny",
+     "Klucz do kół i klucz dynamometryczny",
+     "Nasadki do śrub jarzma",
+     "Przyrząd do wkręcania tłoczka zacisku",
+     "Szczotka druciana, papier ścierny, gumowy młotek"
+    ],
+    "checkpoints": [
+     "Sprawdź przed zakupem, czy Twoje auto ma hamulec postojowy w zacisku, czy osobne szczęki w bębnie tarczy. To dwie różne konstrukcje i różne części.",
+     "Zapieczona tarcza z bębnem trzyma się na szczękach. Zwolnij regulację szczęk przez otwór w tarczy, zamiast szarpać tarczę na siłę.",
+     "Nowa tarcza: zmyj smar zabezpieczający z obu stron, a piastę oczyść do gołego metalu, inaczej tarcza będzie biła.",
+     "Przed pierwszą jazdą pompuj pedał do stwardnienia i sprawdź trzymanie hamulca postojowego."
+    ],
+    "steps": [
+     {
+      "title": "Ustal konstrukcję hamulca postojowego",
+      "body": "Przycisk elektryczny: tryb serwisowy według instrukcji auta albo warsztat. Dźwignia: ustal, czy hamulec działa w zacisku, czy na szczękach w bębnie tarczy — od tego zależy demontaż i regulacja."
+     },
+     {
+      "title": "Poluzuj koła i zabezpiecz auto",
+      "body": "Na ziemi poluzuj śruby kół tylnych. Podnieś auto, postaw na kobyłkach, kliny pod przednie koła, zdejmij koła. Hamulec postojowy zwolniony."
+     },
+     {
+      "title": "Zdejmij zacisk, klocki i jarzmo",
+      "body": "Zrób zdjęcie układu. Zacisk podwieś na drucie, wyjmij klocki, odkręć jarzmo. Porównaj zużycie klocków z obu stron osi."
+     },
+     {
+      "title": "Zdejmij tarczę",
+      "body": "Odkręć śrubę ustalającą, jeśli jest. Tarcza z bębnem: jeśli nie schodzi, zwolnij szczęki regulatorem przez otwór rewizyjny i obstukaj tarczę gumowym młotkiem. Nie podważaj jej śrubokrętem o osłonę."
+     },
+     {
+      "title": "Oceń szczęki i oczyść piastę",
+      "body": "Szczęki w bębnie: okładziny bez pęknięć i smaru, sprężynki całe. Zużyte wymień teraz, bo dostęp masz tylko przy zdjętej tarczy. Piastę oczyść szczotką i papierem do równej powierzchni."
+     },
+     {
+      "title": "Nowa tarcza, jarzmo i klocki",
+      "body": "Zmyj smar zabezpieczający z tarczy, załóż ją na piastę, przykręć jarzmo momentem z dokumentacji. Cofnij tłoczek właściwą metodą, włóż nowe klocki i zacisk, dokręć prowadnice."
+     },
+     {
+      "title": "Regulacja i próby",
+      "body": "Szczęki wyreguluj według dokumentacji modelu: koło ma obracać się swobodnie przy zwolnionym hamulcu i blokować przy zaciągniętym. Załóż koła, pompuj pedał do stwardnienia, sprawdź hamulec postojowy na wzniesieniu i docieraj hamulce łagodnie przez pierwsze kilkaset kilometrów."
+     }
+    ],
+    "outro": "Zapisz w historii auta datę, przebieg i to, czy wymieniałeś też szczęki. Następnym razem będziesz wiedzieć, co jest w środku, bez rozbierania.",
+    "videos": null
+   }
+  },
+  {
+   "id": "pro-piora-wycieraczek",
+   "service": "piora-wycieraczek",
+   "title": "Wymiana piór wycieraczek",
+   "subtitle": "Długość, mocowanie i tylna wycieraczka bez pomyłek",
+   "scope": "Ogólna — długości i mocowania dobierane do modelu",
+   "diagramScope": "pogladowe",
+   "appliesTo": null,
+   "difficulty": "Łatwa",
+   "minutes": "5–10 min",
+   "icon": "wind",
+   "intro": "Pióra wymienia się, gdy zostawiają smugi, piszczą albo gumka jest popękana — zwykle raz w roku, najlepiej jesienią przed sezonem deszczu i śniegu. Cała trudność to kupić właściwą długość i mocowanie.",
+   "warning": "Podniesione ramię wycieraczki bez pióra potrafi sprężyście uderzyć w szybę i ją pęknąć. Połóż na szybie ręcznik albo opuść ramię delikatnie i nigdy nie puszczaj go z góry.",
+   "partsCount": 3,
+   "toolsCount": 2,
+   "checkpointsCount": 3,
+   "stepsCount": 5,
+   "videosCount": 0,
+   "verification": {
+    "status": "zweryfikowana",
+    "source": "Ogólne zasady obsługi; długości piór, mocowania i pozycja serwisowa — katalog części i instrukcja modelu.",
+    "verifiedLabel": "Procedura ogólna zweryfikowana · 24.12.2026 · wersja 1.0 — miejsca filtra, wlewu i korka oraz dane z instrukcji Twojego auta",
+    "checklist": [
+     {
+      "label": "Źródło: instrukcja auta / dokumentacja producenta części",
+      "done": true,
+      "source": "Ogólne zasady obsługi; długości piór, mocowania i pozycja serwisowa — katalog części i instrukcja modelu."
+     },
+     {
+      "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
+      "done": true,
+      "source": "Procedura ogólna sprawdzona krok po kroku 24.12.2026; miejsca filtra, wlewu i korka z instrukcji auta"
+     },
+     {
+      "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
+      "done": true,
+      "source": "Specyfikacje, ilości i momenty z instrukcji auta — instrukcja nie podaje zgadywanych liczb"
+     },
+     {
+      "label": "Ostrzeżenia bezpieczeństwa na miejscu",
+      "done": true,
+      "source": "Ostrzeżenia bezpieczeństwa na miejscu w treści instrukcji"
+     },
+     {
+      "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
+      "done": true,
+      "source": "Schematy wyraźnie oznaczone jako poglądowe (diagramScope pogladowe)"
+     }
+    ]
+   },
+   "sources": [],
+   "full": {
+    "parts": [
+     {
+      "name": "Pióro kierowcy o długości z katalogu dla Twojego modelu (często dłuższe niż pasażera)",
+      "partNumber": null,
+      "note": null
+     },
+     {
+      "name": "Pióro pasażera o długości z katalogu dla Twojego modelu",
+      "partNumber": null,
+      "note": null
+     },
+     {
+      "name": "Pióro tylnej wycieraczki, jeśli auto je ma (zwykle inne mocowanie)",
+      "partNumber": null,
+      "note": null
+     }
+    ],
+    "tools": [
+     "Ręcznik lub gruba szmatka na szybę",
+     "Miarka, jeśli nie znasz długości starych piór"
+    ],
+    "checkpoints": [
+     "Długości piór kierowcy i pasażera często się różnią. Zmierz stare pióra albo sprawdź katalog dla swojego modelu i rocznika — nie kupuj „uniwersalnych” na oko.",
+     "Mocowanie musi pasować do ramienia: najczęstszy jest hak (U), ale są też przyciski i adaptery producenta. W zestawie bywają adaptery — zachowaj je.",
+     "Nowe pióro ma klikać i trzymać się bez luzu. Pióro, które „prawie pasuje”, odleci przy pierwszym użyciu na autostradzie."
+    ],
+    "steps": [
+     {
+      "title": "Ustaw wycieraczki w pozycji serwisowej",
+      "body": "W wielu autach ramiona chowają się pod maską. Pozycję serwisową włącza się zwykle dźwignią wycieraczek przy wyłączonym zapłonie — sprawdź w instrukcji auta. Połóż ręcznik na szybie pod ramionami."
+     },
+     {
+      "title": "Zdejmij stare pióro",
+      "body": "Podnieś ramię, obróć pióro prostopadle do ramienia i zwolnij zatrzask mocowania. Przy haku: naciśnij języczek i zsuń pióro w dół ramienia. Nie siłuj się — mocowanie ma puścić po naciśnięciu właściwego miejsca."
+     },
+     {
+      "title": "Porównaj długość i mocowanie",
+      "body": "Połóż nowe pióro obok starego: ta sama długość, ten sam typ mocowania. Jeśli zestaw ma adaptery, załóż ten opisany dla Twojego ramienia."
+     },
+     {
+      "title": "Załóż nowe pióro do kliknięcia",
+      "body": "Wsuń mocowanie na ramię, aż usłyszysz i poczujesz kliknięcie. Pociągnij lekko pióro — ma trzymać się pewnie. Delikatnie opuść ramię na szybę."
+     },
+     {
+      "title": "Tylna wycieraczka i próba",
+      "body": "Tylne pióro wymienia się podobnie, ale mocowanie bywa inne — nie wciskaj przedniego pióra na tył. Spryskaj szybę płynem i włącz wycieraczki: mają zbierać wodę bez smug, pisków i przeskakiwania."
+     }
+    ],
+    "outro": "Odhacz wymianę w sekcji „Kompleksowa obsługa” — przypomnimy za rok. Stare pióra wyrzuć, nie woź ich jako zapasowych: wyschnięta gumka nie uratuje Ci widoczności.",
+    "videos": null
+   }
+  },
+  {
+   "id": "pro-plyn-hamulcowy",
+   "service": "plyn-hamulcowy",
+   "title": "Wymiana płynu hamulcowego",
+   "subtitle": "Co ok. 2 lata — stary płyn potrafi zagotować się w zaciskach",
+   "scope": "Ogólna — rodzaj płynu i kolejność odpowietrzania wg dokumentacji modelu",
+   "diagramScope": "pogladowe",
+   "appliesTo": null,
+   "difficulty": "Zaawansowana",
+   "minutes": "1–2 godziny",
+   "icon": "droplet",
+   "intro": "Płyn hamulcowy chłonie wodę z powietrza, więc jego temperatura wrzenia spada z każdym rokiem. Przy długim hamowaniu z góry stary płyn gotuje się w zaciskach, powstaje para i pedał wpada w podłogę. Wymiana co ok. 2 lata to tania polisa.",
+   "warning": "Płyn hamulcowy niszczy lakier i drażni skórę oraz oczy — pracuj w rękawicach i okularach, a rozlany płyn zmyj od razu wodą. Jeśli po wymianie pedał jest miękki, nie wyjeżdżaj: w układzie jest powietrze i trzeba odpowietrzyć jeszcze raz albo oddać auto do warsztatu.",
+   "partsCount": 2,
+   "toolsCount": 5,
+   "checkpointsCount": 4,
+   "stepsCount": 6,
+   "videosCount": 0,
+   "verification": {
+    "status": "zweryfikowana",
+    "source": "Ogólne zasady obsługi; specyfikacja płynu, kolejność odpowietrzania i procedura ABS — dokumentacja modelu.",
+    "verifiedLabel": "Procedura ogólna zweryfikowana · 24.12.2026 · wersja 1.0 — miejsca filtra, wlewu i korka oraz dane z instrukcji Twojego auta",
+    "checklist": [
+     {
+      "label": "Źródło: instrukcja auta / dokumentacja producenta części",
+      "done": true,
+      "source": "Ogólne zasady obsługi; specyfikacja płynu, kolejność odpowietrzania i procedura ABS — dokumentacja modelu."
+     },
+     {
+      "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
+      "done": true,
+      "source": "Procedura ogólna sprawdzona krok po kroku 24.12.2026; miejsca filtra, wlewu i korka z instrukcji auta"
+     },
+     {
+      "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
+      "done": true,
+      "source": "Specyfikacje, ilości i momenty z instrukcji auta — instrukcja nie podaje zgadywanych liczb"
+     },
+     {
+      "label": "Ostrzeżenia bezpieczeństwa na miejscu",
+      "done": true,
+      "source": "Ostrzeżenia bezpieczeństwa na miejscu w treści instrukcji"
+     },
+     {
+      "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
+      "done": true,
+      "source": "Schematy wyraźnie oznaczone jako poglądowe (diagramScope pogladowe)"
+     }
+    ]
+   },
+   "sources": [],
+   "full": {
+    "parts": [
+     {
+      "name": "Płyn hamulcowy o specyfikacji z instrukcji auta (np. DOT 4), zwykle 1 litr, z zapieczętowanej butelki",
+      "partNumber": null,
+      "note": null
+     },
+     {
+      "name": "Nowe kapturki odpowietrzników, jeśli stare są popękane",
+      "partNumber": null,
+      "note": null
+     }
+    ],
+    "tools": [
+     "Podnośnik, kobyłki i kliny",
+     "Klucz do odpowietrzników (zwykle 8–11 mm) i klucz do kół",
+     "Przezroczysty wężyk i butelka na stary płyn",
+     "Pomocnik do pompowania pedałem albo zestaw do odpowietrzania ciśnieniowego",
+     "Rękawice i okulary ochronne"
+    ],
+    "checkpoints": [
+     "Kupuj płyn o specyfikacji z instrukcji auta, z zapieczętowanej butelki. Otwarta butelka po roku to płyn, który już naciągnął wody.",
+     "Zbiorniczek wyrównawczy nigdy nie może opaść poniżej MIN podczas odpowietrzania. Powietrze w pompie ABS to odpowietrzanie komputerem w warsztacie.",
+     "Kolejność kół przy odpowietrzaniu podaje dokumentacja modelu. Nie zgaduj jej, jeśli auto ma ABS i rozdzielacz siły hamowania.",
+     "Stary płyn oddaj do punktu zbiórki odpadów niebezpiecznych, nie wylewaj do kanalizacji ani na ziemię."
+    ],
+    "steps": [
+     {
+      "title": "Przygotuj auto i płyn",
+      "body": "Podnieś auto i postaw na kobyłkach tak, żeby mieć dostęp do odpowietrzników przy wszystkich kołach (zwykle trzeba zdjąć koła). Oczyść okolice odpowietrzników i zbiorniczka, żeby brud nie wszedł do układu."
+     },
+     {
+      "title": "Opróżnij zbiorniczek ze starego płynu",
+      "body": "Strzykawką lub pompką wybierz stary płyn ze zbiorniczka wyrównawczego do poziomu MIN, nie odsłaniając wlotów. Dolej świeżego płynu do MAX. Dzięki temu nie przepychasz najstarszego płynu przez cały układ."
+     },
+     {
+      "title": "Odpowietrzaj koło po kole",
+      "body": "Na odpowietrznik załóż wężyk do butelki. Pomocnik pompuje pedał kilka razy i trzyma wciśnięty; Ty odkręcasz odpowietrznik, płyn z powietrzem leci wężykiem, zakręcasz przed zwolnieniem pedału. Powtarzaj, aż poleci czysty, jasny płyn bez bąbelków."
+     },
+     {
+      "title": "Pilnuj poziomu w zbiorniczku",
+      "body": "Po każdym kole dolej świeżego płynu do MAX. Poziom poniżej MIN oznacza powietrze w układzie i zaczynanie od nowa — a przy ABS czasem wizytę w warsztacie."
+     },
+     {
+      "title": "Kontrola pedału i szczelności",
+      "body": "Załóż kapturki na odpowietrzniki, sprawdź, czy żaden nie cieknie. Pedał ma być twardy i nie opadać pod stałym naciskiem. Poziom płynu ustaw między MIN a MAX."
+     },
+     {
+      "title": "Próba drogowa i zapis",
+      "body": "Pierwsze hamowania wykonaj ostrożnie na pustej drodze. Auto ma hamować prosto, pedał twardy. Zapisz wymianę w historii i odhacz w „Kompleksowej obsłudze” — przypomnimy za 2 lata."
+     }
+    ],
+    "outro": null,
+    "videos": null
+   }
+  },
+  {
+   "id": "pro-filtr-paliwa-ogolny",
+   "service": "filtr-paliwa",
+   "title": "Wymiana filtra paliwa",
+   "subtitle": "Diesel i benzyna: czyste paliwo chroni wtryskiwacze",
+   "scope": "Ogólna — miejsce filtra i odpowietrzanie wg dokumentacji modelu",
+   "diagramScope": "pogladowe",
+   "appliesTo": null,
+   "difficulty": "Średnia",
+   "minutes": "30–60 min",
+   "icon": "filter",
+   "intro": "Filtr paliwa zatrzymuje brud i wodę, zanim trafią do pompy i wtryskiwaczy. W dieslu zapchany filtr to szarpanie i gaśnięcie, a woda z filtra zimą zamarza i unieruchamia auto. W wielu benzynach filtr jest w baku i wymienia go warsztat — sprawdź najpierw, gdzie jest Twój.",
+   "warning": "Paliwo jest łatwopalne, a układ wtryskowy diesla pracuje pod bardzo wysokim ciśnieniem. Pracuj na zimnym silniku, z dala od ognia, i nigdy nie odkręcaj przewodów wysokiego ciśnienia przy pompie i wtryskiwaczach.",
+   "partsCount": 2,
+   "toolsCount": 4,
+   "checkpointsCount": 3,
+   "stepsCount": 5,
+   "videosCount": 0,
+   "verification": {
+    "status": "zweryfikowana",
+    "source": "Ogólne zasady obsługi; lokalizacja filtra, moment obudowy i odpowietrzanie — dokumentacja modelu.",
+    "verifiedLabel": "Procedura ogólna zweryfikowana · 24.12.2026 · wersja 1.0 — miejsca filtra, wlewu i korka oraz dane z instrukcji Twojego auta",
+    "checklist": [
+     {
+      "label": "Źródło: instrukcja auta / dokumentacja producenta części",
+      "done": true,
+      "source": "Ogólne zasady obsługi; lokalizacja filtra, moment obudowy i odpowietrzanie — dokumentacja modelu."
+     },
+     {
+      "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
+      "done": true,
+      "source": "Procedura ogólna sprawdzona krok po kroku 24.12.2026; miejsca filtra, wlewu i korka z instrukcji auta"
+     },
+     {
+      "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
+      "done": true,
+      "source": "Specyfikacje, ilości i momenty z instrukcji auta — instrukcja nie podaje zgadywanych liczb"
+     },
+     {
+      "label": "Ostrzeżenia bezpieczeństwa na miejscu",
+      "done": true,
+      "source": "Ostrzeżenia bezpieczeństwa na miejscu w treści instrukcji"
+     },
+     {
+      "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
+      "done": true,
+      "source": "Schematy wyraźnie oznaczone jako poglądowe (diagramScope pogladowe)"
+     }
+    ]
+   },
+   "sources": [],
+   "full": {
+    "parts": [
+     {
+      "name": "Filtr paliwa dobrany po VIN (wkład albo kompletna puszka — zależnie od modelu)",
+      "partNumber": null,
+      "note": null
+     },
+     {
+      "name": "Nowe uszczelki obudowy filtra, jeśli są w zestawie",
+      "partNumber": null,
+      "note": null
+     }
+    ],
+    "tools": [
+     "Klucz do obudowy filtra lub opaski, zależnie od modelu",
+     "Pojemnik na wyciekające paliwo i szmatki",
+     "Rękawice odporne na paliwo",
+     "Pompka ręczna lub procedura odpowietrzania z instrukcji auta (diesel)"
+    ],
+    "checkpoints": [
+     "Ustal, gdzie jest filtr w Twoim aucie: komora silnika, podwozie czy bak. Filtr w baku zwykle wymienia warsztat razem z pompą.",
+     "W dieslu po wymianie trzeba odpowietrzyć układ według instrukcji modelu. Kręcenie rozrusznikiem na sucho niszczy pompę wtryskową.",
+     "Złap wyciekające paliwo do pojemnika. Rozlane paliwo na gorącym silniku to ryzyko pożaru, a na ziemi — szkoda dla środowiska."
+    ],
+    "steps": [
+     {
+      "title": "Znajdź filtr i zrób zdjęcie",
+      "body": "Lokalizacja z instrukcji auta: przy silniku, pod autem przy baku albo w baku. Sfotografuj podłączenie przewodów, zanim cokolwiek rozłączysz — przewody zasilania i powrotu łatwo pomylić."
+     },
+     {
+      "title": "Odłącz przewody i wyjmij filtr",
+      "body": "Podłóż pojemnik i szmatki. Zwolnij szybkozłączki lub opaski według konstrukcji, zdejmij przewody i wyjmij filtr lub wkład z obudowy. Sprawdź, ile wody i brudu było w obudowie — dużo wody to sygnał, żeby częściej spuszczać odstój."
+     },
+     {
+      "title": "Załóż nowy filtr z uszczelkami",
+      "body": "Oczyść obudowę, załóż nowe uszczelki posmarowane czystym paliwem i nowy filtr w kierunku przepływu oznaczonym strzałką. Dokręć obudowę momentem z dokumentacji — za mocno pęknie, za słabo będzie ciekła."
+     },
+     {
+      "title": "Podłącz przewody i odpowietrz",
+      "body": "Podłącz przewody zgodnie ze zdjęciem. W dieslu odpowietrz układ pompką ręczną lub procedurą z instrukcji, aż paliwo poleci bez bąbelków. W benzynie zwykle wystarczy kilka razy włączyć zapłon, żeby pompa napełniła układ."
+     },
+     {
+      "title": "Uruchom i sprawdź szczelność",
+      "body": "Uruchom silnik i obejrzyj filtr oraz przewody przy pracującym silniku: ma być sucho. Po krótkiej jeździe sprawdź jeszcze raz i zapisz wymianę w historii auta."
+     }
+    ],
+    "outro": null,
+    "videos": null
+   }
+  },
+  {
+   "id": "pro-plyn-chlodniczy",
+   "service": "plyn-chlodniczy",
+   "title": "Wymiana płynu chłodniczego",
+   "subtitle": "Procedura ogólna — typ płynu i odpowietrzanie z instrukcji auta",
+   "scope": "Ogólna — dane pod model z instrukcji auta",
+   "diagramScope": "pogladowe",
+   "appliesTo": null,
+   "difficulty": "Średnia",
+   "minutes": "45–75 min",
+   "icon": "droplet",
+   "intro": "Stary płyn chłodniczy traci właściwości antykorozyjne i zamarza przy wyższej temperaturze. Procedura jest taka sama w każdym aucie: różnią się miejsca korka spustowego chłodnicy, zbiorniczka i odpowietrzników oraz typ i ilość płynu — te dane bierzesz z instrukcji swojego auta, kolor płynu nie jest specyfikacją.",
+   "warning": "Pracuj wyłącznie na zimnym silniku. Otwarcie korka zbiorniczka albo chłodnicy na gorącym silniku wyrzuca wrzący płyn pod ciśnieniem i grozi ciężkim oparzeniem. Płyn jest trujący i słodki w smaku — trzymaj go z dala od dzieci i zwierząt, a stary oddaj do punktu zbiórki odpadów.",
+   "partsCount": 2,
+   "toolsCount": 4,
+   "checkpointsCount": 3,
+   "stepsCount": 8,
+   "videosCount": 0,
+   "verification": {
+    "status": "zweryfikowana",
+    "source": "Ogólne zasady obsługi; typ i ilość płynu, miejsce spustu i odpowietrzanie — instrukcja konkretnego auta.",
+    "verifiedLabel": "Procedura ogólna zweryfikowana · 24.12.2026 · wersja 1.0 — miejsca filtra, wlewu i korka oraz dane z instrukcji Twojego auta",
+    "checklist": [
+     {
+      "label": "Źródło: instrukcja auta / dokumentacja producenta części",
+      "done": true,
+      "source": "Ogólne zasady obsługi; typ i ilość płynu, miejsce spustu i odpowietrzanie — instrukcja konkretnego auta."
+     },
+     {
+      "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
+      "done": true,
+      "source": "Procedura ogólna sprawdzona krok po kroku 24.12.2026; miejsca filtra, wlewu i korka z instrukcji auta"
+     },
+     {
+      "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
+      "done": true,
+      "source": "Specyfikacje, ilości i momenty z instrukcji auta — instrukcja nie podaje zgadywanych liczb"
+     },
+     {
+      "label": "Ostrzeżenia bezpieczeństwa na miejscu",
+      "done": true,
+      "source": "Ostrzeżenia bezpieczeństwa na miejscu w treści instrukcji"
+     },
+     {
+      "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
+      "done": true,
+      "source": "Schematy wyraźnie oznaczone jako poglądowe (diagramScope pogladowe)"
+     }
+    ]
+   },
+   "sources": [],
+   "full": {
+    "parts": [
+     {
+      "name": "Płyn chłodniczy o specyfikacji z instrukcji auta, w ilości z instrukcji",
+      "partNumber": null,
+      "note": null
+     },
+     {
+      "name": "Woda destylowana, jeśli kupujesz koncentrat do rozcieńczenia",
+      "partNumber": null,
+      "note": null
+     }
+    ],
+    "tools": [
+     "Duży pojemnik na stary płyn (większy niż pojemność układu)",
+     "Lejek, rękawice, ręcznik papierowy",
+     "Klucz lub szczypce do korka spustowego chłodnicy, jeśli występuje",
+     "Podnośnik i kobyłki, jeśli korek jest niedostępny z ziemi"
+    ],
+    "checkpoints": [
+     "Silnik musi być zimny — dotknij górnego węża chłodnicy, ma być chłodny. Gorący układ chłodzenia jest pod ciśnieniem.",
+     "Nie mieszaj typów płynu na chybił trafił. Obowiązuje specyfikacja producenta auta; przy zmianie typu układ trzeba dokładnie wypłukać wodą destylowaną.",
+     "Po wymianie najważniejsze jest odpowietrzenie: korek powietrzny potrafi przegrzać silnik mimo pełnego zbiorniczka. Obserwuj wskazówkę temperatury i ogrzewanie kabiny."
+    ],
+    "steps": [
+     {
+      "title": "Zimny silnik i przygotowanie",
+      "body": "Auto stoi na równym, silnik jest zimny. Ustaw ogrzewanie kabiny na maksimum, żeby zawór nagrzewnicy był otwarty. Przygotuj pojemnik pod chłodnicą i sfotografuj układ węży oraz zbiorniczka."
+     },
+     {
+      "title": "Otwórz zbiorniczek i spuść stary płyn",
+      "body": "Odkręć korek zbiorniczka wyrównawczego. Podstaw pojemnik i otwórz korek spustowy chłodnicy (zwykle na dole chłodnicy); jeśli go nie ma, zdejmij dolny wąż chłodnicy zgodnie z instrukcją modelu. Poczekaj, aż płyn przestanie lecieć."
+     },
+     {
+      "title": "Oceń stary płyn i układ",
+      "body": "Rdzawo-brązowy płyn, olej na powierzchni albo osad oznaczają problem w układzie — zapisz to i pokaż warsztatowi. Sprawdź węże: twarde, popękane albo miękkie jak gąbka kwalifikują się do wymiany."
+     },
+     {
+      "title": "Płukanie, gdy zmieniasz typ płynu",
+      "body": "Przy zmianie typu płynu albo brudnym układzie napełnij układ wodą destylowaną, uruchom silnik do otwarcia termostatu, wyłącz, poczekaj aż ostygnie i spuść wodę. Powtarzaj, aż poleci czysta woda. Przy tym samym typie płynu płukanie zwykle nie jest potrzebne."
+     },
+     {
+      "title": "Zamknij spust i napełnij powoli",
+      "body": "Zamknij korek spustowy albo załóż dolny wąż z opaską. Wlewaj nowy płyn powoli lejkiem do zbiorniczka, ściskając delikatnie grube węże chłodnicy, żeby wypchnąć powietrze. Dolej do kreski MAX."
+     },
+     {
+      "title": "Odpowietrz układ",
+      "body": "Odpowietrzaj zgodnie z instrukcją modelu: część aut ma odpowietrzniki na wężach albo obudowie termostatu, inne odpowietrzają się same przez zbiorniczek. Uruchom silnik z ogrzewaniem na maksimum i obserwuj poziom — będzie opadał, gdy powietrze ucieka; dolewaj do MAX."
+     },
+     {
+      "title": "Kontrola temperatury i szczelności",
+      "body": "Poczekaj, aż termostat się otworzy (górny wąż chłodnicy zrobi się gorący, a wentylator ruszy). Wskazówka temperatury ma stać w normie, a z nawiewu ma lecieć gorące powietrze. Sprawdź suchość przy korku spustowym, wężach i pompie wody."
+     },
+     {
+      "title": "Po ostygnięciu sprawdź poziom i zapisz",
+      "body": "Po pełnym ostygnięciu poziom ma być między MIN a MAX — uzupełnij. Zapisz wymianę w aplikacji z typem płynu. Przez kilka dni obserwuj poziom i temperaturę; ubytek oznacza nieszczelność albo niedoodpowietrzenie."
+     }
+    ],
+    "outro": "Stary płyn oddaj do punktu zbiórki odpadów niebezpiecznych — nigdy do kanalizacji ani na ziemię. Zapisz typ i datę wymiany przy aucie, żeby następna wymiana nie była zgadywanką.",
+    "videos": null
+   }
+  },
+  {
+   "id": "pro-klimatyzacja",
+   "service": "klimatyzacja",
+   "title": "Serwis klimatyzacji",
+   "subtitle": "Co zrobisz sam, a co musi zrobić warsztat z wymaganym zaświadczeniem",
+   "scope": "Ogólna — czynnik i ilości wg tabliczki oraz dokumentacji modelu",
+   "diagramScope": "pogladowe",
+   "appliesTo": null,
+   "difficulty": "Łatwa",
+   "minutes": "30–60 min + wizyta w warsztacie",
+   "icon": "wind",
+   "intro": "Klimatyzacja traci co roku część czynnika przez uszczelnienia, a wilgotny parownik zarasta bakteriami i grzybem — stąd zapach z nawiewu. Zalecenie serwisowe to kontrola raz w roku, najlepiej wiosną: szczelność i ilość czynnika w warsztacie oraz to, co możesz zrobić sam w domu. Harmonogram producenta Twojego auta ma pierwszeństwo przed tym zaleceniem.",
+   "warning": "Czynnika chłodniczego nie wolno celowo wypuszczać do atmosfery ani uzupełniać „puszką z internetu” bez kontroli szczelności. Obsługę układu chłodniczego robi warsztat i osoba z wymaganym zaświadczeniem/certyfikatem do obsługi klimatyzacji pojazdowej. Sam nie odkręcaj przewodów klimatyzacji.",
+   "partsCount": 2,
+   "toolsCount": 2,
+   "checkpointsCount": 3,
+   "stepsCount": 6,
+   "videosCount": 0,
+   "verification": {
+    "status": "zweryfikowana",
+    "source": "Przepisy F-gazowe UE i polskie (obsługa czynnika tylko warsztat z zaświadczeniem), zalecenia Valeo; rodzaj i ilość czynnika oraz interwał osuszacza — tabliczka i dokumentacja modelu.",
+    "verifiedLabel": "Procedura ogólna zweryfikowana · 25.12.2026 · wersja 1.0 — część domowa bez otwierania układu, czynnik tylko warsztat",
+    "checklist": [
+     {
+      "label": "Źródło: instrukcja auta / dokumentacja producenta części",
+      "done": true,
+      "source": "EUR-Lex rozporządzenie (UE) 2024/573 i ustawa z 15.05.2015 (ELI): zakaz uwalniania czynnika, odzysk, zaświadczenie do klimatyzacji pojazdowej"
+     },
+     {
+      "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
+      "done": true,
+      "source": "Kroki domowe ograniczone do objawów, skraplacza, filtra i preparatu wg etykiety; zalecenia Valeo (Warsztat.pl)"
+     },
+     {
+      "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
+      "done": true,
+      "source": "Rodzaj i ilość czynnika oraz osuszacz z tabliczki i dokumentacji modelu — instrukcja nie podaje zgadywanych ilości"
+     },
+     {
+      "label": "Ostrzeżenia bezpieczeństwa na miejscu",
+      "done": true,
+      "source": "Ostrzeżenie o zakazie wypuszczania czynnika i odkręcania przewodów na miejscu, zgodne z przepisami F-gazowymi"
+     },
+     {
+      "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
+      "done": true,
+      "source": "Schematy wyraźnie oznaczone jako poglądowe (diagramScope pogladowe)"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "Rozporządzenie (UE) 2024/573 w sprawie F-gazów — zakaz uwalniania, odzysk, osoby certyfikowane (EUR-Lex)",
+     "url": "https://eur-lex.europa.eu/EN/legal-content/summary/fluorinated-greenhouse-gases.html"
+    },
+    {
+     "title": "Ustawa z 15 maja 2015 r. — zaświadczenie o szkoleniu do obsługi klimatyzacji pojazdowej (ELI)",
+     "url": "https://eli.gov.pl/api/acts/DU/2020/2065/text.html"
+    },
+    {
+     "title": "Valeo: coroczna kontrola klimatyzacji, filtr kabinowy i dezynfekcja (Warsztat.pl)",
+     "url": "https://warsztat.pl/dzial/16-inne/artykuly/dezynfekcja-klimatyzacji-dla-komfortu-i-bezpieczen,49140"
+    }
+   ],
+   "full": {
+    "parts": [
+     {
+      "name": "Filtr kabinowy dobrany po VIN (wymieniany przy serwisie klimatyzacji)",
+      "partNumber": null,
+      "note": null
+     },
+     {
+      "name": "Preparat do odgrzybiania klimatyzacji (pianka lub spray do nawiewów)",
+      "partNumber": null,
+      "note": null
+     }
+    ],
+    "tools": [
+     "Latarka do oględzin skraplacza",
+     "Termometr do pomiaru temperatury nawiewu (opcjonalnie)"
+    ],
+    "checkpoints": [
+     "Słabe chłodzenie może oznaczać ubytek czynnika przez nieszczelność, ale też zabrudzony skraplacz, wentylator, sprężarkę, zawór rozprężny, klapy nawiewu albo filtr kabinowy. Samo dobicie czynnika bez znalezienia przyczyny pomaga na kilka tygodni i kosztuje dwa razy.",
+     "Zapach z nawiewu bierze się z parownika i filtra kabinowego, nie z czynnika. Odgrzybianie bez wymiany filtra daje efekt na chwilę.",
+     "Klimatyzacji używaj także poza sezonem, np. do odparowywania szyb — smaruje uszczelnienia sprężarki i osusza powietrze w kabinie. Przy niskiej temperaturze sprężarka w wielu autach się nie załączy; uruchamiaj układ w łagodniejsze dni, zgodnie z instrukcją auta."
+    ],
+    "steps": [
+     {
+      "title": "Sprawdź objawy przed wizytą",
+      "body": "Włącz klimatyzację na najniższą temperaturę i średni nawiew. Po kilku minutach powietrze z kratek ma być wyraźnie zimne. Zapisz objawy: słabe chłodzenie, zapach, hałas sprężarki, parujące szyby — warsztatowi to pomoże."
+     },
+     {
+      "title": "Obejrzyj skraplacz",
+      "body": "Skraplacz stoi przed chłodnicą silnika. Liście, owady i błoto blokują przepływ powietrza i klima słabnie w upale. Delikatnie oczyść go miękką szczotką i wodą, nie myjką ciśnieniową z bliska — pogięte lamele ograniczają przepływ powietrza. Nie kieruj strumienia wody na złącza elektryczne i wentylator."
+     },
+     {
+      "title": "Wymień filtr kabinowy",
+      "body": "Stary filtr to siedlisko zapachu i opór dla nawiewu. Wymiana jest opisana w osobnej instrukcji PRO „Wymiana filtra kabinowego” — rób ją przy każdym serwisie klimatyzacji."
+     },
+     {
+      "title": "Odgrzyb układ",
+      "body": "Preparat do odgrzybiania stosuj dokładnie według etykiety: zwykle pianka na parownik albo spray przy włączonym obiegu wewnętrznym. Wyłącz klimatyzację na czas działania preparatu, jeśli tak każe producent, i wywietrz auto po zabiegu."
+     },
+     {
+      "title": "Warsztat: szczelność i czynnik",
+      "body": "W warsztacie z wymaganym zaświadczeniem: odzyskanie czynnika, naprawa nieszczelności przed ponownym napełnieniem, próba szczelności i próżnia/osuszenie układu, wymiana osuszacza, jeśli zaleca producent, olej do sprężarki i napełnienie ilością z tabliczki pod maską. Poproś o wydruk z ilością odzyskanego i wlanego czynnika oraz rodzajem i ilością oleju, jeśli był uzupełniany — duża różnica czynnika oznacza wyciek."
+     },
+     {
+      "title": "Zapisz i odhacz",
+      "body": "Zapisz serwis w historii auta z datą i ilością czynnika, a w „Kompleksowej obsłudze” odhacz klimatyzację. Przypomnimy za rok, wiosną, zanim przyjdą upały."
+     }
+    ],
+    "outro": null,
+    "videos": null
+   }
+  },
+  {
+   "id": "pro-vectra-rozrzad",
+   "service": "rozrzad",
+   "title": "Wymiana rozrządu i pompy wody — Vectra C 1.9 CDTI",
+   "subtitle": "Silnik Z19DT 120 KM: znaki, blokada EN-46788, pompa HP na znak",
+   "scope": "Opel Vectra C 1.9 CDTI Z19DT 120 KM",
+   "diagramScope": "silnik",
+   "appliesTo": {
+    "makes": [
+     "Opel"
+    ],
+    "models": [
+     "Vectra"
+    ],
+    "engineKeywords": [
+     "Z19DT",
+     "1.9"
+    ],
+    "engineExcludeKeywords": [
+     "Z19DTH",
+     "150"
+    ]
+   },
+   "difficulty": "Zaawansowana",
+   "minutes": "kilka godzin",
+   "icon": "cog",
+   "intro": "Rozrząd silnika Z19DT (8V, 120 KM) z pompą wody napędzaną paskiem. Fabryczny interwał to 150 000 km / 10 lat, ale pompa wody często kończy się wcześniej, więc wiele źródeł radzi wymianę co 90 000–120 000 km razem z pompą. To silnik kolizyjny: błąd o jeden ząb potrafi zniszczyć głowicę. Bez blokad i doświadczenia oddaj auto do warsztatu.",
+   "warning": "Zimny silnik, auto na kobyłkach. Wałem obracaj tylko zgodnie ze wskazówkami zegara (patrząc od strony paska). Nie uruchamiaj silnika, dopóki po dwóch obrotach wału znaki nie pokrywają się co do zęba.",
+   "partsCount": 3,
+   "toolsCount": 6,
+   "checkpointsCount": 5,
+   "stepsCount": 9,
+   "videosCount": 2,
+   "verification": {
+    "status": "w-weryfikacji",
+    "source": "Dokumentacja warsztatowa Vectry C, wyciąg Autodata, katalog INA i INA REPXPERT; konflikt momentu napinacza 25/30 Nm do rozstrzygnięcia przez autora.",
+    "verifiedLabel": null,
+    "checklist": [
+     {
+      "label": "Źródło: instrukcja auta / dokumentacja producenta części",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Ostrzeżenia bezpieczeństwa na miejscu",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
+      "done": false,
+      "source": null
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "Zestaw INA 530 0624 30 do Vectry C 1.9 CDTI 120 KM — skład zestawu (katalog)",
+     "url": "https://www.epiesa.ro/en/water-pump-and-timing-belt-kit-opel-vectra-c-z02-1-9-cdti-f69-diesel-120-hp-ina-530062430/17939/100405/prd26-3145278/"
+    },
+    {
+     "title": "Wymiana paska rozrządu Vectra C Z19DT(H) — dokumentacja warsztatowa",
+     "url": "https://www.opelbook.ru/en/vectra/C/power/engine/snyatie-i-ustanovka-zubchatogo-remnya-cepi-privoda-grm"
+    },
+    {
+     "title": "Wyciąg Autodata Z19DT: blokada EN-46788, napinacz, momenty",
+     "url": "https://files.elektroda.pl/761525,1.html"
+    },
+    {
+     "title": "INA REPXPERT: pasek 1.9 CDTi, białe kreski na pompie HP i wałku (Zafira Z19DTH, ta sama rodzina)",
+     "url": "https://pmmonline.co.uk/technical/how-to-replace-the-timing-belt-on-a-vauxhall-zafira/"
+    },
+    {
+     "title": "Pompa płynu chłodniczego Z19DT — moment 25 Nm (Saab WIS, ten sam silnik)",
+     "url": "https://saabwisonline.com/9-3-9440/2007/2-engine/4-cylinder-diesel/cooling-system/adjustment-replacement/coolant-pump-z19dt"
+    },
+    {
+     "title": "Interwał rozrządu 150 000 km / 10 lat — dane serwisowe Z19DT (Saab WIS)",
+     "url": "https://saabwisonline.com/9-3-9440/2009/1-service/saab-service-eu/service/saab-9-3-main-and-intermediate-service-europe"
+    }
+   ],
+   "full": {
+    "parts": [
+     {
+      "name": "Zestaw rozrządu z pompą wody INA: pasek 190 zębów × 24 mm, napinacz, rolka prowadząca, pompa wody",
+      "partNumber": "INA 530 0624 30",
+      "note": "Skład zestawu: pasek 536 0294 10, napinacz 531 0844 10, rolka 532 0287 10, pompa wody 538 0013 10. Zamienniki: Contitech CT1106WP1, Dayco KTBWP4580, SKF VKMC 05194, Gates KP25650XS. Potwierdź po VIN przed zakupem."
+     },
+     {
+      "name": "Płyn chłodniczy o specyfikacji z instrukcji auta",
+      "partNumber": null,
+      "note": null
+     },
+     {
+      "name": "Pasek osprzętu 6PK1410/6PK1411, jeśli stary jest zużyty",
+      "partNumber": "6PK1410",
+      "note": "Długość zależy od rocznika/VIN (1410–1415 mm) — porównaj oznaczenie ze starym paskiem."
+     }
+    ],
+    "tools": [
+     "Blokada wału korbowego EN-46788 (kołek i płytka)",
+     "Klucz dynamometryczny",
+     "Zestaw nasadek i kluczy, w tym Torx",
+     "Śruba M6 jako punkt podparcia dźwigni napinacza",
+     "Podnośnik, kobyłki i podpórka pod silnik",
+     "Pojemnik na płyn chłodniczy, marker, telefon do zdjęć"
+    ],
+    "checkpoints": [
+     "NIE POMYL SILNIKA: Z19DT 120 KM (8V) ma pasek 190 zębów. Z19DTH 150 KM (16V) ma pasek 199 zębów i inny zestaw (INA 530 0562 30). Policz zęby starego i nowego paska.",
+     "Pompa wysokiego ciśnienia (HP) w Z19DT JEST ustawiana na znak — białe kreski nowego paska mają pokryć się ze znakami koła pompy HP i koła wałka. To odwrotnie niż we Freemoncie 2.0, gdzie pompy CR się nie ustawia.",
+     "KONFLIKT ŹRÓDEŁ — śruba napinacza: Autodata podaje 25 Nm (z klejem do gwintów), dokumentacja warsztatowa Vectry C 30 Nm. Nie zgaduj: autor rozstrzyga przy weryfikacji instrukcji, a do tego czasu obowiązuje dokumentacja producenta zestawu.",
+     "Moment rolki prowadzącej nie jest jednoznacznie potwierdzony dla Z19DT (źródła podają 25–50 Nm zależnie od wersji). Sprawdź w dokumentacji zestawu przed dokręceniem.",
+     "Wspornik prawej poduszki silnika ma 5 śrub — oznacz ich położenie przed odkręceniem. Moment wspornika: 50 Nm."
+    ],
+    "steps": [
+     {
+      "title": "Przygotuj dostęp i oznacz układ",
+      "body": "Zimny silnik, odłącz minus akumulatora, auto na kobyłkach, silnik podeprzyj. Zdemontuj osłony i elementy blokujące dostęp do rozrządu (m.in. pasek osprzętu — sfotografuj jego przebieg). Sfotografuj układ rozrządu i porównaj ze schematem tej instrukcji."
+     },
+     {
+      "title": "Ustaw silnik na znaki",
+      "body": "Obracaj wałem korbowym zgodnie ze wskazówkami zegara, aż wycięcie koła wałka pokryje się ze wskaźnikiem na obudowie, a wał stanie w GMP cylindra 1. Jeśli wałek nie stoi na znaku, obróć wał jeszcze o jeden obrót."
+     },
+     {
+      "title": "Zablokuj wał przyrządem EN-46788",
+      "body": "Wykręć śrubę pompy oleju, wkręć kołek blokady i załóż płytkę EN-46788 na koło zębate wału. Wał nie może się ruszyć podczas całej wymiany."
+     },
+     {
+      "title": "Zdejmij stary pasek i elementy",
+      "body": "Poluzuj napinacz i zdejmij pasek, nie obracając wałkiem ani pompą HP. Zdemontuj napinacz, rolkę prowadzącą i pompę wody (spuść wcześniej płyn chłodniczy). Oczyść powierzchnie przylgowe."
+     },
+     {
+      "title": "Załóż nową pompę wody i rolki",
+      "body": "Pompa wody z nową uszczelką, śruby 25 Nm. Nowa rolka prowadząca i napinacz z zestawu — moment rolki sprawdź w dokumentacji zestawu (patrz punkty krytyczne)."
+     },
+     {
+      "title": "Załóż pasek: strona ciągnąca napięta",
+      "body": "Zakładaj pasek tak, żeby strona ciągnąca (wał → wałek) była napięta, a luz został po stronie napinacza. Białe kreski paska mają pokryć się ze znakami koła wałka i koła pompy HP. Pasek na pompie wody leży grzbietem (gładka strona)."
+     },
+     {
+      "title": "Ustaw napinacz na wskaźnik",
+      "body": "Wkręć śrubę M6 w tylną osłonę jako punkt podparcia i dźwignią (np. śrubokrętem) przesuń napinacz, aż wskaźnik pokryje się z otworem/znakiem na płytce podstawy. Dokręć śrubę napinacza momentem z dokumentacji zestawu (konflikt 25/30 Nm — patrz punkty krytyczne)."
+     },
+     {
+      "title": "Kontrola: dwa obroty wału",
+      "body": "Zdejmij blokadę i obróć wałem o dwa pełne obroty zgodnie ze wskazówkami zegara. Znaki wałka i pompy HP muszą wrócić na miejsce, a wskaźnik napinacza nadal stać na znaku — jeśli nie, ustaw napinacz jeszcze raz. Koło pasowe wału: 4 śruby zewnętrzne 25 Nm."
+     },
+     {
+      "title": "Złóż, uzupełnij płyn, zapisz",
+      "body": "Załóż osłony (śruby M6 ok. 9 Nm, M8 ok. 25 Nm — przypisanie potwierdź w dokumentacji), wspornik poduszki 50 Nm, pasek osprzętu. Uzupełnij i odpowietrz płyn chłodniczy, sprawdź wycieki przy pompie wody. Zapisz wymianę w aplikacji z datą i przebiegiem."
+     }
+    ],
+    "outro": "Zapisz markę zestawu i przebieg wymiany. Przy sprzedaży Vectry udokumentowany rozrząd z pompą wody to mocny argument cenowy.",
+    "videos": [
+     {
+      "title": "Wymiana rozrządu 1.9 CDTI po polsku (Astra H, ten sam silnik; opis obejmuje Vectrę C i Signum)",
+      "url": "https://www.youtube.com/watch?v=ESr-ujuZHDo"
+     },
+     {
+      "title": "Timing belt 1.9 CDTi — film po angielsku",
+      "url": "https://www.youtube.com/watch?v=HceHbQbRC_s"
+     }
+    ]
+   }
+  },
+  {
+   "id": "pro-vectra-olej",
+   "service": "olej",
+   "title": "Wymiana oleju i filtra — Vectra C 1.9 CDTI",
+   "subtitle": "Silnik Z19DT: 4,3 l, 5W-30 dexos2, wkład HU 711/4 x",
+   "scope": "Opel Vectra C 1.9 CDTI Z19DT 120 KM",
+   "diagramScope": "silnik",
+   "appliesTo": {
+    "makes": [
+     "Opel"
+    ],
+    "models": [
+     "Vectra"
+    ],
+    "engineKeywords": [
+     "Z19DT",
+     "1.9"
+    ],
+    "engineExcludeKeywords": [
+     "Z19DTH",
+     "150"
+    ]
+   },
+   "difficulty": "Średnia",
+   "minutes": "45–60 min",
+   "icon": "droplet",
+   "intro": "Pełna wymiana oleju w Z19DT: 4,3 l oleju 5W-30 lub 5W-40 z normą GM dexos2 (starsza norma GM-LL-B-025) i wkład filtra w obudowie. Diesel 1.9 ma osłonę pod silnikiem, więc dolicz czas na jej zdjęcie.",
+   "warning": "Olej spuszczaj z ciepłego, nie gorącego silnika. Auto na kobyłkach, nigdy tylko na podnośniku. Stary olej oddaj do punktu zbiórki.",
+   "partsCount": 3,
+   "toolsCount": 4,
+   "checkpointsCount": 3,
+   "stepsCount": 7,
+   "videosCount": 1,
+   "verification": {
+    "status": "w-weryfikacji",
+    "source": "Dokumentacja warsztatowa Vectry C i Astry H (konflikt momentu pokrywy 25/30 Nm), baza techniczna silnika, katalogi filtrów.",
+    "verifiedLabel": null,
+    "checklist": [
+     {
+      "label": "Źródło: instrukcja auta / dokumentacja producenta części",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Ostrzeżenia bezpieczeństwa na miejscu",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
+      "done": false,
+      "source": null
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "Vectra C 1.9 CDTI 120 KM: pojemność 4,3 l i specyfikacja oleju (baza techniczna)",
+     "url": "https://auto-db.com/en/vehicles/25618/vauxhall-vectra-c-estate-1-9-cdti-ecotec-120hp"
+    },
+    {
+     "title": "Wymiana oleju i filtra Vectra C — dokumentacja warsztatowa (wkład, uszczelka, korek 20 Nm, pokrywa 30 Nm)",
+     "url": "https://www.opelbook.ru/en/vectra/C/main/service/zamena-dvigatelnogo-masla-i-maslyanogo-filtra"
+    },
+    {
+     "title": "Specyfikacje Astry H Z19DT — pokrywa filtra 25 Nm (konflikt źródeł)",
+     "url": "https://www.opelbook.ru/en/astra/H/main/service/specifikacii"
+    },
+    {
+     "title": "Zestaw filtrów Signum/Vectra 1.9 CDTI — numery wkładów (sprzedawca)",
+     "url": "https://erli.pl/produkt/zestaw-filtrow-opel-signum-vectra-1-9-cdti,159720245"
+    }
+   ],
+   "full": {
+    "parts": [
+     {
+      "name": "Olej 5W-30 lub 5W-40 z normą GM dexos2, 4,3 l z wymianą filtra",
+      "partNumber": null,
+      "note": "Kup 5 l — reszta zostanie na dolewki. Specyfikację potwierdź w instrukcji auta."
+     },
+     {
+      "name": "Wkład filtra oleju z uszczelką",
+      "partNumber": "MANN HU 711/4 x",
+      "note": "Zamienniki: MAHLE OX 386D, Filtron OE 648/5. To wkład do obudowy, nie filtr-puszka. HU 718/1 jest do innego silnika — nie pasuje."
+     },
+     {
+      "name": "Nowa podkładka korka spustowego",
+      "partNumber": null,
+      "note": "Tylko Fiat Freemont: zweryfikuj wadliwy korek spustowy i wymień go razem z podkładką."
+     }
+    ],
+    "tools": [
+     "Klucz do korka spustowego i klucz do pokrywy obudowy filtra",
+     "Klucz dynamometryczny",
+     "Pojemnik na stary olej (min. 5 l), lejek, rękawice",
+     "Podnośnik i kobyłki, narzędzia do osłony pod silnikiem"
+    ],
+    "checkpoints": [
+     "KONFLIKT ŹRÓDEŁ — moment pokrywy obudowy filtra: dokumentacja Vectry C podaje 30 Nm, Astry H z tym samym Z19DT 25 Nm. Nie dokręcaj na siłę; autor rozstrzyga przy weryfikacji. Uszczelka ma siedzieć w rowku pokrywy.",
+     "Korek spustowy: 20 Nm z nową podkładką. Za mocne dokręcenie niszczy gwint miski.",
+     "Wlewaj etapami i mierz bagnetem. 4,3 l to ilość z filtrem — po wlaniu całości od razu poziom może pokazać ponad MAX, dopóki filtr się nie napełni."
+    ],
+    "steps": [
+     {
+      "title": "Rozgrzej silnik i zabezpiecz auto",
+      "body": "Przejedź kilka minut. Zaparkuj na równym, hamulec ręczny, kliny, auto na kobyłkach. Zdejmij osłonę pod silnikiem, jeśli zasłania korek spustowy."
+     },
+     {
+      "title": "Odkręć korek wlewu i spuść olej",
+      "body": "Odkręć korek wlewu na górze. Podstaw pojemnik, odkręć korek spustowy miski i poczekaj, aż olej przestanie kapać."
+     },
+     {
+      "title": "Wymień wkład filtra",
+      "body": "Odkręć pokrywę obudowy filtra, wyjmij stary wkład i starą uszczelkę z rowka pokrywy. Włóż nowy wkład, nową uszczelkę posmaruj świeżym olejem i osadź w rowku. Pokrywę dokręć momentem z punktów krytycznych (25/30 Nm — konflikt źródeł)."
+     },
+     {
+      "title": "Zakręć korek miski",
+      "body": "Korek z nową podkładką, 20 Nm kluczem dynamometrycznym."
+     },
+     {
+      "title": "Wlej olej etapami",
+      "body": "Wlej ok. 3,5 l, odczekaj minutę i sprawdź bagnet. Dolewaj małymi porcjami do górnej połowy zakresu MIN–MAX. Całość z filtrem to 4,3 l."
+     },
+     {
+      "title": "Uruchom i sprawdź",
+      "body": "Uruchom silnik — czerwona kontrolka ciśnienia oleju ma zgasnąć. Sprawdź suchość przy obudowie filtra i korku. Wyłącz, odczekaj kilka minut i zmierz poziom jeszcze raz. Załóż osłonę pod silnikiem."
+     },
+     {
+      "title": "Skasuj inspekcję i zapisz",
+      "body": "Skasuj wskazanie wymiany oleju według instrukcji auta i zapisz usługę w aplikacji z przebiegiem i kosztem."
+     }
+    ],
+    "outro": null,
+    "videos": [
+     {
+      "title": "Wymiana oleju i filtra Vectra C 1.9 CDTI (5W-30, ok. 4,3 l)",
+      "url": "https://www.youtube.com/watch?v=Fg3-4dlkxZc"
+     }
+    ]
+   }
+  },
+  {
+   "id": "pro-vectra-filtr-powietrza",
+   "service": "filtr-powietrza",
+   "title": "Wymiana filtra powietrza — Vectra C 1.9 CDTI",
+   "subtitle": "Wkład 326 × 252 mm, MANN C 33 189/1",
+   "scope": "Opel Vectra C 1.9 CDTI Z19DT 120 KM",
+   "diagramScope": "silnik",
+   "appliesTo": {
+    "makes": [
+     "Opel"
+    ],
+    "models": [
+     "Vectra"
+    ],
+    "engineKeywords": [
+     "Z19DT",
+     "1.9"
+    ],
+    "engineExcludeKeywords": [
+     "Z19DTH",
+     "150"
+    ]
+   },
+   "difficulty": "Łatwa",
+   "minutes": "10–15 min",
+   "icon": "wind",
+   "intro": "Płaski wkład filtra powietrza o wymiarach ok. 326 × 252 × 50 mm. Zapchany filtr w dieslu to słabszy ciąg i więcej sadzy — wymiana zajmuje kilka minut.",
+   "warning": null,
+   "partsCount": 1,
+   "toolsCount": 2,
+   "checkpointsCount": 2,
+   "stepsCount": 4,
+   "videosCount": 0,
+   "verification": {
+    "status": "w-weryfikacji",
+    "source": "Katalogi producentów filtrów i forum modelowe; strona obudowy do potwierdzenia na aucie autora.",
+    "verifiedLabel": null,
+    "checklist": [
+     {
+      "label": "Źródło: instrukcja auta / dokumentacja producenta części",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Ostrzeżenia bezpieczeństwa na miejscu",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
+      "done": false,
+      "source": null
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "Zestaw filtrów Signum/Vectra 1.9 CDTI — numery i wymiary wkładu (sprzedawca)",
+     "url": "https://erli.pl/produkt/zestaw-filtrow-opel-signum-vectra-1-9-cdti,159720245"
+    },
+    {
+     "title": "Filtron AP 152/2 do Opla — karta produktu",
+     "url": "https://sklep.lucart.pl/filtr-powietrza-filtron-ap1522-do-opel-ap-1522-kartapdf-3462.html"
+    },
+    {
+     "title": "Filtry do Vectry C — kody zamienników (forum modelowe)",
+     "url": "https://forum.vectraklub.pl/topic/172096-filtry-do-naszych-samochodow-kody-zamiennikow/"
+    }
+   ],
+   "full": {
+    "parts": [
+     {
+      "name": "Wkład filtra powietrza 326 × 252 × 50 mm",
+      "partNumber": "MANN C 33 189/1",
+      "note": "Zamienniki: MAHLE LX 1294, Bosch 1 457 433 579, Filtron AP 152/2. Porównaj wymiary ze starym wkładem."
+     }
+    ],
+    "tools": [
+     "Wkrętak lub nasadka do pokrywy obudowy (zależnie od wersji)",
+     "Odkurzacz lub wilgotna szmatka"
+    ],
+    "checkpoints": [
+     "Nic nie może wpaść do przewodu dolotowego za filtrem — liście i piasek z obudowy wybieraj na zewnątrz.",
+     "Uszczelka wkładu ma leżeć równo dookoła, a pokrywa domykać się na wszystkich zatrzaskach/wkrętach."
+    ],
+    "steps": [
+     {
+      "title": "Znajdź obudowę filtra i sfotografuj ją",
+      "body": "Duże plastikowe pudło na przewodzie dolotowym. Zrób zdjęcie zatrzasków i przewodów przed demontażem. Dokładną stronę obudowy potwierdź na swoim aucie."
+     },
+     {
+      "title": "Otwórz obudowę i wyjmij stary wkład",
+      "body": "Odepnij zatrzaski lub odkręć wkręty pokrywy. Wyjmij wkład i porównaj go z nowym: wymiary, kształt i uszczelka muszą się zgadzać."
+     },
+     {
+      "title": "Oczyść obudowę",
+      "body": "Wybierz liście i piasek z dolnej części obudowy, przetrzyj wilgotną szmatką. Uważaj na przewód po stronie silnika."
+     },
+     {
+      "title": "Włóż nowy wkład i zamknij",
+      "body": "Wkład tą samą stroną co stary, uszczelka równo dookoła. Zamknij pokrywę i zapnij wszystkie zatrzaski."
+     }
+    ],
+    "outro": null,
+    "videos": null
+   }
+  },
+  {
+   "id": "pro-vectra-filtr-paliwa",
+   "service": "filtr-paliwa",
+   "title": "Wymiana filtra paliwa — Vectra C 1.9 CDTI",
+   "subtitle": "Wkład PU 723 x przy podszybiu, odpowietrzenie zapłonem",
+   "scope": "Opel Vectra C 1.9 CDTI Z19DT 120 KM",
+   "diagramScope": "silnik",
+   "appliesTo": {
+    "makes": [
+     "Opel"
+    ],
+    "models": [
+     "Vectra"
+    ],
+    "engineKeywords": [
+     "Z19DT",
+     "1.9"
+    ],
+    "engineExcludeKeywords": [
+     "Z19DTH",
+     "150"
+    ]
+   },
+   "difficulty": "Średnia",
+   "minutes": "30–45 min",
+   "icon": "filter",
+   "intro": "Filtr paliwa Z19DT to wkład w obudowie przy tylnej ścianie komory silnika, z lewej strony przy podszybiu. Po wymianie układ odpowietrza się sam elektryczną pompą w baku — bez odkręcania przewodów wysokiego ciśnienia.",
+   "warning": "Pracuj przy zimnym silniku, z dala od ognia. Rozlany olej napędowy wytrzyj od razu. Nigdy nie odkręcaj przewodów wysokiego ciśnienia wtrysku do odpowietrzania.",
+   "partsCount": 2,
+   "toolsCount": 3,
+   "checkpointsCount": 3,
+   "stepsCount": 5,
+   "videosCount": 1,
+   "verification": {
+    "status": "w-weryfikacji",
+    "source": "Dokumentacja warsztatowa Vectry C i katalogi filtrów.",
+    "verifiedLabel": null,
+    "checklist": [
+     {
+      "label": "Źródło: instrukcja auta / dokumentacja producenta części",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Ostrzeżenia bezpieczeństwa na miejscu",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
+      "done": false,
+      "source": null
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "Filtr paliwa Vectra C diesel: obudowa, pierścień 30 Nm, odpowietrzenie — dokumentacja warsztatowa",
+     "url": "https://www.opelbook.ru/en/vectra/C/main/service/sliv-otstoya-udalenie-vozduha-iz-toplivnogo-filtra-dizel"
+    },
+    {
+     "title": "Filtr paliwa do Vectry C 1.9 CDTI 120 KM — katalog",
+     "url": "https://www.epiesa.ro/en/fuel-filter-opel-vectra-c-z02-1-9-cdti-f69-diesel-120-hp/17939/subcat-100261/"
+    },
+    {
+     "title": "Filtron PE 982 — karta produktu (iParts)",
+     "url": "https://files.iparts.pl/pdf,filtron-pe982.pdf"
+    }
+   ],
+   "full": {
+    "parts": [
+     {
+      "name": "Wkład filtra paliwa z uszczelką",
+      "partNumber": "MANN PU 723 x",
+      "note": "Zamienniki: MAHLE KX 208D, Bosch F 026 402 895, Filtron PE 982. Potwierdź po VIN."
+     },
+     {
+      "name": "Czysty olej napędowy do napełnienia obudowy (ok. 0,5 l)",
+      "partNumber": null,
+      "note": null
+     }
+    ],
+    "tools": [
+     "Klucz do pierścienia dociskowego obudowy (przyrząd EN-46784 lub odpowiednik)",
+     "Klucz dynamometryczny (pierścień 30 Nm)",
+     "Pojemnik na paliwo, rękawice, szmaty"
+    ],
+    "checkpoints": [
+     "Wkład odkręca się od pokrywy o 50° w lewo — nie szarp go prosto w dół.",
+     "Pokrywa obudowy pasuje tylko w jednej pozycji. Jeśli nie siada równo, obróć ją, nie dociskaj pierścieniem na siłę.",
+     "Odpowietrzenie: zapłon 3 razy po min. 3 s, potem rozruch max 30 s. Dłuższe kręcenie rozrusznikiem nic nie da, a rozładuje akumulator."
+    ],
+    "steps": [
+     {
+      "title": "Znajdź obudowę i spuść odstojnik",
+      "body": "Obudowa filtra stoi przy tylnej ścianie komory silnika, z lewej przy podszybiu. Jeśli spuszczasz wodę z odstojnika, upuść tylko ok. 100 ml — nie opróżniaj obudowy do końca bez potrzeby."
+     },
+     {
+      "title": "Odkręć pierścień i wyjmij wkład z pokrywą",
+      "body": "Odkręć pierścień dociskowy przyrządem, wyjmij pokrywę z wkładem nad pojemnikiem. Wkład przekręć o 50° w lewo i zdejmij z pokrywy."
+     },
+     {
+      "title": "Załóż nowy wkład i uszczelkę",
+      "body": "Nową uszczelkę posmaruj czystym olejem napędowym. Wkład załóż na pokrywę i przekręć do zablokowania. Obudowę napełnij czystym olejem napędowym."
+     },
+     {
+      "title": "Zamknij obudowę: pierścień 30 Nm",
+      "body": "Pokrywę osadź w jedynej pasującej pozycji i dokręć pierścień dociskowy momentem 30 Nm."
+     },
+     {
+      "title": "Odpowietrz zapłonem i uruchom",
+      "body": "Włącz i wyłącz zapłon 3 razy, za każdym razem co najmniej 3 sekundy. Potem uruchom silnik (rozruch max 30 s) i sprawdź wycieki przy obudowie. Zapisz wymianę w aplikacji."
+     }
+    ],
+    "outro": null,
+    "videos": [
+     {
+      "title": "Wymiana filtra paliwa Vectra C 1.9 CDTI z wkładem",
+      "url": "https://www.youtube.com/watch?v=N3gaGs14If0"
+     }
+    ]
+   }
+  },
+  {
+   "id": "pro-vectra-filtr-kabinowy",
+   "service": "filtr-kabinowy",
+   "title": "Wymiana filtra kabinowego — Vectra C",
+   "subtitle": "Pod osłoną podszybia, lewa kratka na Torx T25, CU 3337",
+   "scope": "Opel Vectra C 1.9 CDTI Z19DT 120 KM",
+   "diagramScope": "silnik",
+   "appliesTo": {
+    "makes": [
+     "Opel"
+    ],
+    "models": [
+     "Vectra"
+    ],
+    "engineKeywords": [
+     "Z19DT",
+     "1.9"
+    ],
+    "engineExcludeKeywords": [
+     "Z19DTH",
+     "150"
+    ]
+   },
+   "difficulty": "Łatwa",
+   "minutes": "15–30 min",
+   "icon": "filter",
+   "intro": "Filtr kabinowy Vectry C siedzi centralnie pod osłoną podszybia, nie za schowkiem. Parujące szyby i słaby nawiew to zwykle jego wina — przy okazji oczyść odpływy wody pod podszybiem.",
+   "warning": null,
+   "partsCount": 1,
+   "toolsCount": 2,
+   "checkpointsCount": 2,
+   "stepsCount": 5,
+   "videosCount": 1,
+   "verification": {
+    "status": "zweryfikowana",
+    "source": "Katalog MANN, poradnik AutoDoc i dokumentacja warsztatowa Vectry C.",
+    "verifiedLabel": "Zweryfikowana · 25.12.2026 · wersja 1.0 — Opel Vectra C, filtr pod osłoną podszybia",
+    "checklist": [
+     {
+      "label": "Źródło: instrukcja auta / dokumentacja producenta części",
+      "done": true,
+      "source": "Katalog MANN CU 3337/CUK 3337: wymiary 331 × 164 × 30 mm, montaż pod osłoną przedniej szyby, Vectra C w zastosowaniach"
+     },
+     {
+      "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
+      "done": true,
+      "source": "Poradnik AutoDoc Vectra C krok w krok: lewa kratka podszybia Torx T25, uszczelka, uchwyt, wkład krawędziami równo, strzałka przepływu"
+     },
+     {
+      "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
+      "done": true,
+      "source": "Numer i wymiary wkładu z katalogu MANN; zamienniki LA 117/LAK 117 i K 1081/K 1081A z forum modelowego"
+     },
+     {
+      "label": "Ostrzeżenia bezpieczeństwa na miejscu",
+      "done": true,
+      "source": "Ostrzeżenia o strzałce przepływu i odpływach podszybia na miejscu; praca bez podnoszenia auta"
+     },
+     {
+      "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
+      "done": true,
+      "source": "Schemat dopasowany do Vectry C (diagramScope silnik): położenie filtra pod podszybiem zgodne z AutoDoc i dokumentacją warsztatową"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "MANN CU 3337 — karta katalogowa producenta",
+     "url": "https://www.mann-filter.com/pl-pl/katalog/wyniki-wyszukiwania/produkty.html/cu3337_mann-filter.html"
+    },
+    {
+     "title": "Wymiana filtra kabinowego Vectra C: lewa kratka, Torx T25 — poradnik AutoDoc",
+     "url": "https://club.autodoc.co.uk/manuals/how-to-change-pollen-filter-on-opel-vectra-c-saloon-z02-replacement-guide-16243"
+    },
+    {
+     "title": "Wymiana filtra kabinowego Vectra C — dokumentacja warsztatowa",
+     "url": "https://www.opelbook.ru/pl/vectra/C/main/service/zamena-salonnogo-filtra"
+    }
+   ],
+   "full": {
+    "parts": [
+     {
+      "name": "Filtr kabinowy",
+      "partNumber": "MANN CU 3337",
+      "note": "Harmonogram obsługi Vectry C przewiduje filtr węglowy — podstawowy wybór to CUK 3337 (węgiel aktywny), CU 3337 to wersja zwykła. Zamienniki: MAHLE LA 117 / LAK 117, Filtron K 1081 / K 1081A."
+     }
+    ],
+    "tools": [
+     "Wkrętak Torx T25",
+     "Latarka, odkurzacz lub szmatka"
+    ],
+    "checkpoints": [
+     "Strzałka przepływu powietrza na wkładzie ma zgadzać się z kierunkiem nawiewu do kabiny.",
+     "Przy okazji udrożnij odpływy wody pod podszybiem — zapchane zalewają wnętrze i filtr."
+    ],
+    "steps": [
+     {
+      "title": "Zdejmij lewą kratkę podszybia",
+      "body": "Otwórz maskę. Odkręć mocowanie lewej osłony podszybia (Torx T25), zdejmij uszczelkę kratki i wyciągnij osłonę."
+     },
+     {
+      "title": "Wyjmij uchwyt ze starym wkładem",
+      "body": "Wyjmij uchwyt filtra i stary wkład — uchwyt może trzymać się na zatrzaskach pokrywy serwisowej, zwalniaj je bez siły. Zapamiętaj kierunek strzałki przepływu powietrza."
+     },
+     {
+      "title": "Oczyść gniazdo i odpływy",
+      "body": "Wybierz liście i brud z gniazda filtra, sprawdź i udrożnij odpływy wody pod podszybiem."
+     },
+     {
+      "title": "Włóż nowy wkład i złóż",
+      "body": "Nowy wkład włóż do uchwytu krawędziami równo, strzałką zgodnie z przepływem, bez zgniatania harmonijki. Załóż uchwyt, osłonę podszybia, uszczelkę i wkręt T25."
+     },
+     {
+      "title": "Sprawdź nawiew",
+      "body": "Włącz zapłon i klimatyzację/nawiew na maksimum. Powietrze ma lecieć wyraźnie mocniej niż przed wymianą."
+     }
+    ],
+    "outro": null,
+    "videos": [
+     {
+      "title": "Wymiana filtra kabinowego Opel Vectra C / Signum — po polsku",
+      "url": "https://www.youtube.com/watch?v=wwnp7L9fCEs"
+     }
+    ]
+   }
+  },
+  {
+   "id": "pro-vectra-pasek-osprzetu",
+   "service": "pasek-osprzetu",
+   "title": "Wymiana paska osprzętu — Vectra C 1.9 CDTI",
+   "subtitle": "Silnik Z19DT z klimatyzacją: 6PK1410/6PK1411, blokada kołkiem",
+   "scope": "Opel Vectra C 1.9 CDTI Z19DT 120 KM",
+   "diagramScope": "silnik",
+   "appliesTo": {
+    "makes": [
+     "Opel"
+    ],
+    "models": [
+     "Vectra"
+    ],
+    "engineKeywords": [
+     "Z19DT",
+     "1.9"
+    ],
+    "engineExcludeKeywords": [
+     "Z19DTH",
+     "150"
+    ]
+   },
+   "difficulty": "Średnia",
+   "minutes": "30–60 min",
+   "icon": "rotate",
+   "intro": "Pasek osprzętu Z19DT z klimatyzacją napędza alternator i sprężarkę klimatyzacji. Pompa wody jest tu napędzana paskiem rozrządu, więc zerwanie paska osprzętu nie przegrzeje silnika od razu — ale ładowania i klimatyzacji nie będzie.",
+   "warning": "Pracuj tylko na wyłączonym i zimnym silniku. Nigdy nie wkładaj rąk w okolice paska przy pracującym silniku.",
+   "partsCount": 2,
+   "toolsCount": 4,
+   "checkpointsCount": 3,
+   "stepsCount": 5,
+   "videosCount": 1,
+   "verification": {
+    "status": "w-weryfikacji",
+    "source": "Dokumentacja warsztatowa, wyciąg Autodata, katalogi pasków i forum modelowe; przebieg paska do potwierdzenia na aucie autora.",
+    "verifiedLabel": null,
+    "checklist": [
+     {
+      "label": "Źródło: instrukcja auta / dokumentacja producenta części",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Ostrzeżenia bezpieczeństwa na miejscu",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
+      "done": false,
+      "source": null
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "Pasek 6PK1410 do 1.9 JTD/MultiJet, Signum/Vectra — karta produktu",
+     "url": "https://ricambi.pl/pasek-pomocniczy-wielorowkowy-19-jtd-multijet-croma-signum-vectra-6pk1410s-kartapdf-246.html"
+    },
+    {
+     "title": "Rozmiary paska alternatora Vectra C i warianty rolek (forum modelowe)",
+     "url": "https://www.vectra-c.com/forum/showthread.php?235806-Alternator-belt-sizes-help-needed&s=2ad347b7b4f365fb06a8af5df590cf3d&mode=hybrid"
+    },
+    {
+     "title": "Pasek wielorowkowy Vectra C — dokumentacja warsztatowa",
+     "url": "https://www.opelbook.ru/en/vectra/C/power/engine/snyatie-i-ustanovka-multirebernogo-remnya-privoda-vspomogatelnyh"
+    },
+    {
+     "title": "Wyciąg Autodata Z19DT: odciążenie napinacza i kołek KM-6349",
+     "url": "https://files.elektroda.pl/761525,1.html"
+    }
+   ],
+   "full": {
+    "parts": [
+     {
+      "name": "Pasek wielorowkowy do Z19DT z klimatyzacją",
+      "partNumber": "6PK1410",
+      "note": "Zależnie od rocznika/VIN występuje 6PK1410 lub 6PK1411 (OE 93181196 do VIN 71111927, 93192015 po nim; zamienniki 1410–1415 mm). Porównaj oznaczenie ze starym paskiem i potwierdź po VIN."
+     },
+     {
+      "name": "Rolka prowadząca / napinacz, jeśli hałasują lub mają luz",
+      "partNumber": null,
+      "note": null
+     }
+    ],
+    "tools": [
+     "Klucz lub nasadka do napinacza",
+     "Kołek blokujący napinacz (KM-6349 lub podobny)",
+     "Klucz dynamometryczny (śruby rolek 50 Nm)",
+     "Latarka i telefon do zdjęcia przebiegu paska"
+    ],
+    "checkpoints": [
+     "Starsze Vectry mają dwie rolki prowadzące, nowsze jedną (dolną usunięto ok. 2007 r., zmienił się też napinacz). Sfotografuj przebieg paska w swoim aucie przed demontażem.",
+     "Nie każdy napinacz ma dwa otwory blokujące — sprawdź swój, zanim zaczniesz. Bez kołka napinacz trzeba trzymać kluczem przez całą wymianę.",
+     "Pasek przesunięty o jeden rowek niszczy się w kilka minut. Po założeniu sprawdź każde koło latarką i palcem."
+    ],
+    "steps": [
+     {
+      "title": "Sfotografuj przebieg paska",
+      "body": "Kilka zdjęć z różnych stron i szkic: które koła pasek opasa rowkami, a które grzbietem. Policz rolki prowadzące w swoim aucie."
+     },
+     {
+      "title": "Odciąż i zablokuj napinacz",
+      "body": "Kluczem obróć napinacz w prawo (zgodnie ze wskazówkami zegara od strony paska) i włóż kołek blokujący w otwór. Zsuń pasek z kół."
+     },
+     {
+      "title": "Sprawdź rolki i porównaj paski",
+      "body": "Każdą rolkę obróć ręką: ma kręcić się cicho i bez luzu. Hałasująca rolka zniszczy nowy pasek — wymień ją (śruba 50 Nm). Porównaj oznaczenie i długość starego i nowego paska."
+     },
+     {
+      "title": "Załóż nowy pasek wg zdjęcia",
+      "body": "Załóż pasek zgodnie ze zdjęciem, na końcu odciążając napinacz i wyjmując kołek. Sprawdź ułożenie w rowkach każdego koła."
+     },
+     {
+      "title": "Uruchom i obserwuj",
+      "body": "Uruchom silnik i z bezpiecznej odległości obserwuj pasek: ma biec równo, bez bicia i pisków. Po krótkiej jeździe sprawdź ułożenie jeszcze raz i zapisz wymianę w aplikacji."
+     }
+    ],
+    "outro": null,
+    "videos": [
+     {
+      "title": "Wymiana paska osprzętu 1.9 CDTI (film z forum Vectra C)",
+      "url": "https://www.youtube.com/watch?v=lgN3A4xXAB4"
+     }
+    ]
+   }
+  },
+  {
+   "id": "pro-vectra-klocki-przod",
+   "service": "klocki-przod",
+   "title": "Wymiana klocków hamulcowych przód — Vectra C 1.9 CDTI",
+   "subtitle": "Tarcza 285 albo 302 mm — zmierz przed zamówieniem",
+   "scope": "Opel Vectra C 1.9 CDTI Z19DT 120 KM",
+   "diagramScope": "silnik",
+   "appliesTo": {
+    "makes": [
+     "Opel"
+    ],
+    "models": [
+     "Vectra"
+    ],
+    "engineKeywords": [
+     "Z19DT",
+     "1.9"
+    ],
+    "engineExcludeKeywords": [
+     "Z19DTH",
+     "150"
+    ]
+   },
+   "difficulty": "Średnia",
+   "minutes": "1–2 godziny",
+   "icon": "disc",
+   "intro": "Przednie klocki Vectry C 1.9 CDTI występują w wariantach pod tarcze 285 mm i 302 mm. Zmierz tarczę albo potwierdź po VIN, zanim zamówisz klocki. Klocki wymienia się parami na osi.",
+   "warning": "Hamulce to bezpieczeństwo. Auto na kobyłkach, kliny pod kołami. Zapieczone prowadnice, uszkodzony przewód albo wyciek płynu = przerwij i oddaj auto do warsztatu.",
+   "partsCount": 3,
+   "toolsCount": 4,
+   "checkpointsCount": 3,
+   "stepsCount": 6,
+   "videosCount": 0,
+   "verification": {
+    "status": "w-weryfikacji",
+    "source": "Dokumentacja warsztatowa Vectry C (specyfikacje hamulców) i katalogi klocków.",
+    "verifiedLabel": null,
+    "checklist": [
+     {
+      "label": "Źródło: instrukcja auta / dokumentacja producenta części",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Ostrzeżenia bezpieczeństwa na miejscu",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
+      "done": false,
+      "source": null
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "Specyfikacje hamulców Vectra C: tarcze, momenty 30/230/110 Nm — dokumentacja warsztatowa",
+     "url": "https://www.opelbook.ru/en/vectra/C/chassis/brake/specifikacii-i-opisanie-tormoznoy-sistemy"
+    },
+    {
+     "title": "Wymiana klocków przednich Vectra C, czujnik zużycia — dokumentacja warsztatowa",
+     "url": "https://www.opelbook.ru/en/vectra/C/chassis/brake/zamena-kolodok-diskovyh-tormoznyh-mehanizmov-perednih-koles"
+    },
+    {
+     "title": "ATE 13.0460-7199.2 — karta produktu (katalog)",
+     "url": "https://spareto.co.uk/products/ate-brake-pad-set-disc-brake/13-0460-7199-2"
+    }
+   ],
+   "full": {
+    "parts": [
+     {
+      "name": "Komplet klocków na przednią oś (wariant pod Twoją tarczę)",
+      "partNumber": "ATE 13.0460-7199.2",
+      "note": "Zamienniki: TRW GDB1613/GDB1567 (warianty), Bosch 0 986 494 044, Brembo P 59 046. Wariant zależy od średnicy tarczy 285/302 mm i wyposażenia — potwierdź po VIN i pomiarze tarczy."
+     },
+     {
+      "name": "Czujnik zużycia klocków (lewe przednie koło), jeśli auto go ma i stary jest zużyty",
+      "partNumber": null,
+      "note": null
+     },
+     {
+      "name": "Smar do hamulców (tylko punkty styku metal–metal)",
+      "partNumber": null,
+      "note": null
+     }
+    ],
+    "tools": [
+     "Podnośnik, kobyłki, kliny, klucz do kół",
+     "Klucz dynamometryczny",
+     "Przyrząd do cofania tłoczka",
+     "Szczotka druciana i środek do czyszczenia hamulców"
+    ],
+    "checkpoints": [
+     "Zmierz średnicę tarczy: 285 czy 302 mm. Klocki pod drugą wersję nie będą pasować.",
+     "Prowadnice zacisku: 30 Nm. Jarzmo (tylko przy wymianie tarcz): 230 Nm. Śruby kół: 110 Nm. Śruba tarczy: 7 Nm.",
+     "Przed pierwszą jazdą pompuj pedał do stwardnienia. Smar nigdy na powierzchnię cierną ani tarczę."
+    ],
+    "steps": [
+     {
+      "title": "Zabezpiecz auto i zdejmij koła",
+      "body": "Poluzuj śruby kół na ziemi. Podnieś przód, postaw na kobyłkach, kliny pod tylne koła, zdejmij koła przednie."
+     },
+     {
+      "title": "Zmierz tarcze i oceń ich stan",
+      "body": "Zmierz średnicę tarczy (285/302 mm) i grubość względem minimum z dokumentacji. Głębokie rysy, rant i pęknięcia oznaczają wymianę tarcz razem z klockami."
+     },
+     {
+      "title": "Zdejmij zacisk i stare klocki",
+      "body": "Sfotografuj układ. Odłącz czujnik zużycia (lewa strona, jeśli jest). Odkręć śruby prowadnic, zdejmij zacisk i podwieś go na drucie — nigdy na przewodzie. Wyjmij stare klocki."
+     },
+     {
+      "title": "Oczyść jarzmo i cofnij tłoczek",
+      "body": "Oczyść powierzchnie styku klocków w jarzmie. Cofnij tłoczek przyrządem, obserwując poziom płynu w zbiorniczku — przy cofaniu poziom rośnie."
+     },
+     {
+      "title": "Załóż nowe klocki i zacisk",
+      "body": "Nowe blaszki, smar tylko na punkty styku metal–metal, klocki w jarzmo, zacisk na miejsce. Prowadnice dokręć 30 Nm. Podłącz czujnik zużycia, jeśli jest."
+     },
+     {
+      "title": "Koła, pedał, docieranie",
+      "body": "Koła dokręć 110 Nm. Pompuj pedał do stwardnienia, sprawdź poziom płynu. Nowe klocki docieraj według zaleceń producenta klocków i zapisz wymianę w aplikacji."
+     }
+    ],
+    "outro": null,
+    "videos": null
+   }
+  },
+  {
+   "id": "pro-vectra-klocki-tyl",
+   "service": "klocki-tyl",
+   "title": "Wymiana klocków hamulcowych tył — Vectra C 1.9 CDTI",
+   "subtitle": "Tłoczek wkręcany z dociskiem, tarcza zwykle 278 mm",
+   "scope": "Opel Vectra C 1.9 CDTI Z19DT 120 KM",
+   "diagramScope": "silnik",
+   "appliesTo": {
+    "makes": [
+     "Opel"
+    ],
+    "models": [
+     "Vectra"
+    ],
+    "engineKeywords": [
+     "Z19DT",
+     "1.9"
+    ],
+    "engineExcludeKeywords": [
+     "Z19DTH",
+     "150"
+    ]
+   },
+   "difficulty": "Średnia",
+   "minutes": "1–2 godziny",
+   "icon": "disc",
+   "intro": "Tylne klocki Vectry C wymienia się podobnie jak przednie, ale tłoczek cofa się przyrządem jednocześnie wkręcając go w prawo — w zacisku jest mechanizm hamulca ręcznego. Tarcza tylna zwykle 278 mm (w gamie jest też 292 mm).",
+   "warning": "Auto na kobyłkach, kliny pod przednie koła, hamulec ręczny opuszczony. Sam docisk tłoczka bez obrotu uszkodzi mechanizm hamulca ręcznego.",
+   "partsCount": 2,
+   "toolsCount": 4,
+   "checkpointsCount": 3,
+   "stepsCount": 6,
+   "videosCount": 0,
+   "verification": {
+    "status": "w-weryfikacji",
+    "source": "Dokumentacja warsztatowa Vectry C i katalogi klocków.",
+    "verifiedLabel": null,
+    "checklist": [
+     {
+      "label": "Źródło: instrukcja auta / dokumentacja producenta części",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Ostrzeżenia bezpieczeństwa na miejscu",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
+      "done": false,
+      "source": null
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "Wymiana klocków tylnych Vectra C, przyrząd KM-6007 — dokumentacja warsztatowa",
+     "url": "https://www.opelbook.ru/en/vectra/C/chassis/brake/zamena-kolodok-diskovyh-tormoznyh-mehanizmov-zadnih-koles"
+    },
+    {
+     "title": "Specyfikacje hamulców Vectra C: momenty 30/130/110 Nm — dokumentacja warsztatowa",
+     "url": "https://www.opelbook.ru/en/vectra/C/chassis/brake/specifikacii-i-opisanie-tormoznoy-sistemy"
+    },
+    {
+     "title": "ATE 13.0460-7194.2 — karta produktu (katalog)",
+     "url": "https://www.trodo.com/brake-pad-set-disc-brake-ate-13-0460-7194-2"
+    }
+   ],
+   "full": {
+    "parts": [
+     {
+      "name": "Komplet klocków na tylną oś",
+      "partNumber": "ATE 13.0460-7194.2",
+      "note": "Zamienniki: TRW GDB1621, Bosch 0 986 494 032, Brembo P 59 044 (w katalogach występuje też P 59 042 — sprawdź wariant). Potwierdź po VIN i średnicy tarczy."
+     },
+     {
+      "name": "Smar do hamulców (tylko punkty styku metal–metal)",
+      "partNumber": null,
+      "note": null
+     }
+    ],
+    "tools": [
+     "Podnośnik, kobyłki, kliny, klucz do kół",
+     "Przyrząd do wkręcania tłoczka tylnego zacisku (typ KM-6007)",
+     "Klucz dynamometryczny",
+     "Szczotka druciana i środek do czyszczenia hamulców"
+    ],
+    "checkpoints": [
+     "Tłoczek: wkręcanie w prawo + docisk, tylko przyrządem. Improwizacja rozreguluje hamulec ręczny.",
+     "Sprężynki klocka wewnętrznego muszą wejść w rowek tłoczka.",
+     "Prowadnice: 30 Nm. Jarzmo (tylko przy tarczach): 130 Nm. Koła: 110 Nm."
+    ],
+    "steps": [
+     {
+      "title": "Zabezpiecz auto i zdejmij koła tylne",
+      "body": "Kliny pod przednie koła, hamulec ręczny opuszczony. Poluzuj śruby kół, podnieś tył, kobyłki, zdejmij koła."
+     },
+     {
+      "title": "Zdejmij zacisk i stare klocki",
+      "body": "Odłącz sprężynowe zaciski klocków, zdejmij osłony i odkręć śruby prowadnic. Zacisk z klockiem wewnętrznym zdejmij i podwieś na drucie. Wyjmij klocek zewnętrzny z jarzma."
+     },
+     {
+      "title": "Wkręć tłoczek przyrządem",
+      "body": "Przyrządem typu KM-6007 powoli wkręcaj tłoczek w prawo z jednoczesnym dociskiem, aż cofnie się całkowicie. Obserwuj poziom płynu w zbiorniczku."
+     },
+     {
+      "title": "Oczyść i załóż nowe klocki",
+      "body": "Oczyść powierzchnie styku, posmaruj smarem do hamulców tylko punkty metal–metal. Klocek wewnętrzny załóż tak, żeby sprężynki weszły w rowek tłoczka, zewnętrzny włóż w jarzmo."
+     },
+     {
+      "title": "Złóż i dokręć momentami",
+      "body": "Załóż zacisk, prowadnice dokręć 30 Nm, załóż osłony prowadnic i zaciski sprężynowe. Koła dokręć 110 Nm."
+     },
+     {
+      "title": "Pedał, hamulec ręczny, docieranie",
+      "body": "Pompuj pedał do stwardnienia, sprawdź działanie hamulca ręcznego i poziom płynu. Docieraj klocki kilkoma hamowaniami 80 → 40 km/h lekkim naciskiem, potem pozwól hamulcom ostygnąć; przez ok. 200 km unikaj gwałtownych hamowań. Zapisz wymianę w aplikacji."
+     }
+    ],
+    "outro": null,
+    "videos": null
+   }
+  },
+  {
+   "id": "pro-vectra-akumulator",
+   "service": "akumulator",
+   "title": "Wymiana akumulatora — Vectra C 1.9 CDTI",
+   "subtitle": "70–74 Ah, obniżona wysokość, plus po prawej",
+   "scope": "Opel Vectra C 1.9 CDTI Z19DT 120 KM",
+   "diagramScope": "silnik",
+   "appliesTo": {
+    "makes": [
+     "Opel"
+    ],
+    "models": [
+     "Vectra"
+    ],
+    "engineKeywords": [
+     "Z19DT",
+     "1.9"
+    ],
+    "engineExcludeKeywords": [
+     "Z19DTH",
+     "150"
+    ]
+   },
+   "difficulty": "Łatwa",
+   "minutes": "20–40 min",
+   "icon": "battery",
+   "intro": "Akumulator Vectry C 1.9 CDTI stoi z lewej strony komory silnika. Typowy dobór: 70–74 Ah, 640–750 A prądu rozruchowego, obniżona wysokość ok. 175 mm, plus po prawej stronie.",
+   "warning": "Nie pal przy akumulatorze. Spuchnięta, pęknięta albo cieknąca obudowa = nie wymieniaj sam, wezwij pomoc.",
+   "partsCount": 1,
+   "toolsCount": 3,
+   "checkpointsCount": 3,
+   "stepsCount": 6,
+   "videosCount": 0,
+   "verification": {
+    "status": "w-weryfikacji",
+    "source": "Dokumentacja warsztatowa Vectry C i poradniki doboru akumulatorów; wysokość obudowy do zmierzenia na aucie.",
+    "verifiedLabel": null,
+    "checklist": [
+     {
+      "label": "Źródło: instrukcja auta / dokumentacja producenta części",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Ostrzeżenia bezpieczeństwa na miejscu",
+      "done": false,
+      "source": null
+     },
+     {
+      "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
+      "done": false,
+      "source": null
+     }
+    ]
+   },
+   "sources": [
+    {
+     "title": "Akumulatory do Vectry C: 70–74 Ah, wymiary, układ biegunów, mocowanie B13 (poradnik doboru)",
+     "url": "https://whatbattery.co.uk/opel-vectra-c-2000-2008-batteries/"
+    },
+    {
+     "title": "Akumulator Vectra C: odłączanie, kolejność klem, czynności po wymianie — dokumentacja warsztatowa",
+     "url": "https://www.opelbook.ru/en/vectra/C/power/electrics/akkumulyator-proverka-otklyuchenie-snyatie-i-vybor"
+    },
+    {
+     "title": "Akumulator do Vectry C 1.9 CDTI 120 KM — katalog",
+     "url": "https://baterias.com/gb/car-batteries/opel/vectra-c-z02/19-cdti-f69-88-kw-120cv"
+    }
+   ],
+   "full": {
+    "parts": [
+     {
+      "name": "Akumulator 70–74 Ah, 640–750 A, ok. 278 × 175 × 175 mm, plus po prawej (układ 0), mocowanie B13",
+      "partNumber": null,
+      "note": "Przykłady dopasowania: Varta E43 (72 Ah/680 A), Bosch S40 07, Exide EA722. Część katalogów pokazuje wysokość 190 mm — zmierz tacę i pokrywę przed zakupem."
+     }
+    ],
+    "tools": [
+     "Klucz do klem i mocowania akumulatora",
+     "Rękawice i okulary ochronne",
+     "Szczotka do czyszczenia klem"
+    ],
+    "checkpoints": [
+     "Minus zdejmujesz pierwszy i zakładasz ostatni. Odwrotna kolejność grozi zwarciem klucza o karoserię.",
+     "W źródłach nie znaleźliśmy wymogu rejestracji akumulatora komputerem dla Vectry C — to brak dowodu, nie dowód. Jeśli po wymianie świeci się kontrolka ładowania, sprawdź auto w warsztacie.",
+     "Po odłączeniu kasują się zegar i ustawienia; szyby mogą wymagać kalibracji, a ESP — skrętu kierownicą od oporu do oporu."
+    ],
+    "steps": [
+     {
+      "title": "Sprawdź dane starego akumulatora",
+      "body": "Przepisz z etykiety pojemność, prąd rozruchowy i wymiary. Zmierz wysokość tacy/pokrywy — nowy akumulator ma mieć obniżoną wysokość i plus po prawej."
+     },
+     {
+      "title": "Wyłącz auto i odczekaj",
+      "body": "Silnik wyłączony, kluczyk wyjęty, odczekaj kilka minut, aż elektronika przejdzie w uśpienie."
+     },
+     {
+      "title": "Odłącz klemy: najpierw minus",
+      "body": "Zdejmij klemę minusową i odsuń ją od bieguna, potem plusową. Odkręć mocowanie przy podstawie."
+     },
+     {
+      "title": "Wyjmij stary, włóż nowy",
+      "body": "Akumulator jest ciężki — wyjmij go prosto do góry obiema rękami. Oczyść tacę i klemy. Nowy postaw i dokręć mocowanie B13."
+     },
+     {
+      "title": "Podłącz: najpierw plus, potem minus",
+      "body": "Klema plusowa, potem minusowa, dokręć i załóż osłony biegunów."
+     },
+     {
+      "title": "Czynności po wymianie",
+      "body": "Uruchom silnik i sprawdź kontrolki. Ustaw zegar, skalibruj szyby (przytrzymaj przycisk w skrajnych położeniach), a przy ESP przy włączonym zapłonie skręć kierownicą od oporu do oporu. Stary akumulator oddaj w sklepie. Zapisz wymianę w aplikacji."
+     }
+    ],
+    "outro": null,
+    "videos": null
+   }
+  }
+ ]
+}

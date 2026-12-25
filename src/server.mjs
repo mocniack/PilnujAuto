@@ -9,6 +9,7 @@ import { SCAN_TYPES, buildPrompt } from './prompts.mjs';
 import { validateResult } from './validate.mjs';
 import { getFuelPrices } from './fuelPrices.mjs';
 import { knowledgeBase } from './knowledgeBase.mjs';
+import { loadProGuides } from './proGuides.mjs';
 
 const PORT = Number(process.env.PORT || 8080);
 const MAX_BODY = Number(process.env.MAX_BODY_BYTES || 8 * 1024 * 1024);
@@ -1128,9 +1129,23 @@ export const server = http.createServer(async (req, res) => {
       message: 'Wpis bazy wiedzy musi mieć markę, model i co najmniej jeden fakt z instrukcji.' });
     return done(200, { ok: true, entry: saved });
   }
+  // Instrukcje napraw PRO (Michał 2026-12-25): lista ze statusem
+  // weryfikacji i źródłami przy punktach. Aplikacja pobiera ją przy
+  // uruchomieniu i cache'uje na telefonie; zatwierdzenie instrukcji
+  // na serwerze pokazuje ją użytkownikom PRO bez nowej kompilacji.
+  if (req.method === 'GET' && path === '/v1/pro-guides') {
+    if (!scanAuthorized(req)) return done(401, { error: 'unauthorized' });
+    if (rateLimited(req)) return done(429, { error: 'rate_limited' });
+    try {
+      return done(200, loadProGuides());
+    } catch {
+      return done(502, { error: 'pro_guides_unavailable',
+        message: 'Nie udało się pobrać instrukcji. Aplikacja użyje zapisanej kopii.' });
+    }
+  }
   if (req.method === 'GET' && path === '/health') {
     return done(200, { ok: true, service: 'pilnujauto-scan', storage: 'none', consentVersion: CONSENT_VERSION,
-      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, diagnosisChat: true, fuelPrices: true, knowledgeBase: true, ...aiStatus() });
+      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, diagnosisChat: true, fuelPrices: true, knowledgeBase: true, proGuides: true, ...aiStatus() });
   }
   // Diagnostyka tokenu bez zdjęcia: APK sprawdza, czy wpisany token
   // zgadza się z APP_TOKEN na Renderze i czy klucz Gemini jest ustawiony.
