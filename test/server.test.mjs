@@ -133,6 +133,30 @@ test('Gemini główne, Cloudflare zapas przy limicie; bez klucza Cloudflare gł�
   });
   assert.equal(noKey.provider, 'cloudflare');
 });
+test('Groq trzeci zapas: skan i tekst po Gemini i Cloudflare; bez klucza pomijany', async () => {
+  const limit = Object.assign(new Error('ai_http_429'), { status: 429 });
+  const fb = await callAi('odometer', 'image/jpeg', img, {
+    cloudflareConfigured: true, geminiConfigured: true, groqConfigured: true,
+    callGemini: async () => { throw limit; },
+    callCloudflare: async () => { throw limit; },
+    callGroq: async () => ({ result: { mileageKm: 2 }, model: 'qwen/qwen3.8-27b' }),
+  });
+  assert.equal(fb.provider, 'groq'); assert.equal(fb.fallbackFrom, 'gemini');
+  const txt = await callAiText('prompt', true, {
+    cloudflareConfigured: true, geminiConfigured: true, groqConfigured: true,
+    callGeminiText: async () => { throw limit; },
+    callCloudflareText: async () => { throw limit; },
+    callGroqText: async () => ({ result: { ok: true }, model: 'openai/gpt-oss-120b', provider: 'groq' }),
+  });
+  assert.equal(txt.provider, 'groq'); assert.equal(txt.fallbackFrom, 'gemini');
+  // Bez klucza Groq nie jest wywoływany, serwer działa jak dotąd.
+  await assert.rejects(callAi('odometer', 'image/jpeg', img, {
+    cloudflareConfigured: true, geminiConfigured: true, groqConfigured: false,
+    callGemini: async () => { throw limit; },
+    callCloudflare: async () => { throw limit; },
+    callGroq: async () => { throw new Error('nie wolno'); },
+  }), /ai_http_429/);
+});
 test('PDF omija Cloudflare i idzie do Gemini, bez zapasu', async () => {
   const out = await callAi('policy', 'application/pdf', img, {
     cloudflareConfigured: true, geminiConfigured: true,
