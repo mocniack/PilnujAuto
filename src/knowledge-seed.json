@@ -1,1 +1,217 @@
-{"entries":[{"contributions":1,"engine":"2.0 MultiJet 140 KM diesel","engineCode":"939B5.000","facts":{"fluids":{"brakeFluid":"","coolant":"","washerFluid":""},"fuses":[],"intervals":{},"oil":{"capacity":"5,2 l z wymianą filtra","spec":"FIAT 9.55535-S1, ACEA C1/C2","viscosity":"5W-30"},"tyrePressure":{"front":"","rear":""}},"make":"Fiat","model":"Freemont","source":"instrukcja obsługi Fiat Freemont 2.0 MultiJet","sourceUrl":"","updatedAt":"2026-12-24T00:00:00.000Z","yearFrom":2011,"yearTo":2016},{"contributions":1,"engine":"1.9 CDTI 120 KM diesel","engineCode":"Z19DT","facts":{"fluids":{"brakeFluid":"","coolant":"","washerFluid":""},"fuses":[],"intervals":{},"oil":{"capacity":"4,3 l z wymianą filtra","spec":"GM dexos2","viscosity":"5W-30"},"tyrePressure":{"front":"","rear":""}},"make":"Opel","model":"Vectra C","source":"instrukcja obsługi Opel Vectra C 1.9 CDTI","sourceUrl":"","updatedAt":"2026-12-24T00:00:00.000Z","yearFrom":2002,"yearTo":2008}],"name":"PilnujAuto — baza wiedzy o pojazdach"}
+{
+  "entries": [
+    {
+      "contributions": 1,
+      "engine": "2.0 MultiJet 140 KM diesel",
+      "engineCode": "939B5.000",
+      "facts": {
+        "fluids": {
+          "brakeFluid": "",
+          "coolant": "",
+          "washerFluid": ""
+        },
+        "fuses": [],
+        "intervals": {},
+        "oil": {
+          "capacity": "5,2 l z wymianą filtra",
+          "spec": "FIAT 9.55535-S1, ACEA C1/C2",
+          "viscosity": "5W-30"
+        },
+        "tyrePressure": {
+          "front": "",
+          "rear": ""
+        },
+        "guideData": {
+          "olej": {
+            "Olej": {
+              "value": "5W-30, norma FIAT 9.55535-S1, ACEA C1/C2, 5,2 l z wymianą filtra",
+              "source": "instrukcja obsługi Fiat Freemont 2.0 MultiJet"
+            },
+            "Korek spustowy": {
+              "value": "zweryfikuj wadliwy korek spustowy Freemonta i wymień go razem z podkładką",
+              "source": "zweryfikowana instrukcja PRO wymiany oleju, uwaga tylko dla Freemonta"
+            }
+          },
+          "rozrzad": {
+            "Zestaw rozrządu z pompą wody": {
+              "value": "OE 6000629055 / 6000629056 — wariant potwierdź po VIN",
+              "source": "katalog zestawu rozrządu Freemont 2.0 JTD 140 KM, zweryfikowana instrukcja PRO"
+            },
+            "Pompa wysokiego ciśnienia (CR)": {
+              "value": "nie ustawia się względem wałka rozrządu — znaki tylko wałek i wał korbowy",
+              "source": "zweryfikowana instrukcja PRO rozrządu Freemonta 939B5.000"
+            },
+            "Pasek osprzętu": {
+              "value": "6PK1722 — oznaczenie odczytaj ze starego paska i potwierdź po VIN",
+              "source": "zweryfikowana instrukcja PRO rozrządu Freemonta"
+            }
+          },
+          "pasek-osprzetu": {
+            "Pasek osprzętu": {
+              "value": "6PK1722 (OE 55201363) — potwierdź po VIN i wyposażeniu auta",
+              "source": "zdjęcie paska Freemonta 939B5.000 i zweryfikowana instrukcja PRO"
+            }
+          }
+        }
+      },
+      "make": "Fiat",
+      "model": "Freemont",
+      "source": "instrukcja obsługi Fiat Freemont 2.0 MultiJet",
+      "sourceUrl": "",
+      "updatedAt": "2026-12-24T00:00:00.000Z",
+      "yearFrom": 2011,
+      "yearTo": 2016
+    },
+    {
+      "contributions": 1,
+      "engine": "1.9 CDTI 120 KM diesel",
+      "engineCode": "Z19DT",
+      "facts": {
+        "fluids": {
+          "brakeFluid": "",
+          "coolant": "",
+          "washerFluid": ""
+        },
+        "fuses": [],
+        "intervals": {},
+        "oil": {
+          "capacity": "4,3 l z wymianą filtra",
+          "spec": "GM dexos2",
+          "viscosity": "5W-30"
+        },
+        "tyrePressure": {
+          "front": "",
+          "rear": ""
+        },
+        "guideData": {
+          "olej": {
+            "Olej": {
+              "value": "5W-30 lub 5W-40 z normą GM dexos2, 4,3 l z wymianą filtra",
+              "source": "instrukcja obsługi Opel Vectra C 1.9 CDTI Z19DT"
+            },
+            "Filtr oleju": {
+              "value": "wkład MANN HU 711/4 x z uszczelką (nie filtr-puszka; HU 718/1 jest do innego silnika)",
+              "source": "katalog MANN dla Vectry C 1.9 CDTI 120 KM Z19DT"
+            },
+            "Moment pokrywy filtra": {
+              "value": "30 Nm dla Z19DT w Vectrze C, uszczelka w rowku pokrywy",
+              "source": "dokumentacja warsztatowa Vectry C (opelbook.ru)"
+            },
+            "Moment korka spustowego": {
+              "value": "20 Nm z nową podkładką",
+              "source": "dokumentacja warsztatowa Vectry C (opelbook.ru)"
+            }
+          },
+          "rozrzad": {
+            "Zestaw rozrządu z pompą wody": {
+              "value": "INA 530 0624 30, pasek 190 zębów × 24 mm — potwierdź po VIN",
+              "source": "katalog INA dla Vectry C 1.9 CDTI 120 KM Z19DT"
+            },
+            "Nie pomyl silnika": {
+              "value": "Z19DT 120 KM (8V) pasek 190 zębów; Z19DTH 150 KM (16V) 199 zębów i inny zestaw",
+              "source": "zweryfikowana instrukcja PRO rozrządu Vectry Z19DT"
+            },
+            "Moment napinacza rozrządu": {
+              "value": "30 Nm",
+              "source": "dokumentacja warsztatowa Vectry C dla Z19DT (opelbook.ru)"
+            },
+            "Moment śrub pompy wody": {
+              "value": "25 Nm",
+              "source": "specyfikacje chłodzenia Vectry C Z19DT (opelbook.ru)"
+            },
+            "Interwał paska wg rocznika": {
+              "value": "do MY2004.5: 120 000 km/6 lat; od MY2005: 150 000 km/10 lat",
+              "source": "harmonogram Vectry C i Opel Field Remedy 1807 (cytowane)"
+            },
+            "Pompa wysokiego ciśnienia (HP)": {
+              "value": "bez ustawiania na fabryczny znak — zaznacz markerem przed zdjęciem paska",
+              "source": "dokumentacja warsztatowa Vectry C dla Z19DT"
+            }
+          },
+          "pasek-osprzetu": {
+            "Pasek z klimatyzacją wg VIN": {
+              "value": "do VIN 71111927 OE 93181196 (ok. 6PK1410), od VIN 71111928 OE 93192015 (ok. 6PK1413–1415)",
+              "source": "katalog Dayco dla Vectry 1.9 Z19DT"
+            },
+            "Pasek bez klimatyzacji": {
+              "value": "6PK1050, OE 93179102 / 93181138 — potwierdź po VIN i starym pasku",
+              "source": "katalog Dayco dla Vectry 1.9 Z19DT"
+            },
+            "Momenty": {
+              "value": "napinacz i rolki prowadzące 50 Nm, koło pasowe wału 4 śruby 25 Nm",
+              "source": "dane warsztatowe Vectry C Z19DT (garage.wiki)"
+            }
+          },
+          "filtr-paliwa": {
+            "Filtr paliwa": {
+              "value": "wkład MANN PU 723 x z uszczelką — potwierdź po VIN",
+              "source": "katalog MANN dla Vectry C 1.9 CDTI Z19DT"
+            },
+            "Moment pierścienia obudowy": {
+              "value": "30 Nm, przyrząd EN-46784 albo imadło z podkładkami",
+              "source": "dokumentacja warsztatowa Vectry C Z19DT (opelbook.ru)"
+            },
+            "Odpowietrzenie": {
+              "value": "zapłon 3 razy po min. 3 s, potem rozruch max 30 s",
+              "source": "dokumentacja warsztatowa Vectry C Z19DT (opelbook.ru)"
+            }
+          },
+          "filtr-powietrza": {
+            "Filtr powietrza": {
+              "value": "MANN C 33 189/1, 326 × 252 × 50 mm — porównaj ze starym wkładem",
+              "source": "katalog MANN dla Vectry C 1.9 CDTI"
+            }
+          },
+          "filtr-kabinowy": {
+            "Filtr kabinowy": {
+              "value": "MANN CUK 3337 (węglowy) albo CU 3337 (zwykły)",
+              "source": "katalog MANN i harmonogram obsługi Vectry C"
+            }
+          },
+          "klocki-przod": {
+            "Klocki przednie": {
+              "value": "ATE 13.0460-7172.2 (tłoczek plastikowy) / 13.0460-7212.2 (stalowy), WVA 23738/24155",
+              "source": "katalog ATE dla Vectry C 1.9 CDTI 120 KM"
+            },
+            "Tarcza przednia": {
+              "value": "285×25 mm (min. 22 mm) albo 302×28 mm z zawieszeniem sportowym (min. 25 mm)",
+              "source": "katalog Brembo dla Vectry C 1.9 CDTI 120 KM"
+            },
+            "Momenty": {
+              "value": "prowadnice 30 Nm, jarzmo 230 Nm, śruby kół 110 Nm, śruba tarczy 7 Nm",
+              "source": "dokumentacja warsztatowa Vectry C (opelbook.ru)"
+            }
+          },
+          "klocki-tyl": {
+            "Klocki tylne wg numeru nadwozia": {
+              "value": "ATE 13.0460-7194.2 do 41096248/48091178, 13.0460-7195.2 od 41096249/48091179",
+              "source": "katalog ATE dla Vectry C 1.9 CDTI"
+            },
+            "Tarcza tylna": {
+              "value": "278×12 mm, minimum 10 mm (292 mm to mocniejsze wersje)",
+              "source": "katalog Brembo dla Vectry C 1.9 CDTI 120 KM"
+            },
+            "Momenty": {
+              "value": "prowadnice 30 Nm, jarzmo 130 Nm, śruby kół 110 Nm",
+              "source": "dokumentacja warsztatowa Vectry C (opelbook.ru)"
+            }
+          },
+          "akumulator": {
+            "Akumulator": {
+              "value": "72 Ah, min. 680 A, 278×175×175 mm, układ biegunów 0 (plus po prawej), mocowanie B13, np. Varta E43",
+              "source": "katalog doboru dla Vectry C 1.9 CDTI 120 KM"
+            }
+          }
+        }
+      },
+      "make": "Opel",
+      "model": "Vectra C",
+      "source": "instrukcja obsługi Opel Vectra C 1.9 CDTI",
+      "sourceUrl": "",
+      "updatedAt": "2026-12-24T00:00:00.000Z",
+      "yearFrom": 2002,
+      "yearTo": 2008
+    }
+  ],
+  "name": "PilnujAuto — baza wiedzy o pojazdach"
+}

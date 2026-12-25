@@ -10,6 +10,7 @@ import { validateResult } from './validate.mjs';
 import { getFuelPrices } from './fuelPrices.mjs';
 import { knowledgeBase } from './knowledgeBase.mjs';
 import { loadProGuides } from './proGuides.mjs';
+import { generateEngineGuide, generateEngineGuides } from './engineGuides.mjs';
 
 const PORT = Number(process.env.PORT || 8080);
 const MAX_BODY = Number(process.env.MAX_BODY_BYTES || 8 * 1024 * 1024);
@@ -1143,9 +1144,45 @@ export const server = http.createServer(async (req, res) => {
         message: 'Nie udało się pobrać instrukcji. Aplikacja użyje zapisanej kopii.' });
     }
   }
+  // Instrukcje PRO generowane pod konkretny silnik (Michał 2026-12-25):
+  // procedura ogólna zweryfikowana raz + dane silnika z bazy wiedzy,
+  // każda dana ze źródłem, brak danej oznaczony w instrukcji. Wpis bazy
+  // musi mieć dokładnie ten kod silnika (Z19DT ≠ Z19DTH) i rocznik
+  // w zakresie; instrukcje ręcznie zweryfikowane mają pierwszeństwo.
+  // Bez parametru service zwraca wszystkie generowane dla auta,
+  // z service jedną instrukcję albo powód braku generowania.
+  if (req.method === 'GET' && path === '/v1/pro-guides/engine') {
+    if (!scanAuthorized(req)) return done(401, { error: 'unauthorized' });
+    if (rateLimited(req)) return done(429, { error: 'rate_limited' });
+    const params = new URL(req.url, 'http://localhost').searchParams;
+    const car = {
+      make: params.get('make') || '',
+      model: params.get('model') || '',
+      year: Number(params.get('year')) || null,
+      engineCode: params.get('engineCode') || '',
+    };
+    if (!car.make || !car.model || !car.engineCode)
+      return done(400, { error: 'bad_car',
+        message: 'Instrukcja pod silnik wymaga marki, modelu i kodu silnika.' });
+    try {
+      const { guides } = loadProGuides();
+      const entry = knowledgeBase.findExactEngine(car);
+      const service = params.get('service') || '';
+      if (service) {
+        const result = generateEngineGuide(guides, entry, { ...car, service });
+        return done(200, { ok: true, engineCode: car.engineCode, service, ...result });
+      }
+      const result = generateEngineGuides(guides, entry, car);
+      return done(200, { ok: true, engineCode: car.engineCode,
+        found: Boolean(entry), guides: result.guides, manual: result.manual });
+    } catch {
+      return done(502, { error: 'engine_guides_unavailable',
+        message: 'Nie udało się wygenerować instrukcji pod silnik. Aplikacja użyje zapisanej kopii.' });
+    }
+  }
   if (req.method === 'GET' && path === '/health') {
     return done(200, { ok: true, service: 'pilnujauto-scan', storage: 'none', consentVersion: CONSENT_VERSION,
-      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, diagnosisChat: true, fuelPrices: true, knowledgeBase: true, proGuides: true, ...aiStatus() });
+      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, diagnosisChat: true, fuelPrices: true, knowledgeBase: true, proGuides: true, engineGuides: true, ...aiStatus() });
   }
   // Diagnostyka tokenu bez zdjęcia: APK sprawdza, czy wpisany token
   // zgadza się z APP_TOKEN na Renderze i czy klucz Gemini jest ustawiony.

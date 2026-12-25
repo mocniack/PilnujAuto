@@ -14,6 +14,10 @@
 //   walidacją, do bazy trafia wyłącznie marka/model/rocznik/silnik;
 // - każde pole ma źródło i datę wpisu; brak danych = brak pola,
 //   aplikacja mówi „do sprawdzenia”, baza nie zgaduje.
+// - facts.guideData (2026-12-25): dane konkretnego silnika do instrukcji
+//   PRO generowanych z procedury ogólnej — per usługa pola
+//   {wartość, źródło}; dana bez źródła nie wchodzi do bazy, a dane
+//   innego kodu silnika nigdy nie trafiają do instrukcji (Z19DT ≠ Z19DTH).
 //
 // Trwałość: wpis startowy (seed) jest w repozytorium
 // (knowledge-seed.json). Wpisy dopisane w czasie działania trzyma pamięć
@@ -53,6 +57,29 @@ function cleanFact(value) {
   if (!text || text.length > MAX_FACT_LEN) return '';
   if (VIN_LIKE.test(text) || PLATE_LIKE.test(text)) return '';
   return text;
+}
+
+/**
+ * Dane silnika do instrukcji PRO: { usługa: { etykieta: {value, source} } }.
+ * Każda dana musi mieć wartość i źródło — bez źródła nie wchodzi do bazy.
+ */
+function cleanGuideData(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [service, fields] of Object.entries(raw).slice(0, 20)) {
+    const name = cleanFact(service);
+    if (!name || !fields || typeof fields !== 'object') continue;
+    const cleaned = {};
+    for (const [label, datum] of Object.entries(fields).slice(0, 12)) {
+      const field = cleanFact(label);
+      if (!field || !datum || typeof datum !== 'object') continue;
+      const value = cleanFact(datum.value);
+      const source = cleanFact(datum.source);
+      if (value && source) cleaned[field] = { value, source };
+    }
+    if (Object.keys(cleaned).length > 0) out[name] = cleaned;
+  }
+  return out;
 }
 
 function cleanRecord(record, maxKeys = 12) {
@@ -106,6 +133,7 @@ export function normalizeEntry(raw) {
     fuses: Array.isArray(factsRaw.fuses)
       ? factsRaw.fuses.map(cleanFact).filter(Boolean).slice(0, 20)
       : [],
+    guideData: cleanGuideData(factsRaw.guideData),
   };
   const hasFact =
     facts.oil ||
@@ -113,7 +141,8 @@ export function normalizeEntry(raw) {
     facts.fluids.coolant ||
     facts.fluids.brakeFluid ||
     facts.tyrePressure.front ||
-    facts.fuses.length > 0;
+    facts.fuses.length > 0 ||
+    Object.keys(facts.guideData).length > 0;
   if (!hasFact) return null;
   return {
     make,
@@ -171,6 +200,12 @@ export function mergeEntries(existing, incoming) {
     if (!a.tyrePressure[field] && b.tyrePressure[field])
       a.tyrePressure[field] = b.tyrePressure[field];
   for (const fuse of b.fuses) if (!a.fuses.includes(fuse)) a.fuses.push(fuse);
+  a.guideData = a.guideData || {};
+  for (const [service, fields] of Object.entries(b.guideData || {})) {
+    a.guideData[service] = a.guideData[service] || {};
+    for (const [label, datum] of Object.entries(fields))
+      if (!a.guideData[service][label]) a.guideData[service][label] = datum;
+  }
   if (!merged.engine && incoming.engine) merged.engine = incoming.engine;
   merged.contributions = (merged.contributions || 1) + 1;
   merged.updatedAt = new Date().toISOString();
@@ -219,6 +254,24 @@ export class KnowledgeBase {
     return fallback;
   }
 
+  /**
+   * Wpis wyłącznie dla tego kodu silnika (instrukcje generowane):
+   * marka, model, rocznik w zakresie i DOKŁADNIE ten kod silnika.
+   * Bez kodu albo z innym kodem zwraca null — dane innego silnika
+   * (np. Z19DTH) nigdy nie wchodzą do instrukcji tego silnika (Z19DT).
+   */
+  findExactEngine({ make, model, year, engineCode }) {
+    const wantedCode = slug(engineCode);
+    if (!wantedCode) return null;
+    for (const entry of this.entries.values()) {
+      if (slug(entry.make) !== slug(make)) continue;
+      if (slug(entry.model) !== slug(model)) continue;
+      if (!yearMatches(entry, year)) continue;
+      if (slug(entry.engineCode) === wantedCode) return entry;
+    }
+    return null;
+  }
+
   /** Dopisuje/uzupełnia wpis; zwraca zapisany wpis albo null. */
   contribute(raw) {
     const entry = normalizeEntry(raw);
@@ -258,7 +311,7 @@ export class KnowledgeBase {
         'marka', 'model', 'rocznik_od', 'rocznik_do', 'kod_silnika', 'silnik',
         'olej_lepkosc', 'olej_norma', 'olej_pojemnosc', 'plyn_chlodniczy',
         'plyn_hamulcowy', 'cisnienie_przod', 'cisnienie_tyl', 'interwaly',
-        'zrodlo', 'zrodlo_url', 'aktualizacja',
+        'dane_instrukcji', 'zrodlo', 'zrodlo_url', 'aktualizacja',
       ].join(';'),
     ];
     for (const e of this.exportJson().entries) {
@@ -271,6 +324,13 @@ export class KnowledgeBase {
           e.facts.tyrePressure.rear,
           Object.entries(e.facts.intervals)
             .map(([name, value]) => `${name}: ${value}`)
+            .join(', '),
+          Object.entries(e.facts.guideData || {})
+            .flatMap(([service, fields]) =>
+              Object.entries(fields).map(
+                ([label, datum]) => `${service}/${label}: ${datum.value} (źródło: ${datum.source})`,
+              ),
+            )
             .join(', '),
           e.source, e.sourceUrl, e.updatedAt,
         ]
