@@ -11,7 +11,7 @@ process.env.CLOUDFLARE_API_TOKEN = 'test-cf-token';
 // Fikcyjny klucz Gemini tylko do testów ze stubowanym fetch —
 // prawdziwy klucz nigdy nie trafia do repozytorium.
 process.env.GEMINI_API_KEY = 'test-gemini-key';
-const { server, callAi, pingAi, callCloudflare, pingCloudflare, parseAiJson, validatePartsResult, partsPrompt, isSymptomPartName, callAiText, diagnosisChatPrompt, validateDiagnosisChatResult, sanitizeDiagnosisChatInput, fallbackDiagnosisChatReply, degradedDiagnosisChatReply, handleDiagnosisChat } = await import('../src/server.mjs');
+const { server, callAi, pingAi, callCloudflare, pingCloudflare, parseAiJson, validatePartsResult, partsPrompt, isSymptomPartName, callAiText, diagnosisChatPrompt, validateDiagnosisChatResult, sanitizeDiagnosisChatInput, fallbackDiagnosisChatReply, degradedDiagnosisChatReply, handleDiagnosisChat, sanitizeEstimateTextInput, estimateTextPrompt, handleEstimateText } = await import('../src/server.mjs');
 const { validateResult } = await import('../src/validate.mjs');
 await new Promise((r) => server.listen(0, r));
 const base = `http://127.0.0.1:${server.address().port}`;
@@ -512,7 +512,7 @@ test('diagnosis-chat: kosztorys daje akcje kosztorys, bez formułki mStłuczki',
   const j = await r.json();
   assert.equal(j.stored, false);
   assert.equal(j.result.action, 'kosztorys');
-  assert.match(j.result.reply, /Wykonaj kosztorys/);
+  assert.match(j.result.reply, /Stwórz kosztorys z tej diagnozy/);
   assert.match(j.result.reply, /2\/6 zdjęć/);
   assert.doesNotMatch(j.result.reply, /mStłuczk/);
   // Druga taka sama prośba: inna odpowiedź, nadal kosztorys.
@@ -587,7 +587,7 @@ test('diagnosis-chat: padnięte AI (ai_bad_json) daje 200 degraded z akcją kosz
   assert.equal(out.aiError, 'ai_bad_json');
   assert.equal(out.result.degraded, true);
   assert.equal(out.result.action, 'kosztorys');
-  assert.match(out.result.reply, /Wykonaj kosztorys/);
+  assert.match(out.result.reply, /Stwórz kosztorys z tej diagnozy/);
   assert.match(out.result.reply, /2\/6 zdjęć/);
   assert.doesNotMatch(out.result.reply, /mStłuczk|offline/i);
 });
@@ -1136,4 +1136,68 @@ test('5.43 odczyty bazy wiedzy nie wpadają w limit AI: 40 pobrań katalogowego 
     headers: { 'X-PilnujAuto-Install': 'krotki' },
   });
   assert.equal(bad.status, 401);
+});
+
+test('5.45 kosztorys EXPERT z opisu usterki: walidacja, prompt pod silnik, operacje z widełkami', async () => {
+  const headers = { 'Content-Type': 'application/json', 'X-PilnujAuto-Install': 'inst-test-kosztorys-opis-545' };
+  // Bez opisu: 400 bad_description, AI nie jest wołane.
+  const bad = await fetch(base + '/v1/estimate-text', {
+    method: 'POST', headers, body: JSON.stringify({ description: '' }),
+  });
+  assert.equal(bad.status, 400);
+  assert.equal((await bad.json()).error, 'bad_description');
+  // Health ogłasza kosztorys z opisu.
+  const health = await (await fetch(base + '/health')).json();
+  assert.equal(health.estimateText, true);
+  // Sanityzacja: VIN i tablica nie przechodzą, opis przycięty.
+  const input = sanitizeEstimateTextInput({
+    description: '  Głośne koło dwumasowe, stuka na postoju i cichnie po wciśnięciu sprzęgła  ',
+    make: 'Opel', model: 'Vectra', year: 2006, engine: '1,9 l 120 KM',
+    engineCode: 'Z19DT', fuel: 'Diesel', vin: 'W0L0ZCF0000000000',
+    plate: 'XXX00000', photoCount: 9,
+  });
+  assert.equal(input.engineCode, 'Z19DT');
+  assert.equal(input.vin, undefined);
+  assert.equal(input.plate, undefined);
+  assert.equal(input.photoCount, 4);
+  const prompt = estimateTextPrompt(input);
+  assert.match(prompt, /kod silnika Z19DT/);
+  assert.match(prompt, /Głośne koło dwumasowe/);
+  assert.match(prompt, /zestaw sprzęgła/);
+  assert.match(prompt, /bez numerów części\/OEM/);
+  assert.doesNotMatch(prompt, /W0L0ZCF|XXX00000/);
+  // Wynik AI walidowany jak kosztorys ze zdjęć: części, robocizna,
+  // widełki węższe niż 2x, pewność z powodem.
+  const out = await handleEstimateText(input, {
+    callAiText: async () => ({ model: 'test', provider: 'test', result: {
+      operations: [
+        { part: 'Koło dwumasowe', side: '', action: 'wymiana', name: 'Koło dwumasowe',
+          hours: 6, partsPln: 1600, paintPln: 0, totalLowPln: 2200, totalHighPln: 3000,
+          confidence: 'srednia', confidenceReason: 'objawy typowe dla koła dwumasowego' },
+        { part: 'Zestaw sprzęgła', side: '', action: 'wymiana', name: 'Zestaw sprzęgła',
+          hours: 0, partsPln: 900, paintPln: 0, totalLowPln: 750, totalHighPln: 1100,
+          confidence: 'srednia', confidenceReason: 'wymieniany razem z kołem dwumasowym' },
+        { part: 'Absurd', side: '', action: 'wymiana', name: 'Absurd',
+          hours: 9999, partsPln: 99999999, paintPln: -5 },
+      ],
+      summary: 'Kosztorys orientacyjny z opisu, ostateczna cena po oględzinach.',
+      uncertain: [], notes: [],
+    } }),
+  });
+  assert.equal(out.result.operations.length, 2);
+  const [dmf, clutch] = out.result.operations;
+  assert.equal(dmf.hours, 6);
+  assert.equal(dmf.partsPln, 1600);
+  assert.ok(dmf.totalHighPln < dmf.totalLowPln * 2);
+  assert.match(dmf.confidenceReason, /dwumasowego/);
+  assert.equal(clutch.hours, 0);
+  // Mock endpointu: opis przechodzi, stored:false.
+  const ok = await fetch(base + '/v1/estimate-text', {
+    method: 'POST', headers,
+    body: JSON.stringify({ description: 'Głośne koło dwumasowe', make: 'Opel', model: 'Vectra', engineCode: 'Z19DT' }),
+  });
+  assert.equal(ok.status, 200);
+  const okJson = await ok.json();
+  assert.equal(okJson.stored, false);
+  assert.ok(Array.isArray(okJson.result.operations));
 });
