@@ -77,12 +77,25 @@ const resolveCfModel = (value, fallback) => String(value || '').trim() || fallba
 const CLOUDFLARE_MODEL_LIGHT = resolveCfModel(process.env.CLOUDFLARE_MODEL_LIGHT, '@cf/meta/llama-4-scout-17b-16e-instruct');
 const cloudflareConfigured = () => Boolean(CLOUDFLARE_ACCOUNT_ID && CLOUDFLARE_API_TOKEN);
 const geminiConfigured = () => Boolean(GEMINI_API_KEY);
+// Groq jako trzecia, darmowa pula AI (Michał 2026-12-25 „Mozna dodac?”):
+// plan Free bez karty, modele openai/gpt-oss-120b, openai/gpt-oss-20b
+// i qwen/qwen3.8-27b po 10 zapytań/min i 100/dobę, 8000 tokenów/min
+// i 200 000/dobę na model; limit na poziomie organizacji, drugi klucz
+// puli nie dokłada. Qwen 3.8 27B jest multimodalny (tekst + zdjęcie,
+// JSON mode), więc Groq zapasuje też skany; PDF nadal tylko Gemini.
+// Klucz wyłącznie ze zmiennej GROQ_API_KEY na Renderze; bez klucza
+// serwer działa jak dotąd (Gemini główne, Cloudflare zapas).
+const GROQ_API_KEY = String(process.env.GROQ_API_KEY || '').trim();
+const GROQ_MODEL = String(process.env.GROQ_MODEL || 'openai/gpt-oss-20b').trim();
+const GROQ_MODEL_STRONG = String(process.env.GROQ_MODEL_STRONG || 'openai/gpt-oss-120b').trim();
+const GROQ_MODEL_VISION = String(process.env.GROQ_MODEL_VISION || 'qwen/qwen3.8-27b').trim();
+const groqConfigured = () => Boolean(GROQ_API_KEY);
 const cloudflareModelFor = (type) => (STRONG_TYPES.has(type) ? CLOUDFLARE_MODEL_STRONG : CLOUDFLARE_MODEL);
 // Gemini główne tylko z ustawionym kluczem; bez klucza głównym zostaje
 // Cloudflare, jak przed przełączeniem (2026-12-25).
 const primaryProvider = () => (geminiConfigured() ? 'gemini' : 'cloudflare');
 const fallbackProvider = () => (geminiConfigured() && cloudflareConfigured()
-  ? 'cloudflare' : null);
+  ? 'cloudflare' : (groqConfigured() ? 'groq' : null));
 // Gdyby wybrany model był niedostępny dla klucza (404), próbujemy drugi
 // aktualny model zamiast od razu spadać na offline OCR w APK.
 const modelsFor = (type) => [...new Set([modelFor(type), GEMINI_MODEL, GEMINI_MODEL_STRONG])];
@@ -507,6 +520,46 @@ async function callCloudflareModel(model, type, mimeType, imageBase64) {
   });
 }
 
+// Groq API zgodne z OpenAI: POST /openai/v1/chat/completions, Bearer
+// GROQ_API_KEY. Zdjęcie/prompt tylko w pamięci tego zapytania.
+async function groqRequest(model, messages, timeoutMs, maxTokens) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST', signal: ctrl.signal,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${GROQ_API_KEY}` },
+      body: JSON.stringify({ model, messages, temperature: 0,
+        max_completion_tokens: maxTokens,
+        response_format: { type: 'json_object' } }),
+    });
+    if (!r.ok) {
+      const err = new Error('ai_http_' + r.status);
+      err.status = r.status;
+      err.detail = await aiErrorDetail(r);
+      throw err;
+    }
+    const data = await r.json().catch(() => null);
+    const text = data?.choices?.[0]?.message?.content || '';
+    return parseAiJson(text);
+  } finally { clearTimeout(timer); }
+}
+
+export async function callGroq(type, mimeType, imageBase64) {
+  const attempt = (strict) => groqRequest(GROQ_MODEL_VISION, [{ role: 'user', content: [
+    { type: 'text', text: buildPrompt(type) + (strict
+      ? '\nPOPRZEDNIA ODPOWIEDŹ NIE BYŁA POPRAWNYM JSON. Zwróć WYŁĄCZNIE jeden kompletny obiekt JSON, bez markdown i komentarza. Nie zgaduj danych — pola nieczytelne null i uncertain.'
+      : '') },
+    { type: 'image_url', image_url: { url: `data:${mimeType};base64,${imageBase64}` } },
+  ] }], 45_000, 3000);
+  try {
+    return { result: await attempt(false), model: GROQ_MODEL_VISION };
+  } catch (e) {
+    if (e?.message !== 'ai_bad_json') throw e;
+    return { result: await attempt(true), model: GROQ_MODEL_VISION };
+  }
+}
+
 // Główny odczyt: Gemini (decyzja Michała 2026-12-25). Cloudflare jako
 // zapas przy dowolnym błędzie Gemini (limit 429, 503, zły JSON,
 // timeout, zły klucz). PDF czyta tylko Gemini — modele wizyjne
@@ -516,13 +569,16 @@ async function callCloudflareModel(model, type, mimeType, imageBase64) {
 export async function callAi(type, mimeType, imageBase64, deps = {}) {
   const useCloudflare = deps.cloudflareConfigured ?? cloudflareConfigured();
   const geminiReady = deps.geminiConfigured ?? geminiConfigured();
+  const useGroq = deps.groqConfigured ?? groqConfigured();
   const runners = {
     gemini: deps.callGemini || callGemini,
     cloudflare: deps.callCloudflare || callCloudflare,
+    groq: deps.callGroq || callGroq,
   };
   const order = [];
   if (geminiReady) order.push('gemini');
   if (useCloudflare && mimeType !== 'application/pdf') order.push('cloudflare');
+  if (useGroq && mimeType !== 'application/pdf') order.push('groq');
   if (!order.length) order.push('gemini'); // brak konfiguracji: błąd jak dotąd
   let primaryError = null;
   for (const provider of order) {
@@ -541,14 +597,11 @@ export async function callAi(type, mimeType, imageBase64, deps = {}) {
       // zapasu i nie da się diagnozować głównego AI.
       console.error(JSON.stringify({ t: new Date().toISOString(), path: '/v1/scan', type,
         provider, [`${provider}Error`]: code, [`${provider}Detail`]: detail }));
-      if (!primaryError) {
-        primaryError = { code, detail, error: e };
-        if (order.length === 1) throw e;
-        continue;
-      }
-      // Oba AI padły: APK ma pokazać kod głównego dostawcy, nie zapasu
-      // (błąd zapasu maskował prawdziwą przyczynę). Kody obu idą osobno
-      // jako geminiError/cloudflareError do diagnostyki.
+      if (!primaryError) primaryError = { code, detail, error: e };
+      if (provider !== order[order.length - 1]) continue;
+      // Wszystkie AI padły: APK ma pokazać kod głównego dostawcy, nie
+      // zapasu (błąd zapasu maskował prawdziwą przyczynę). Kody idą
+      // osobno jako geminiError/cloudflareError/groqError.
       const err = primaryError.error;
       err[`${order[0]}Error`] = primaryError.code;
       err[`${order[0]}Detail`] = primaryError.detail;
@@ -595,6 +648,25 @@ async function callAiTextOnce(prompt, strong = false, attempt = 0, opts = {}) {
   // głównym zostaje Cloudflare. opts.provider wymusza dostawcę
   // (ścieżka zapasu w callAiText).
   const provider = opts.provider || primaryProvider();
+  if (provider === 'groq') {
+    const models = [...new Set(strong
+      ? [GROQ_MODEL_STRONG, GROQ_MODEL]
+      : [GROQ_MODEL, GROQ_MODEL_STRONG])];
+    let firstError;
+    for (const model of models) {
+      try {
+        const result = await groqRequest(model,
+          [{ role: 'user', content: prompt + strict }], timeoutMs,
+          (opts.maxTokens ?? (strong ? 3000 : 1500)) + attempt * (opts.maxTokensStep ?? 1500));
+        return { result, model, provider: 'groq' };
+      } catch (e) {
+        const err = normalizeAiError(e);
+        if (!firstError) firstError = err;
+        if (![404, 429, 503].includes(err?.status) && err?.message !== 'ai_bad_json') throw err;
+      }
+    }
+    throw firstError;
+  }
   if (provider === 'cloudflare') {
     const model = opts.cloudflareModel || (strong ? CLOUDFLARE_MODEL_STRONG : CLOUDFLARE_MODEL);
     const isQwen = /qwen/i.test(model);
@@ -661,12 +733,15 @@ export async function callAiText(prompt, strong = false, deps = {}) {
   const deadline = opts.deadlineMs ? Date.now() + opts.deadlineMs : null;
   const geminiReady = deps.geminiConfigured ?? geminiConfigured();
   const useCloudflare = deps.cloudflareConfigured ?? cloudflareConfigured();
+  const useGroq = deps.groqConfigured ?? groqConfigured();
   // deps.callOnce (testy): jedna ścieżka bez zapasu, jak dotąd.
   const order = deps.callOnce ? [null]
-    : [...(geminiReady ? ['gemini'] : []), ...(useCloudflare ? ['cloudflare'] : [])];
+    : [...(geminiReady ? ['gemini'] : []), ...(useCloudflare ? ['cloudflare'] : []),
+      ...(useGroq ? ['groq'] : [])];
   if (!order.length) order.push('gemini'); // brak konfiguracji: błąd jak dotąd
   const onceFor = (provider) => (provider === 'gemini' && deps.callGeminiText)
     || (provider === 'cloudflare' && deps.callCloudflareText)
+    || (provider === 'groq' && deps.callGroqText)
     || deps.callOnce || callAiTextOnce;
   let primaryError = null;
   for (const provider of order) {
@@ -698,10 +773,9 @@ export async function callAiText(prompt, strong = false, deps = {}) {
     }
     if (!primaryError) {
       primaryError = { code: String(lastError?.message || 'ai_error'), error: lastError };
-      if (order.length === 1) throw lastError;
-      continue;
     }
-    // Oba AI padły: kod głównego dostawcy, kody obu osobno.
+    if (provider !== order[order.length - 1]) continue;
+    // Wszystkie AI padły: kod głównego dostawcy, kody osobno.
     const err = primaryError.error;
     err[`${order[0]}Error`] = primaryError.code;
     err[`${provider}Error`] = String(lastError?.message || 'ai_error');
@@ -1185,6 +1259,21 @@ export async function pingCloudflare() {
   }
 }
 
+export async function pingGroq() {
+  if (!groqConfigured()) return { aiOk: false, aiError: 'ai_no_key', provider: 'groq', model: GROQ_MODEL };
+  try {
+    await groqRequest(GROQ_MODEL,
+      [{ role: 'user', content: 'Zwróć wyłącznie JSON: {"ok":true}' }], 20_000, 64);
+    return { aiOk: true, provider: 'groq', model: GROQ_MODEL };
+  } catch (e) {
+    if (e?.name === 'AbortError') return { aiOk: false, aiError: 'ai_timeout', provider: 'groq', model: GROQ_MODEL };
+    if (String(e?.message || '').startsWith('ai_http_')) {
+      return { aiOk: false, aiError: e.message, aiDetail: e.detail, provider: 'groq', model: GROQ_MODEL };
+    }
+    return { aiOk: false, aiError: 'ai_network', provider: 'groq', model: GROQ_MODEL };
+  }
+}
+
 // Test połączenia pokazuje stan głównego dostawcy (Gemini z kluczem,
 // bez klucza Cloudflare); gdy główny nie działa, dokłada wynik zapasu,
 // żeby APK nie straszył błędem klucza, skoro skany i tak przejdą
@@ -1195,19 +1284,22 @@ export async function pingCloudflare() {
 export async function pingAi(deps = {}) {
   const geminiReady = deps.geminiConfigured ?? geminiConfigured();
   const useCloudflare = deps.cloudflareConfigured ?? cloudflareConfigured();
+  const useGroq = deps.groqConfigured ?? groqConfigured();
   const order = [...(geminiReady ? ['gemini'] : []),
-    ...(useCloudflare ? ['cloudflare'] : [])];
+    ...(useCloudflare ? ['cloudflare'] : []),
+    ...(useGroq ? ['groq'] : [])];
   if (!order.length) order.push('gemini');
   const documentModelFor = (provider) => (provider === 'gemini'
-    ? GEMINI_MODEL_STRONG : CLOUDFLARE_MODEL_STRONG);
-  if (MOCK && !deps.pingCloudflare && !deps.pingGemini) {
+    ? GEMINI_MODEL_STRONG : provider === 'groq' ? GROQ_MODEL_VISION : CLOUDFLARE_MODEL_STRONG);
+  if (MOCK && !deps.pingCloudflare && !deps.pingGemini && !deps.pingGroq) {
     const provider = order[0];
     return { aiOk: true, provider,
       model: provider === 'gemini' ? GEMINI_MODEL : CLOUDFLARE_MODEL,
       documentModel: documentModelFor(provider) };
   }
   const pings = { gemini: deps.pingGemini || pingGemini,
-    cloudflare: deps.pingCloudflare || pingCloudflare };
+    cloudflare: deps.pingCloudflare || pingCloudflare,
+    groq: deps.pingGroq || pingGroq };
   const first = await pings[order[0]]();
   if (first.aiOk) {
     return { ...first, provider: order[0], documentModel: documentModelFor(order[0]) };
@@ -1222,27 +1314,33 @@ export async function pingAi(deps = {}) {
       [`${order[0]}Error`]: primaryError, [`${order[0]}Detail`]: primaryDetail,
       documentModel: documentModelFor(order[0]) };
   }
-  const second = await pings[order[1]]();
-  if (second.aiOk) {
-    return { aiOk: true, provider: order[1], fallbackFrom: order[0],
-      [`${order[0]}Error`]: primaryError, [`${order[0]}Detail`]: primaryDetail,
-      model: second.model, documentModel: documentModelFor(order[0]) };
+  let second = null;
+  for (const provider of order.slice(1)) {
+    second = await pings[provider]();
+    if (second.aiOk) {
+      return { aiOk: true, provider, fallbackFrom: order[0],
+        [`${order[0]}Error`]: primaryError, [`${order[0]}Detail`]: primaryDetail,
+        model: second.model, documentModel: documentModelFor(order[0]) };
+    }
   }
   return { aiOk: false, provider: order[0], fallbackFrom: order[0],
     [`${order[0]}Error`]: primaryError, [`${order[0]}Detail`]: primaryDetail,
     aiError: primaryError, aiDetail: primaryDetail,
-    [`${order[1]}Error`]: second.aiError,
-    [`${order[1]}Detail`]: cleanAiDetail(second.aiDetail),
+    [`${order[order.length - 1]}Error`]: second.aiError,
+    [`${order[order.length - 1]}Detail`]: cleanAiDetail(second.aiDetail),
     model: first.model || (order[0] === 'gemini' ? GEMINI_MODEL : CLOUDFLARE_MODEL),
     documentModel: documentModelFor(order[0]) };
 }
 
 const aiStatus = () => ({
-  aiConfigured: MOCK || cloudflareConfigured() || geminiConfigured(),
+  aiConfigured: MOCK || cloudflareConfigured() || geminiConfigured() || groqConfigured(),
   primaryProvider: primaryProvider(),
   fallbackProvider: fallbackProvider(),
   cloudflareConfigured: cloudflareConfigured(),
   geminiConfigured: geminiConfigured(),
+  groqConfigured: groqConfigured(),
+  groqModel: GROQ_MODEL,
+  groqDocumentModel: GROQ_MODEL_VISION,
   cloudflareModel: CLOUDFLARE_MODEL,
   cloudflareDocumentModel: CLOUDFLARE_MODEL_STRONG,
   model: GEMINI_MODEL,
