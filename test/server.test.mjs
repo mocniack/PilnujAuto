@@ -1300,3 +1300,57 @@ test('quota mocnego Gemini (429) = lekki model Gemini, kosztorys z opisu działa
     assert.equal(ping.model, 'gemini-3.5-flash-lite');
   } finally { globalThis.fetch = origFetch; }
 });
+
+test('vehicle-history: walidacja strony raportu, liczby i listy bez zgadywania', () => {
+  const out = validateResult('vehicle-history', {
+    found: true, registrationPlate: 'rst 44625', vin: 'W0L0ZCF3561084492',
+    firstRegistrationDate: '2006-05-10', reportDate: '25.12.2026',
+    ownersCount: 4, registrationsCount: 3, ownerChangesCount: 2,
+    ownerType: 'osoba-prywatna', stolen: 'nie', deregistered: 'nie-widac',
+    significantDamage: 'nie', significantDamages: [{ date: '2021-01-01', description: 'x' }],
+    registrationDates: ['2006-05-10', '2015-03-02', '2015-03-02', 'zla-data'],
+    disposalDates: ['2015-02-20', '2020-06-01'],
+    withdrawnPeriods: [{ from: '2019-01-01', to: null }],
+    readings: [
+      { date: '2024-01-10', mileage: 340000, source: 'badanie techniczne' },
+      { date: '2023-01-10', mileage: 320000, source: 'kontrola drogowa' },
+      { date: '2024-01-10', mileage: 340000, source: 'badanie techniczne' },
+    ],
+    ownerName: 'Jan Kowalski', pesel: '123', uncertain: [], notes: [],
+  });
+  assert.equal(out.found, true);
+  assert.equal(out.registrationsCount, 3);
+  assert.equal(out.ownerChangesCount, 2);
+  assert.deepEqual(out.registrationDates, ['2006-05-10', '2015-03-02']);
+  assert.deepEqual(out.disposalDates, ['2015-02-20', '2020-06-01']);
+  assert.equal(out.readings.length, 2);
+  assert.equal(out.readings[0].source, 'kontrola drogowa');
+  assert.deepEqual(out.significantDamages, []);
+  assert.equal(out.ownerName, undefined);
+  assert.equal(out.pesel, undefined);
+  const bad = validateResult('vehicle-history', {
+    found: 'tak', ownersCount: 999, stolen: 'moze', ownerType: 'ktos',
+    readings: [{ date: 'x', mileage: -5 }], uncertain: [], notes: [],
+  });
+  assert.equal(bad.found, false);
+  assert.equal(bad.ownersCount, null);
+  assert.equal(bad.stolen, 'nie-widac');
+  assert.equal(bad.ownerType, '');
+  assert.deepEqual(bad.readings, []);
+});
+
+test('asystent panelu: panelContext z calym raportem trafia do promptu bez VIN', () => {
+  const input = sanitizeDiagnosisChatInput({
+    history: [{ role: 'user', text: 'Przeczytaj wszystkie strony raportu' }],
+    panel: 'historia-pojazdu', panelLabel: 'Historia pojazdu',
+    panelTask: 'Przeanalizuj cały zapisany raport',
+    panelContext: 'Liczba rejestracji pojazdu: 3. Liczba zmian właściciela: 2. VIN W0L0ZCF3561084492 nie powinien przejść.',
+    make: 'Opel', model: 'Vectra', year: 2006, engineCode: 'Z19DT',
+  });
+  assert.ok(input.panelContext.includes('Liczba rejestracji pojazdu: 3'));
+  assert.ok(!input.panelContext.includes('W0L0ZCF3561084492'));
+  const prompt = diagnosisChatPrompt(input);
+  assert.ok(prompt.includes('Liczba zmian właściciela: 2'));
+  assert.ok(prompt.includes('nie twierdź, że danych brakuje'));
+  assert.ok(prompt.includes('maksymalnie 1200 znaków'));
+});
