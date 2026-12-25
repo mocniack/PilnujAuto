@@ -112,6 +112,12 @@ await check('Diagnoza AI: walidacja bez AI', async () => {
   const { status, body } = await post('/v1/diagnosis-chat', { history: [] });
   expect(status === 400 && body.error === 'bad_history', `status ${status} ${body.error}`);
 });
+await check('Kosztorys EXPERT z opisu: walidacja bez AI', async () => {
+  const { status, body } = await post('/v1/estimate-text', { description: '' });
+  expect(status === 400 && body.error === 'bad_description', `status ${status} ${body.error}`);
+  const h = await get('/health');
+  expect(h.body.estimateText === true, 'flaga estimateText wyłączona');
+});
 await check('Limity: 40 odczytów bazy wiedzy bez odcięcia', async () => {
   for (let i = 0; i < 40; i += 1) {
     const { status } = await get('/v1/knowledge?make=Opel&model=Vectra&year=2006&engineCode=Z19DT');
