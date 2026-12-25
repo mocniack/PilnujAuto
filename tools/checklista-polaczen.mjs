@@ -118,6 +118,13 @@ await check('Kosztorys EXPERT z opisu: walidacja bez AI', async () => {
   const h = await get('/health');
   expect(h.body.estimateText === true, 'flaga estimateText wyłączona');
 });
+await check('Koszty podróży DE: Tankerkönig walidacja bez zużywania limitu 1/min', async () => {
+  const { status, body } = await get('/v1/fuel-prices/de?lat=48.8&lng=9.82&type=lpg');
+  expect(status === 400 && body.error === 'bad_type', `status ${status} ${body.error}`);
+  const h = await get('/health');
+  expect(typeof h.body.germanFuelPrices === 'boolean', 'brak flagi germanFuelPrices');
+  return `germanFuelPrices=${h.body.germanFuelPrices}`;
+});
 await check('Limity: 40 odczytów bazy wiedzy bez odcięcia', async () => {
   for (let i = 0; i < 40; i += 1) {
     const { status } = await get('/v1/knowledge?make=Opel&model=Vectra&year=2006&engineCode=Z19DT');
