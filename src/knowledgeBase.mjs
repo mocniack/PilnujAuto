@@ -1,0 +1,285 @@
+// Baza wiedzy o pojazdach PilnujAuto (Michał 2026-12-25).
+//
+// Fakty eksploatacyjne per model auta (marka, model, roczniki, kod
+// silnika) z instrukcji obsługi wgranych/odczytanych przez aplikację:
+// normy oleju, pojemności, płyny, ciśnienie opon, interwały. Aplikacja
+// pyta bazę PRZED AI i przed pobieraniem instrukcji; gdy modelu brak,
+// dotychczasowa ścieżka (instrukcja/AI) działa jak dotąd, a zweryfikowane
+// fakty dopisują się tutaj dla kolejnych użytkowników tego modelu.
+//
+// Zasady:
+// - tylko fakty i parametry, nigdy całe instrukcje ani długie fragmenty
+//   tekstu producenta (limit długości każdego pola);
+// - żadnych danych klientów: VIN, tablice i dokumenty są odrzucane
+//   walidacją, do bazy trafia wyłącznie marka/model/rocznik/silnik;
+// - każde pole ma źródło i datę wpisu; brak danych = brak pola,
+//   aplikacja mówi „do sprawdzenia”, baza nie zgaduje.
+//
+// Trwałość: wpis startowy (seed) jest w repozytorium
+// (knowledge-seed.json). Wpisy dopisane w czasie działania trzyma pamięć
+// serwera i plik w katalogu danych, jeśli jest zapisywalny — na Renderze
+// system plików jest ulotny, więc trwałą kopią jest eksport
+// GET /v1/knowledge/export synchronizowany na Dysk Google Michała
+// (folder „PilnujAuto — baza wiedzy o pojazdach”) i okresowo dopisywany
+// do seeda w repozytorium. Serwer nie trzyma tokenów Dysku.
+
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const SEED_PATH = join(here, 'knowledge-seed.json');
+const DATA_PATH =
+  process.env.PILNUJAUTO_KNOWLEDGE_PATH ||
+  join(process.env.PILNUJAUTO_DATA_DIR || '/tmp/pilnujauto-data', 'knowledge.json');
+
+const MAX_FACT_LEN = 160; // fakty, nie fragmenty instrukcji
+const VIN_LIKE = /\b[A-HJ-NPR-Z0-9]{17}\b/i;
+const PLATE_LIKE = /\b[A-Z]{2,3}\s?\d{4,5}\b/;
+
+export function slug(text) {
+  return String(text || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/ł/g, 'l')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function cleanFact(value) {
+  if (typeof value !== 'string') return '';
+  const text = value.replace(/\s+/g, ' ').trim();
+  if (!text || text.length > MAX_FACT_LEN) return '';
+  if (VIN_LIKE.test(text) || PLATE_LIKE.test(text)) return '';
+  return text;
+}
+
+function cleanRecord(record, maxKeys = 12) {
+  const out = {};
+  if (!record || typeof record !== 'object') return out;
+  for (const [key, value] of Object.entries(record).slice(0, maxKeys)) {
+    const name = cleanFact(key);
+    const fact = cleanFact(value);
+    if (name && fact) out[name] = fact;
+  }
+  return out;
+}
+
+/**
+ * Normalizuje i waliduje wpis bazy. Zwraca null, gdy wpis nie ma
+ * marki/modelu albo nie zawiera żadnego faktu.
+ */
+export function normalizeEntry(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const make = cleanFact(raw.make);
+  const model = cleanFact(raw.model);
+  if (!make || !model) return null;
+  const yearFrom = Number.isInteger(raw.yearFrom) ? raw.yearFrom : null;
+  const yearTo = Number.isInteger(raw.yearTo) ? raw.yearTo : null;
+  const year = Number.isInteger(raw.year) ? raw.year : null;
+  const factsRaw = raw.facts && typeof raw.facts === 'object' ? raw.facts : raw;
+  const oilRaw = factsRaw.oil && typeof factsRaw.oil === 'object' ? factsRaw.oil : {};
+  const oil = {
+    viscosity: cleanFact(oilRaw.viscosity),
+    spec: cleanFact(oilRaw.spec),
+    capacity: cleanFact(oilRaw.capacity),
+  };
+  const fluidsRaw =
+    factsRaw.fluids && typeof factsRaw.fluids === 'object' ? factsRaw.fluids : {};
+  const tyreRaw =
+    factsRaw.tyrePressure && typeof factsRaw.tyrePressure === 'object'
+      ? factsRaw.tyrePressure
+      : {};
+  const facts = {
+    oil: oil.viscosity || oil.spec || oil.capacity ? oil : null,
+    intervals: cleanRecord(factsRaw.intervals),
+    fluids: {
+      coolant: cleanFact(fluidsRaw.coolant),
+      brakeFluid: cleanFact(fluidsRaw.brakeFluid),
+      washerFluid: cleanFact(fluidsRaw.washerFluid),
+    },
+    tyrePressure: {
+      front: cleanFact(tyreRaw.front),
+      rear: cleanFact(tyreRaw.rear),
+    },
+    fuses: Array.isArray(factsRaw.fuses)
+      ? factsRaw.fuses.map(cleanFact).filter(Boolean).slice(0, 20)
+      : [],
+  };
+  const hasFact =
+    facts.oil ||
+    Object.keys(facts.intervals).length > 0 ||
+    facts.fluids.coolant ||
+    facts.fluids.brakeFluid ||
+    facts.tyrePressure.front ||
+    facts.fuses.length > 0;
+  if (!hasFact) return null;
+  return {
+    make,
+    model,
+    yearFrom: yearFrom ?? year,
+    yearTo: yearTo ?? year,
+    engineCode: cleanFact(raw.engineCode).toUpperCase(),
+    engine: cleanFact(raw.engine),
+    facts,
+    source: cleanFact(raw.source) || 'instrukcja obsługi',
+    sourceUrl:
+      typeof raw.sourceUrl === 'string' && /^https:\/\//i.test(raw.sourceUrl)
+        ? raw.sourceUrl.slice(0, 300)
+        : '',
+    updatedAt:
+      typeof raw.updatedAt === 'string' && !Number.isNaN(Date.parse(raw.updatedAt))
+        ? raw.updatedAt
+        : new Date().toISOString(),
+    contributions: Number.isInteger(raw.contributions) ? raw.contributions : 1,
+  };
+}
+
+export function entryKey(entry) {
+  return [
+    slug(entry.make),
+    slug(entry.model),
+    entry.yearFrom ?? '',
+    entry.yearTo ?? '',
+    slug(entry.engineCode),
+  ].join('|');
+}
+
+function yearMatches(entry, year) {
+  if (!year) return true;
+  if (entry.yearFrom && year < entry.yearFrom) return false;
+  if (entry.yearTo && year > entry.yearTo) return false;
+  return true;
+}
+
+/** Łączy fakty: uzupełnia braki, istniejących wartości nie nadpisuje. */
+export function mergeEntries(existing, incoming) {
+  const merged = JSON.parse(JSON.stringify(existing));
+  const a = merged.facts;
+  const b = incoming.facts;
+  if (!a.oil && b.oil) a.oil = b.oil;
+  else if (a.oil && b.oil) {
+    for (const field of ['viscosity', 'spec', 'capacity'])
+      if (!a.oil[field] && b.oil[field]) a.oil[field] = b.oil[field];
+  }
+  for (const [name, value] of Object.entries(b.intervals))
+    if (!a.intervals[name]) a.intervals[name] = value;
+  for (const field of ['coolant', 'brakeFluid', 'washerFluid'])
+    if (!a.fluids[field] && b.fluids[field]) a.fluids[field] = b.fluids[field];
+  for (const field of ['front', 'rear'])
+    if (!a.tyrePressure[field] && b.tyrePressure[field])
+      a.tyrePressure[field] = b.tyrePressure[field];
+  for (const fuse of b.fuses) if (!a.fuses.includes(fuse)) a.fuses.push(fuse);
+  if (!merged.engine && incoming.engine) merged.engine = incoming.engine;
+  merged.contributions = (merged.contributions || 1) + 1;
+  merged.updatedAt = new Date().toISOString();
+  return merged;
+}
+
+export class KnowledgeBase {
+  constructor({ seedPath = SEED_PATH, dataPath = DATA_PATH } = {}) {
+    this.entries = new Map();
+    this.dataPath = dataPath;
+    for (const path of [seedPath, dataPath]) {
+      try {
+        const parsed = JSON.parse(readFileSync(path, 'utf8'));
+        const list = Array.isArray(parsed) ? parsed : parsed.entries || [];
+        for (const raw of list) {
+          const entry = normalizeEntry(raw);
+          if (!entry) continue;
+          const key = entryKey(entry);
+          this.entries.set(
+            key,
+            this.entries.has(key)
+              ? mergeEntries(this.entries.get(key), entry)
+              : entry,
+          );
+        }
+      } catch {
+        // Brak pliku = pusta baza startowa, nie błąd serwera.
+      }
+    }
+  }
+
+  /** Szuka wpisu dla auta; dokładny kod silnika ma pierwszeństwo. */
+  find({ make, model, year, engineCode }) {
+    const wantedMake = slug(make);
+    const wantedModel = slug(model);
+    const wantedCode = slug(engineCode);
+    let fallback = null;
+    for (const entry of this.entries.values()) {
+      if (slug(entry.make) !== wantedMake) continue;
+      if (slug(entry.model) !== wantedModel) continue;
+      if (!yearMatches(entry, year)) continue;
+      if (wantedCode && slug(entry.engineCode) === wantedCode) return entry;
+      if (!entry.engineCode && !fallback) fallback = entry;
+      if (!wantedCode && !fallback) fallback = entry;
+    }
+    return fallback;
+  }
+
+  /** Dopisuje/uzupełnia wpis; zwraca zapisany wpis albo null. */
+  contribute(raw) {
+    const entry = normalizeEntry(raw);
+    if (!entry) return null;
+    const key = entryKey(entry);
+    const saved = this.entries.has(key)
+      ? mergeEntries(this.entries.get(key), entry)
+      : entry;
+    this.entries.set(key, saved);
+    this.persist();
+    return saved;
+  }
+
+  persist() {
+    try {
+      mkdirSync(dirname(this.dataPath), { recursive: true });
+      writeFileSync(this.dataPath, JSON.stringify(this.exportJson(), null, 2));
+    } catch {
+      // Ulotny system plików: trwała kopia idzie eksportem na Dysk.
+    }
+  }
+
+  exportJson() {
+    return {
+      name: 'PilnujAuto — baza wiedzy o pojazdach',
+      exportedAt: new Date().toISOString(),
+      entries: [...this.entries.values()].sort((a, b) =>
+        entryKey(a).localeCompare(entryKey(b)),
+      ),
+    };
+  }
+
+  exportCsv() {
+    const esc = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+    const rows = [
+      [
+        'marka', 'model', 'rocznik_od', 'rocznik_do', 'kod_silnika', 'silnik',
+        'olej_lepkosc', 'olej_norma', 'olej_pojemnosc', 'plyn_chlodniczy',
+        'plyn_hamulcowy', 'cisnienie_przod', 'cisnienie_tyl', 'interwaly',
+        'zrodlo', 'zrodlo_url', 'aktualizacja',
+      ].join(';'),
+    ];
+    for (const e of this.exportJson().entries) {
+      rows.push(
+        [
+          e.make, e.model, e.yearFrom ?? '', e.yearTo ?? '', e.engineCode,
+          e.engine, e.facts.oil?.viscosity ?? '', e.facts.oil?.spec ?? '',
+          e.facts.oil?.capacity ?? '', e.facts.fluids.coolant,
+          e.facts.fluids.brakeFluid, e.facts.tyrePressure.front,
+          e.facts.tyrePressure.rear,
+          Object.entries(e.facts.intervals)
+            .map(([name, value]) => `${name}: ${value}`)
+            .join(', '),
+          e.source, e.sourceUrl, e.updatedAt,
+        ]
+          .map(esc)
+          .join(';'),
+      );
+    }
+    return rows.join('\n') + '\n';
+  }
+}
+
+export const knowledgeBase = new KnowledgeBase();
