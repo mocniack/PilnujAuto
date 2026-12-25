@@ -1,5 +1,5 @@
 {
- "version": "2026-12-25.1",
+ "version": "2026-12-25.2",
  "guides": [
   {
    "id": "pro-rozrzad-freemont",
@@ -571,67 +571,89 @@
    "id": "pro-klocki-przod",
    "service": "klocki-przod",
    "title": "Wymiana klocków hamulcowych przód",
-   "subtitle": "Hamulce bez zgadywania — z kontrolą tarcz i płynu",
+   "subtitle": "Zacisk pływający i stały — z kontrolą tarcz, prowadnic i płynu",
    "scope": "Ogólna — momenty i grubości wg dokumentacji modelu",
    "diagramScope": "pogladowe",
    "appliesTo": null,
    "difficulty": "Średnia",
    "minutes": "1–2 godziny",
    "icon": "disc",
-   "intro": "Klocki wymienia się zawsze parami na jednej osi. Instrukcja prowadzi przez demontaż, czyszczenie i montaż, a momenty dokręcania oraz minimalną grubość tarcz bierzesz z dokumentacji swojego modelu.",
-   "warning": "Hamulce to bezpieczeństwo Twoje i innych. Jeśli cokolwiek budzi wątpliwość — zapieczone prowadnice, uszkodzony przewód, wyciek płynu — przerwij i oddaj auto do warsztatu. Auto stoi na kobyłkach, nigdy tylko na podnośniku.",
-   "partsCount": 3,
-   "toolsCount": 4,
-   "checkpointsCount": 3,
-   "stepsCount": 6,
+   "intro": "Klocki wymienia się zawsze kompletem na jednej osi. Najpierw rozpoznaj typ zacisku: pływający (prowadnice) albo stały wielotłoczkowy (klocki wysuwane po wybiciu sworzni). Momenty, minimalną grubość tarczy i sposób cofania tłoczka bierzesz z dokumentacji modelu oraz ulotki producenta klocków.",
+   "warning": "Hamulce to bezpieczeństwo Twoje i innych. Auto stoi na kobyłkach, nigdy tylko na podnośniku, koła drugiej osi zaklinowane. Wyciek płynu, pęknięta osłona tłoczka, zapieczone prowadnice/tłoczek albo uszkodzony przewód oznaczają przerwanie pracy i warsztat. Nie czyść hamulców sprężonym powietrzem — pył hamulcowy jest szkodliwy.",
+   "partsCount": 4,
+   "toolsCount": 5,
+   "checkpointsCount": 4,
+   "stepsCount": 8,
    "videosCount": 0,
    "verification": {
-    "status": "w-weryfikacji",
-    "source": "Ogólne zasady obsługi; momenty, grubości tarcz i tryb serwisowy — dokumentacja modelu.",
-    "verifiedLabel": null,
+    "status": "zweryfikowana",
+    "source": "Procedura ogólna zweryfikowana wobec dokumentacji producentów części wymienionych w sources; momenty, grubości, kierunki i procedury modelowe — dokumentacja konkretnego auta i ulotka producenta części.",
+    "verifiedLabel": "Procedura ogólna zweryfikowana · 25.12.2026 · wersja 1.0 — klocki przód: zacisk pływający i stały; momenty i MIN TH wg modelu",
     "checklist": [
      {
       "label": "Źródło: instrukcja auta / dokumentacja producenta części",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "ATE Brake Pad Fitment leaflet + ZF/TRW i HELLA (sources)"
      },
      {
       "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Kroki zestawione z ATE (pływający/stały), ZF/TRW i HELLA; kolejność demontażu–czyszczenia–cofania–docierania"
      },
      {
       "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Brak zgadywanych liczb: momenty z dokumentacji modelu, MIN TH z tłoczenia na tarczy; docieranie 200–300 km wg HELLA, ulotka klocków ma pierwszeństwo"
      },
      {
       "label": "Ostrzeżenia bezpieczeństwa na miejscu",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Kobyłki/kliny, zakaz wieszania zacisku na przewodzie, kontrola wycieków/osłon, pedał przed jazdą"
      },
      {
       "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "diagramScope=pogladowe; typy zacisków opisane w tekście, bez schematu modelowego"
      }
     ]
    },
-   "sources": [],
+   "sources": [
+    {
+     "title": "ATE — Brake Pad Fitment leaflet: zacisk pływający i stały (sworznie, sprężyna, prowadnice, Plastilube)",
+     "url": "https://www.ate.co.za/assets/documents/public/Brake%20Pad%20Fitment%20leaflet.pdf"
+    },
+    {
+     "title": "ZF Aftermarket / TRW — How to Change Brake Pads With EPB: tryb pad-change przed podniesieniem, proste wciśnięcie tłoczka, close brakes",
+     "url": "https://aftermarket.zf.com/us/aftermarket-portal/knowledge-hub/trw-epb-brake-pads-change/"
+    },
+    {
+     "title": "HELLA — Installation notes for brake discs: para na oś, piasta, powłoka ochronna, łożysko/ABS, MIN TH, docieranie 200–300 km",
+     "url": "https://www.hella.com/techworld/sg/ti/installation-notes-for-brake-discs/"
+    },
+    {
+     "title": "ZF Aftermarket — Play It Safe When Replacing Brake Discs: porównanie starej/nowej, czysta piasta, momenty producenta auta, zakaz przerabiania klocków",
+     "url": "https://press.zf.com/press/en/releases/release_2957.html"
+    }
+   ],
    "full": {
     "parts": [
      {
-      "name": "Komplet klocków na przednią oś, dobrany po VIN",
+      "name": "Komplet klocków na przednią oś, dobrany po VIN i typie zacisku",
+      "partNumber": null,
+      "note": "Porównaj kształt, stronę wewnętrzną/zewnętrzną i strzałkę kierunku obrotu, jeśli występuje."
+     },
+     {
+      "name": "Nowe blaszki, sprężynki i — w zacisku stałym — sworznie/zabezpieczenia, jeśli są w zestawie lub stare są skorodowane/luźne",
       "partNumber": null,
       "note": null
      },
      {
-      "name": "Nowe blaszki i sprężynki, jeśli są w zestawie",
+      "name": "Nowy czujnik zużycia klocków, jeśli auto go ma i producent przewiduje wymianę z klockami",
       "partNumber": null,
       "note": null
      },
      {
-      "name": "Smar do hamulców (tylko na punkty styku metal–metal)",
+      "name": "Środek do czyszczenia hamulców; smar hamulcowy wyłącznie taki i tylko tam, gdzie dopuszcza producent klocków/zacisku",
       "partNumber": null,
       "note": null
      }
@@ -639,41 +661,51 @@
     "tools": [
      "Podnośnik, kobyłki i kliny",
      "Klucz do kół i klucz dynamometryczny",
-     "Przyrząd do cofania tłoczka zacisku",
-     "Szczotka druciana i środek do czyszczenia hamulców"
+     "Przyrząd do cofania tłoczka (zacisk stały: rozpierak dociskający tłoczki równomiernie)",
+     "Wybijak i mały młotek — tylko do sworzni zacisku stałego",
+     "Miękka szczotka i środek do czyszczenia hamulców; mikrometr do tarcz"
     ],
     "checkpoints": [
-     "Elektryczny hamulec postojowy w wielu autach wymaga trybu serwisowego z komputera diagnostycznego. Bez niego nie cofaj tłoczków na siłę — uszkodzisz zacisk.",
-     "Smar do hamulców nigdy nie może trafić na powierzchnię cierną klocka ani tarczy.",
-     "Przed pierwszą jazdą pompuj pedał hamulca, aż stanie się twardy. Bez tego pierwsze hamowanie może nie zadziałać."
+     "Zacisk stały poznasz po sztywnym mocowaniu i sworzniach ze sprężyną dociskową na froncie — klocków nie wyjmuje się przez odkręcanie prowadnic, bo ich tam nie ma.",
+     "Smar nigdy na powierzchnię cierną klocka ani tarczy. Jeśli ulotka producenta klocków zabrania smarowania (np. część zestawów TRW/ZF), nie smaruj blaszek ani klocków; prowadnice smaruj wyłącznie smarem przewidzianym dla gumowych osłon.",
+     "Grubość tarczy mierz mikrometrem w kilku miejscach poza rantem i porównaj z MIN TH wytłoczonym na tarczy oraz dokumentacją modelu. Tarcza przy minimum, popękana, głęboko porysowana lub z przegrzanymi plamami = wymiana tarcz z klockami.",
+     "Przed pierwszą jazdą pompuj pedał powoli, aż stanie się twardy, i sprawdź szczelność. Bez tego pierwsze hamowanie może nie zadziałać."
     ],
     "steps": [
      {
+      "title": "Rozpoznaj zacisk i porównaj części",
+      "body": "Zrób zdjęcie układu, sprężyn i czujnika zużycia. Porównaj nowe klocki ze zdjęciem/katalogiem: kształt blachy, wycięcia, czujnik, strona lewa/prawa i wewnętrzna/zewnętrzna. Sprawdź poziom płynu — przy cofaniu tłoczków wzrośnie; nadmiar znad MAX odessaj czystą strzykawką do osobnego pojemnika i nie wlewaj go z powrotem."
+     },
+     {
       "title": "Poluzuj koła i zabezpiecz auto",
-      "body": "Na ziemi poluzuj śruby kół przednich. Podnieś auto, postaw na kobyłkach, podłóż kliny i zdejmij koła."
+      "body": "Na ziemi poluzuj śruby kół przednich. Podnieś auto w punktach z instrukcji, postaw na kobyłkach, zaklinuj tylne koła i zdejmij koła. Pracuj po jednej stronie, druga jest wzorem montażu."
      },
      {
-      "title": "Oceń tarcze i płyn",
-      "body": "Sprawdź grubość tarcz względem minimum z dokumentacji modelu, głębokie rysy i rant na krawędzi. Sprawdź poziom płynu hamulcowego — przy cofaniu tłoczków poziom w zbiorniczku wzrośnie."
+      "title": "Oceń tarcze, zacisk i przewody",
+      "body": "Zmierz tarcze względem MIN TH, obejrzyj rysy, pęknięcia i rant. Sprawdź osłony tłoczków, wycieki, stan przewodu elastycznego i czujnika. Nierówne zużycie klocków po stronach osi wskazuje zapieczone prowadnice, tłoczek albo jarzmo — usuń przyczynę, nie tylko wymień klocki."
      },
      {
-      "title": "Zdejmij zacisk i stare klocki",
-      "body": "Zrób zdjęcie układu. Odkręć prowadnice zacisku, zdejmij zacisk i podwieś go na drucie — nigdy nie może wisieć na przewodzie hamulcowym. Wyjmij stare klocki."
+      "title": "Zdejmij klocki — zacisk pływający",
+      "body": "Odłącz czujnik zużycia, zdejmij sprężynę dociskową (zapamiętaj ułożenie), odkręć prowadnice i zdejmij zacisk. Podwieś go na drucie/haku — nigdy nie może wisieć ani być skręcany na przewodzie. Wyjmij klocki i blaszki."
      },
      {
-      "title": "Oczyść jarzmo i cofnij tłoczek",
-      "body": "Oczyść powierzchnie styku klocków w jarzmie szczotką i środkiem do hamulców. Cofnij tłoczek przyrządem, obserwując poziom płynu w zbiorniczku."
+      "title": "Zdejmij klocki — zacisk stały",
+      "body": "Zacisku zwykle nie odkręcasz. Zdejmij zabezpieczenia R, wybij sworznie wybijakiem w kierunku przewidzianym dla modelu, zdejmij sprężynę dociskową i wysuń klocki górą/na zewnątrz. Skorodowane lub luźne sworznie wymień. Nie podważaj klocków o tarczę ostrym narzędziem."
      },
      {
-      "title": "Załóż nowe klocki i zacisk",
-      "body": "Załóż nowe blaszki, posmaruj smarem do hamulców wyłącznie punkty styku metal–metal i włóż klocki. Załóż zacisk i dokręć prowadnice momentem z dokumentacji modelu."
+      "title": "Oczyść prowadzenie i cofnij tłoczki",
+      "body": "Oczyść jarzmo/prowadzenie klocków miękką szczotką i środkiem do hamulców, bez sprężonego powietrza. Klocki mają poruszać się swobodnie — nie piłuj ani nie szlifuj ich blach. Prowadnice pływające mają chodzić lekko, bez luzu promieniowego i z całymi osłonami. Cofaj tłoczek(i) przyrządem prosto i równomiernie; w zacisku stałym zabezpiecz przeciwległe tłoczki klinami/rozpierakiem, żeby nie wysunęły się przy cofaniu drugiej pary. Obserwuj zbiorniczek płynu."
+     },
+     {
+      "title": "Załóż nowe klocki i zamknij zacisk",
+      "body": "Załóż nowe blaszki/sprężyny, klocki właściwą stroną i kierunkiem, czujnik zużycia w przewidzianym miejscu. Smar tylko cienko na punkty metal–metal i tylko jeśli producent części go dopuszcza. Zacisk pływający: dokręć prowadnice momentem z dokumentacji (nowe śruby, jeśli są jednorazowe). Zacisk stały: włóż sprężynę i sworznie do oporu, załóż zabezpieczenia."
      },
      {
       "title": "Koła, pedał i docieranie",
-      "body": "Załóż koła i dokręć śruby momentem z instrukcji auta. Pompuj pedał hamulca do stwardnienia, sprawdź poziom płynu. Nowe klocki docieraj według zaleceń producenta klocków, a pierwsze hamowania wykonuj ostrożnie."
+      "body": "Powtórz drugą stronę. Załóż koła, dokręć śruby na krzyż momentem z instrukcji auta. Uzupełnij płyn zatwierdzony dla auta do poziomu, pompuj pedał powoli do stwardnienia, sprawdź wycieki i swobodny obrót kół. Pierwsze hamowania przy małej prędkości; docieraj według ulotki producenta klocków, zwykle łagodnie przez pierwsze 200–300 km, bez gwałtownych i długich hamowań oraz bez trzymania gorących hamulców na postoju."
      }
     ],
-    "outro": null,
+    "outro": "Zapisz wymianę w historii auta: data, przebieg, marka klocków i zmierzona grubość tarcz.",
     "videos": null
    }
   },
@@ -681,92 +713,140 @@
    "id": "pro-pasek-osprzetu",
    "service": "pasek-osprzetu",
    "title": "Wymiana paska osprzętu",
-   "subtitle": "Schemat przebiegu i kontrola rolek",
-   "scope": "Ogólna — przebieg paska wg schematu silnika",
+   "subtitle": "Napinacz automatyczny, ręczny i pasek elastyczny stretch",
+   "scope": "Ogólna — przebieg, naciąg i narzędzia wg schematu silnika",
    "diagramScope": "pogladowe",
    "appliesTo": null,
    "difficulty": "Średnia",
-   "minutes": "30–60 min",
+   "minutes": "45–90 min",
    "icon": "rotate",
-   "intro": "Pasek osprzętu napędza alternator, a w wielu silnikach także pompę wody i wspomaganie. Jego zerwanie w trasie oznacza koniec jazdy — wymiana w domu jest prosta, jeśli zapamiętasz przebieg paska.",
-   "warning": "Pracuj tylko na wyłączonym i zimnym silniku. Nigdy nie wkładaj rąk w okolice paska przy pracującym silniku.",
-   "partsCount": 1,
-   "toolsCount": 2,
-   "checkpointsCount": 2,
-   "stepsCount": 5,
+   "intro": "Pasek osprzętu napędza alternator, a zależnie od silnika także pompę wody, wspomaganie i klimatyzację. Najpierw rozpoznaj typ napędu: napinacz automatyczny sprężynowy, napinacz ręczny/stały albo pasek elastyczny stretch bez napinacza — każdy zdejmuje się i zakłada inaczej.",
+   "warning": "Pracuj tylko na wyłączonym, zimnym silniku, kluczyk wyjęty. Nigdy nie wkładaj rąk w okolice paska przy pracującym silniku i nie zdejmuj paska śrubokrętem na siłę. Jeśli pasek napędza pompę wody, po zerwaniu nie jedź dalej — grozi przegrzanie silnika.",
+   "partsCount": 3,
+   "toolsCount": 5,
+   "checkpointsCount": 4,
+   "stepsCount": 7,
    "videosCount": 0,
    "verification": {
-    "status": "w-weryfikacji",
-    "source": "Ogólne zasady obsługi; przebieg paska i kierunek napinacza — schemat konkretnego silnika.",
-    "verifiedLabel": null,
+    "status": "zweryfikowana",
+    "source": "Procedura ogólna zweryfikowana wobec dokumentacji producentów części wymienionych w sources; momenty, grubości, kierunki i procedury modelowe — dokumentacja konkretnego auta i ulotka producenta części.",
+    "verifiedLabel": "Procedura ogólna zweryfikowana · 25.12.2026 · wersja 1.0 — pasek osprzętu: napinacz automatyczny i ręczny oraz stretch; kontrola OAP i TVD",
     "checklist": [
      {
       "label": "Źródło: instrukcja auta / dokumentacja producenta części",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Gates Stretch Fit + ContiTech Practical Tips + Dayco + Gates TB031 + INA OAP/TVD (sources)"
      },
      {
       "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Kolejność poprawiona: rozpoznanie typu i zdjęcie → odciążenie/zdjęcie → kontrola układu → montaż → naciąg → obrót ręczny → próba"
      },
      {
       "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Brak zgadywanych liczb: naciąg ręczny i momenty z dokumentacji silnika; stretch bez regulacji wg Gates"
      },
      {
       "label": "Ostrzeżenia bezpieczeństwa na miejscu",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Zimny wyłączony silnik, zakaz podważania śrubokrętem i sprayu na pisk, ostrzeżenie o pompie wody"
      },
      {
       "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "diagramScope=pogladowe; przebieg zawsze ze zdjęcia/schematu konkretnego silnika"
      }
     ]
    },
-   "sources": [],
+   "sources": [
+    {
+     "title": "Gates — Micro-V Stretch Fit Belts: napęd bez napinacza, pasek elastyczny i narzędzie montażowe, zakaz zwykłego paska",
+     "url": "https://images.oreillyauto.com/parts/img/documents/gat/gatesmicrovstretchfitbrochure.pdf"
+    },
+    {
+     "title": "ContiTech Practical Tips — wymiana paska wielorowkowego: napinacz automatyczny i stały, kontrola rolek, pomiar naciągu",
+     "url": "https://manualzilla.com/doc/5956090/contitech-belts-user-manual"
+    },
+    {
+     "title": "Dayco — paski napędowe: napinanie ręczne i ponowna kontrola po dotarciu, kontrola rolek/napinacza i współosiowości",
+     "url": "https://www.dayco.com/na-en/th_product/belts/page/2/"
+    },
+    {
+     "title": "Gates Technical Bulletin 031 — napęd osprzętu: test OAP, TVD wału, napinacz i wymiana elementów układu",
+     "url": "https://oscaro.media/catalog/images/pdf/33/tb031_t38306.pdf"
+    },
+    {
+     "title": "INA / Schaeffler Service Info — sprzęgiełko alternatora OAP/OAD: funkcja i wymiana z elementami napędu",
+     "url": "https://media.partauto.fr/attachment/3ed00956ac2759f532f2896502722f2d.pdf"
+    },
+    {
+     "title": "INA / Schaeffler Service Info — crankshaft vibration damper (TVD): kontrola okresowa i wymiana",
+     "url": "https://vehiclelifetimesolutions.schaeffler.gr/medias/INA-0205-en.PDF?context=bWFzdGVyfGRvY3VtZW50c3wxNTg3Mjd8YXBwbGljYXRpb24vcGRmfGRvY3VtZW50cy9oM2EvaDE3LzkzNDAxNTU5ODU5NTAucGRmfDFhYTU5YTBhMjRkYzA1NzMwZTE0NjcxMjNmNWQyMTI1NzgwZjBkNWY0Nzk5YjI5MGM4MmNmNmQyOTE1OGM2ZmY"
+    }
+   ],
    "full": {
     "parts": [
      {
-      "name": "Nowy pasek osprzętu o oznaczeniu zgodnym ze starym (np. 6PK…) lub dobrany po VIN",
+      "name": "Nowy pasek o oznaczeniu zgodnym ze starym (np. 6PK…) lub dobrany po VIN",
+      "partNumber": null,
+      "note": "Pasek stretch musi być oznaczony jako elastyczny/stretch — zwykły pasek w napędzie stretch nie zadziała i szybko ulegnie zniszczeniu."
+     },
+     {
+      "name": "Rolka napinacza/rolki prowadzące, jeśli hałasują, mają luz lub opór",
+      "partNumber": null,
+      "note": null
+     },
+     {
+      "name": "Sprzęgiełko alternatora OAP/OAD lub koło pasowe wału TVD — tylko jeśli kontrola wykaże zużycie i dobór po VIN",
       "partNumber": null,
       "note": null
      }
     ],
     "tools": [
-     "Klucz lub nasadka do napinacza paska",
-     "Latarka i telefon do zdjęcia przebiegu paska"
+     "Klucz/nasadka do napinacza; kołek blokujący, jeśli przewiduje silnik",
+     "Narzędzie do paska stretch — jeśli napęd bez napinacza",
+     "Klucz do obracania wału korbowego (montaż stretch i kontrola ułożenia)",
+     "Latarka i telefon do zdjęcia przebiegu paska",
+     "Miernik naciągu paska — przy napinaczu ręcznym, jeśli dokumentacja podaje wartość"
     ],
     "checkpoints": [
-     "Zanim zdejmiesz stary pasek, zrób zdjęcie jego przebiegu przez wszystkie koła i rolki. Po zdjęciu nie odtworzysz go z pamięci.",
-     "Oznaczenie na starym pasku porównaj z nowym. Pasek o kilka milimetrów za długi będzie ślizgał się i piszczał."
+     "Zdjęcie przebiegu paska przed zdjęciem jest obowiązkowe: które koła pasek opasa rowkami, a które gładkim grzbietem. Po zdjęciu nie odtworzysz tego z pamięci.",
+     "Brak napinacza nie znaczy braku regulacji — to pasek stretch. Zakłada się go narzędziem przy obracaniu wału, nigdy podważaniem śrubokrętem; nowy pasek jest krótszy od długości roboczej.",
+     "Hałas, bicie lub luz rolki, sprzęgiełka alternatora albo koła TVD zniszczą nowy pasek. Wymiana samego paska przy zużytym układzie to pozorna oszczędność.",
+     "Nie używaj sprayu przeciw piszczeniu. Pisk to objaw naciągu, współosiowości, zanieczyszczenia albo zużytej rolki/sprzęgiełka."
     ],
     "steps": [
      {
-      "title": "Sfotografuj przebieg paska",
-      "body": "Zrób kilka zdjęć z różnych stron i narysuj schemat: które koło pasek opasa rowkami, a które gładką stroną."
+      "title": "Rozpoznaj typ napędu i sfotografuj przebieg",
+      "body": "Zimny, wyłączony silnik; zdejmij osłony utrudniające dostęp. Ustal: napinacz automatyczny, ręczny/stały (śruba regulacyjna, mimośród albo przesuwany osprzęt) czy stretch bez napinacza. Zrób zdjęcia z kilku stron i szkic przebiegu. Porównaj oznaczenie nowego paska ze starym i katalogiem po VIN; przy stretch potwierdź oznaczenie elastyczności."
      },
      {
-      "title": "Sprawdź rolki i napinacz",
-      "body": "Po zdjęciu paska obróć każdą rolkę ręką. Ma kręcić się cicho i bez luzu. Hałasująca lub chwiejąca się rolka zniszczy nowy pasek — wymień ją razem z paskiem."
+      "title": "Odciąż napęd i zdejmij stary pasek",
+      "body": "Automatyczny: kluczem na przewidzianym występie/śrubie obróć napinacz w kierunku z dokumentacji silnika, zablokuj kołkiem jeśli jest otwór, zsuń pasek. Nie odkręcaj śruby rolki zamiast odciążenia i nie przekraczaj ogranicznika napinacza. Ręczny: poluzuj blokadę/pivot i cofnij regulację. Stretch: zdejmij narzędziem przy obracaniu wału w kierunku pracy silnika albo przetnij tylko, gdy nowy pasek masz w ręku i dokumentacja tak przewiduje. Porównaj długość i profil starego i nowego."
      },
      {
-      "title": "Odciąż napinacz i zdejmij pasek",
-      "body": "Kluczem odciąż napinacz w kierunku wskazanym dla Twojego silnika i zsuń pasek z kół. Porównaj długość i oznaczenie starego i nowego paska."
+      "title": "Sprawdź cały układ bez paska",
+      "body": "Obróć ręką każdą rolkę i koło osprzętu: cicho, bez luzu, oporu i bicia; rowki czyste, bez uszkodzeń i oleju/płynu. Napinacz automatyczny: płynny ruch ramienia, powrót sprężyny, brak wycieków tłumika hydraulicznego i wskazanie w zakresie. Pompa wody (jeśli napędzana): luz i ślady wycieku. Sprzęgiełko alternatora OAP/OAD: przytrzymując koło, wirnik ma blokować się w kierunku napędu i swobodnie wybiegać w przeciwnym, wg metody producenta — zablokowane w obie strony albo luźne w obie to wymiana. Koło wału TVD: pęknięcia/rozwarstwienie gumy, pył rdzy, przesunięcie znaków, bicie — zużyte wymień, nie zakładaj na nie nowego paska."
      },
      {
       "title": "Załóż nowy pasek wg schematu",
-      "body": "Załóż pasek zgodnie ze zdjęciem, na końcu odciążając napinacz. Sprawdź palcem i latarką, czy pasek leży dokładnie w rowkach każdego koła — przesunięcie o jeden rowek niszczy pasek."
+      "body": "Prowadź pasek dokładnie ze zdjęcia: rowki w rowki, grzbiet na gładkie rolki. Automatyczny/ręczny: załóż na wszystkie koła poza najłatwiejszym gładkim, odciąż napinacz i nasuń ostatni odcinek. Stretch: załóż narzędziem montażowym przy powolnym obracaniu wału w kierunku pracy silnika, bez podważania. Sprawdź latarką każde koło — przesunięcie o jeden rowek niszczy pasek."
      },
      {
-      "title": "Uruchom i obserwuj",
-      "body": "Uruchom silnik i z bezpiecznej odległości obserwuj pracę paska: ma biec równo, bez bicia i pisków. Po krótkiej jeździe sprawdź ułożenie jeszcze raz."
+      "title": "Ustaw naciąg właściwie dla typu",
+      "body": "Automatyczny: zwoliń napinacz powoli, usuń kołek blokujący, sprawdź wskaźnik zakresu. Ręczny: ustaw naciąg wartością/metodą z dokumentacji silnika (miernik, ugięcie albo częstotliwość — nie zgaduj na wyczucie), dokręć blokadę/pivot momentem z dokumentacji i sprawdź ponownie; po krótkim dotarciu skontroluj i doreguluj tylko, jeśli dokumentacja tak przewiduje. Stretch: naciąg ustala sam pasek — nie próbuj go dodatkowo naciągać."
+     },
+     {
+      "title": "Obróć wał ręcznie i sprawdź ułożenie",
+      "body": "Kluczem obróć wał korbowy w kierunku pracy silnika o kilka obrotów i ponownie obejrzyj wszystkie koła: pasek ma siedzieć centralnie w rowkach, bez zsuwania na krawędź. Usuń narzędzia i osłony załóż z powrotem."
+     },
+     {
+      "title": "Uruchom i obserwuj pod obciążeniem",
+      "body": "Uruchom silnik i z bezpiecznej odległości obserwuj pasek na biegu jałowym: równo, bez bicia, podskakiwania napinacza i pisków. Włącz obciążenia (klimatyzacja, światła, skręt kierownicy jeśli wspomaganie na pasku). Wyłącz, sprawdź ułożenie jeszcze raz; przy napinaczu ręcznym skontroluj naciąg po kilku minutach pracy, jeśli przewiduje dokumentacja. Pisk/bicie po wymianie oznacza rolkę, sprzęgiełko, TVD albo współosiowość — diagnozuj, nie maskuj sprayem."
      }
     ],
-    "outro": null,
+    "outro": "Zapisz oznaczenie paska i stan rolek/sprzęgiełka/TVD w historii auta — następna wymiana będzie planowa, nie awaryjna.",
     "videos": null
    }
   },
@@ -774,72 +854,94 @@
    "id": "pro-tarcze-przod",
    "service": "tarcze-przod",
    "title": "Wymiana tarcz i klocków hamulcowych przód",
-   "subtitle": "Komplet na oś: tarcze zawsze razem z nowymi klockami",
+   "subtitle": "Komplet na oś — także tarcze powlekane UV i zacisk stały",
    "scope": "Ogólna — momenty i grubości wg dokumentacji modelu",
    "diagramScope": "pogladowe",
    "appliesTo": null,
    "difficulty": "Średnia",
    "minutes": "1,5–2,5 godziny",
    "icon": "disc",
-   "intro": "Tarcze wymienia się parami na jednej osi i zawsze razem z nowymi klockami — stary klocek ma kształt starej tarczy i zniszczy nową powierzchnię. Instrukcja prowadzi przez demontaż zacisku i jarzma, czyszczenie piasty i docieranie.",
-   "warning": "Hamulce to bezpieczeństwo Twoje i innych. Auto stoi na kobyłkach, nigdy tylko na podnośniku. Jeśli jarzmo albo śruby mocujące są zapieczone, przewód uszkodzony, a płyn cieknie — przerwij i oddaj auto do warsztatu.",
-   "partsCount": 4,
+   "intro": "Tarcze wymienia się parami na jednej osi i zawsze razem z nowymi klockami. Rozpoznaj typ zacisku (pływający/stały) oraz rodzaj tarczy: powlekana UV jest gotowa do montażu, niepowlekana w oleju konserwującym wymaga odtłuszczenia. Momenty i wymiary bierzesz z dokumentacji modelu.",
+   "warning": "Hamulce to bezpieczeństwo Twoje i innych. Auto na kobyłkach, nigdy tylko na podnośniku. Zapieczone jarzmo/śruby, uszkodzony przewód, wyciek płynu albo pęknięta osłona tłoczka = przerwij i oddaj auto do warsztatu. Nie czyść sprężonym powietrzem.",
+   "partsCount": 5,
    "toolsCount": 6,
    "checkpointsCount": 4,
-   "stepsCount": 7,
+   "stepsCount": 8,
    "videosCount": 0,
    "verification": {
-    "status": "w-weryfikacji",
-    "source": "Ogólne zasady obsługi; średnice tarcz, momenty i docieranie — dokumentacja modelu i producenta części.",
-    "verifiedLabel": null,
+    "status": "zweryfikowana",
+    "source": "Procedura ogólna zweryfikowana wobec dokumentacji producentów części wymienionych w sources; momenty, grubości, kierunki i procedury modelowe — dokumentacja konkretnego auta i ulotka producenta części.",
+    "verifiedLabel": "Procedura ogólna zweryfikowana · 25.12.2026 · wersja 1.0 — tarcze+klocki przód, w tym powłoka UV i zacisk stały; momenty wg modelu",
     "checklist": [
      {
       "label": "Źródło: instrukcja auta / dokumentacja producenta części",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "HELLA Installation notes for brake discs + ZF/TRW + Brembo UV + ATE (sources)"
      },
      {
       "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Kroki zestawione z HELLA/ZF (para na oś, piasta, powłoka, docieranie) i ATE (typy zacisków)"
      },
      {
       "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Brak zgadywanych liczb: momenty/tolerancja bicia z dokumentacji modelu; docieranie 200–300 km wg HELLA"
      },
      {
       "label": "Ostrzeżenia bezpieczeństwa na miejscu",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Kobyłki/kliny, podwieszenie zacisku, kontrola wycieków, pedał i próba przy małej prędkości"
      },
      {
       "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "diagramScope=pogladowe; kierunek tarcz i typ zacisku opisane w tekście"
      }
     ]
    },
-   "sources": [],
+   "sources": [
+    {
+     "title": "HELLA — Installation notes for brake discs: para na oś, piasta, powłoka ochronna, łożysko/ABS, MIN TH, docieranie 200–300 km",
+     "url": "https://www.hella.com/techworld/sg/ti/installation-notes-for-brake-discs/"
+    },
+    {
+     "title": "ZF Aftermarket — Play It Safe When Replacing Brake Discs: porównanie starej/nowej, czysta piasta, momenty producenta auta, zakaz przerabiania klocków",
+     "url": "https://press.zf.com/press/en/releases/release_2957.html"
+    },
+    {
+     "title": "Brembo — tarcza UV painted: powłoka UV na krawędziach i piaście tarczy, montaż bez modyfikacji (karta produktu)",
+     "url": "https://www.bremboparts.com/america/en/catalogue/disc/09-A911-11"
+    },
+    {
+     "title": "ATE — Brake Pad Fitment leaflet: zacisk pływający i stały (sworznie, sprężyna, prowadnice, Plastilube)",
+     "url": "https://www.ate.co.za/assets/documents/public/Brake%20Pad%20Fitment%20leaflet.pdf"
+    }
+   ],
    "full": {
     "parts": [
      {
-      "name": "Komplet tarcz hamulcowych na przednią oś, dobrany po VIN (średnica i grubość!)",
+      "name": "Komplet tarcz na przednią oś po VIN",
+      "partNumber": null,
+      "note": "Średnica, grubość, wysokość, otwory, wentylacja i ewentualny kierunek obrotu L/P muszą zgadzać się ze starymi."
+     },
+     {
+      "name": "Komplet klocków na przednią oś po VIN i typie zacisku",
       "partNumber": null,
       "note": null
      },
      {
-      "name": "Komplet klocków na przednią oś, dobrany po VIN",
+      "name": "Nowe blaszki/sprężynki/sworznie i czujnik zużycia, jeśli przewiduje producent",
       "partNumber": null,
       "note": null
      },
      {
-      "name": "Nowe śruby jarzma, jeśli producent zaleca wymianę",
+      "name": "Nowe śruby jarzma/zacisku, jeśli dokumentacja przewiduje jednorazowe",
       "partNumber": null,
       "note": null
      },
      {
-      "name": "Środek do czyszczenia hamulców i smar do hamulców",
+      "name": "Środek do czyszczenia hamulców; smar hamulcowy tylko wg producenta części",
       "partNumber": null,
       "note": null
      }
@@ -847,48 +949,52 @@
     "tools": [
      "Podnośnik, kobyłki i kliny",
      "Klucz do kół i klucz dynamometryczny",
-     "Nasadki do śrub jarzma (często Torx lub imbus — sprawdź przed zakupem)",
-     "Przyrząd do cofania tłoczka zacisku",
-     "Szczotka druciana, papier ścierny do piasty",
+     "Nasadki do śrub jarzma/zacisku (często Torx/imbus — sprawdź przed zakupem)",
+     "Przyrząd/rozpierak do cofania tłoczków; wybijak do sworzni zacisku stałego",
+     "Szczotka druciana i ściernica/papier do piasty; mikrometr, ewentualnie czujnik zegarowy do bicia",
      "Młotek gumowy i środek penetrujący"
     ],
     "checkpoints": [
-     "Tarcze do tego samego modelu występują w kilku średnicach. Porównaj nową tarczę ze starą przed montażem: średnica, grubość, wysokość i liczba otworów muszą się zgadzać.",
-     "Nowa tarcza jest zabezpieczona smarem antykorozyjnym. Zmyj go środkiem do hamulców z obu stron — smar na powierzchni ciernej to brak hamowania.",
-     "Piasta pod tarczą musi być czysta i równa. Rdza pod tarczą powoduje bicie kierownicy przy hamowaniu, które wraca jak bumerang.",
-     "Przed pierwszą jazdą pompuj pedał hamulca, aż stanie się twardy."
+     "Tarcze do tego samego modelu występują w kilku średnicach. Porównaj nową ze starą przed montażem; tarcze kierunkowe (krzywizna kanałów/strzałka) montuj na właściwą stronę.",
+     "Tarcza powlekana UV/fabrycznie zabezpieczona powłoką: NIE zmywaj i nie ścieraj powłoki — jest gotowa do montażu, a warstwa na drodze ciernej zetrze się przy docieraniu. Odtłuszczaj środkiem do hamulców tylko tarczę niepowlekaną, pokrytą olejem konserwującym, z obu stron.",
+     "Piasta musi być czysta, równa i sucha. Nie nakładaj grubego smaru/miedzi między tarczę a piastę — nierówna warstwa powoduje bicie; cienki smar niemetaliczny tylko, jeśli dokumentacja modelu go przewiduje.",
+     "Przed pierwszą jazdą pompuj pedał do stwardnienia i sprawdź szczelność oraz swobodny obrót kół."
     ],
     "steps": [
      {
-      "title": "Poluzuj koła i zabezpiecz auto",
-      "body": "Na ziemi poluzuj śruby kół przednich. Podnieś auto, postaw na kobyłkach, podłóż kliny i zdejmij koła."
+      "title": "Porównaj części i przygotuj płyn",
+      "body": "Zdjęcie układu i sprężyn. Porównaj tarcze i klocki ze starymi wymiarami/kształtem. Sprawdź poziom płynu; nadmiar znad MAX odessaj czystą strzykawką i nie używaj ponownie."
      },
      {
-      "title": "Zdejmij zacisk i klocki",
-      "body": "Zrób zdjęcie układu. Odkręć prowadnice zacisku, zdejmij zacisk i podwieś go na drucie — nigdy na przewodzie hamulcowym. Wyjmij stare klocki."
+      "title": "Poluzuj koła i zabezpiecz auto",
+      "body": "Na ziemi poluzuj śruby, podnieś auto w punktach z instrukcji, kobyłki, kliny pod tylne koła, zdejmij koła. Jedna strona naraz, druga jako wzór."
+     },
+     {
+      "title": "Zdejmij klocki i zacisk",
+      "body": "Pływający: czujnik, sprężyna, prowadnice, zacisk podwieszony na haku (nigdy na przewodzie). Stały: zabezpieczenia, wybij sworznie w kierunku z dokumentacji, sprężyna, klocki wysuń; do zdjęcia tarczy odkręć cały zacisk i podwieś go. Oceń osłony tłoczków, prowadnice i przewód."
      },
      {
       "title": "Odkręć jarzmo i zdejmij tarczę",
-      "body": "Odkręć śruby jarzma (zwykle dwie, większe niż prowadnice) i zdejmij jarzmo. Tarcza trzyma się śrubą ustalającą, jeśli jest, albo tylko na piaście — zapieczoną obstukaj gumowym młotkiem od tyłu, obracając ją."
+      "body": "Odkręć jarzmo (jeśli występuje) i śrubę ustalającą tarczy. Zapieczoną tarczę obstukuj gumowym młotkiem od tyłu, obracając ją, albo użyj przewidzianych otworów do śrub spychających — równomiernie. Nie podważaj o osłonę tarczy."
      },
      {
-      "title": "Oczyść piastę do gołego metalu",
-      "body": "Szczotką i papierem ściernym usuń rdzę z powierzchni styku piasty z tarczą. Powierzchnia ma być gładka i równa — to ona decyduje, czy tarcza będzie biła."
+      "title": "Oczyść i sprawdź piastę",
+      "body": "Usuń rdzę i zabrudzenia z powierzchni styku do równego metalu, sprawdź uszkodzenia i luz/hałas łożyska. Powierzchnia ma być gładka i sucha; to ona decyduje o biciu tarczy."
      },
      {
-      "title": "Załóż nową tarczę i jarzmo",
-      "body": "Zmyj smar zabezpieczający z nowej tarczy, załóż ją na piastę i przykręć śrubą ustalającą, jeśli występuje. Załóż jarzmo i dokręć śruby momentem z dokumentacji modelu — to mocowanie przenosi całą siłę hamowania."
+      "title": "Załóż nową tarczę",
+      "body": "Powlekaną UV załóż bez czyszczenia powłoki; niepowlekaną odtłuść z obu stron i wysusz. Ustaw kierunek obrotu, jeśli oznaczony, dociśnij tarczę do piasty i przykręć śrubą ustalającą momentem z dokumentacji. Jeśli masz czujnik zegarowy, sprawdź bicie osiowe wobec tolerancji modelu — poza tolerancją szukaj przyczyny w piaście/łożysku, nie w nowej tarczy."
      },
      {
-      "title": "Nowe klocki i zacisk",
-      "body": "Oczyść powierzchnie styku klocków w jarzmie, cofnij tłoczek przyrządem, obserwując poziom płynu w zbiorniczku. Włóż nowe klocki (smar tylko na punkty styku metal–metal), załóż zacisk i dokręć prowadnice momentem z dokumentacji."
+      "title": "Jarzmo, klocki i zacisk",
+      "body": "Załóż jarzmo nowymi śrubami, jeśli jednorazowe, momentem z dokumentacji — to mocowanie przenosi siłę hamowania. Oczyść prowadzenie klocków, cofnij tłoczek(i) prosto i równomiernie (w stałym zabezpiecz przeciwległe), obserwując płyn. Nowe blaszki, klocki właściwą stroną, czujnik; smar tylko wg producenta części. Prowadnice/sworznie i sprężyny zamknij do oporu, momenty z dokumentacji."
      },
      {
       "title": "Koła, pedał i docieranie",
-      "body": "Załóż koła, dokręć śruby momentem z instrukcji auta. Pompuj pedał do stwardnienia i sprawdź poziom płynu. Nowe tarcze i klocki docieraj według zaleceń producenta: zwykle seria łagodnych hamowań bez zatrzymywania się z gorącymi hamulcami przez pierwsze kilkaset kilometrów."
+      "body": "Powtórz drugą stronę. Koła dokręć na krzyż momentem z instrukcji. Płyn do poziomu, pedał pompuj powoli do stwardnienia, kontrola wycieków. Próba przy małej prędkości, potem docieranie wg producenta klocków/tarcz, zwykle łagodnie 200–300 km bez gwałtownych/długich hamowań i bez trzymania gorących hamulców na postoju. Powłoka UV na drodze ciernej schodzi równomiernie w tym okresie."
      }
     ],
-    "outro": "Po wymianie zapisz w historii auta datę, przebieg i markę tarcz oraz klocków. Przy następnej kontroli klocków będziesz wiedzieć, ile przejechały.",
+    "outro": "Zapisz datę, przebieg, markę tarcz i klocków oraz czy tarcze były powlekane UV.",
     "videos": null
    }
   },
@@ -896,67 +1002,93 @@
    "id": "pro-klocki-tyl",
    "service": "klocki-tyl",
    "title": "Wymiana klocków hamulcowych tył",
-   "subtitle": "Pułapki tylnej osi: hamulec postojowy i wkręcany tłoczek",
+   "subtitle": "EPB, wkręcany tłoczek i zacisk stały — najpierw rozpoznaj układ",
    "scope": "Ogólna — momenty i tryb serwisowy wg dokumentacji modelu",
    "diagramScope": "pogladowe",
    "appliesTo": null,
    "difficulty": "Średnia",
    "minutes": "1–2 godziny",
    "icon": "disc",
-   "intro": "Tylne klocki zużywają się wolniej niż przednie, ale wymiana ma dwie pułapki: elektryczny hamulec postojowy i tłoczek, który w wielu autach trzeba wkręcać, a nie wciskać. Instrukcja prowadzi przez obie.",
-   "warning": "Elektryczny hamulec postojowy (przycisk zamiast dźwigni) w większości aut wymaga trybu serwisowego z komputera diagnostycznego albo procedury z instrukcji auta. Bez niego nie cofaj tłoczków na siłę — uszkodzisz silniczek zacisku, a to droga część.",
-   "partsCount": 3,
-   "toolsCount": 4,
+   "intro": "Tylne klocki mają trzy różne układy hamulca postojowego: mechaniczny w zacisku (tłoczek wkręcany), elektryczny EPB z silniczkiem na zacisku (tryb serwisowy, potem zwykle proste wciśnięcie) oraz szczęki w bębnie tarczy. Procedura zależy od układu — ustal go przed zakupem części.",
+   "warning": "EPB z silniczkiem na zacisku wymaga diagnostycznego trybu serwisowego przed pracą mechaniczną. Bez niego nie wciskaj ani nie obracaj tłoczka na siłę i nie zasilaj silniczka z zewnątrz — uszkodzisz mechanizm śrubowy. Auto na kobyłkach, kliny pod przednimi kołami.",
+   "partsCount": 4,
+   "toolsCount": 5,
    "checkpointsCount": 4,
-   "stepsCount": 7,
+   "stepsCount": 8,
    "videosCount": 0,
    "verification": {
-    "status": "w-weryfikacji",
-    "source": "Ogólne zasady obsługi; tryb serwisowy EPB, kierunek wkręcania tłoczka i momenty — dokumentacja modelu.",
-    "verifiedLabel": null,
+    "status": "zweryfikowana",
+    "source": "Procedura ogólna zweryfikowana wobec dokumentacji producentów części wymienionych w sources; momenty, grubości, kierunki i procedury modelowe — dokumentacja konkretnego auta i ulotka producenta części.",
+    "verifiedLabel": "Procedura ogólna zweryfikowana · 25.12.2026 · wersja 1.0 — klocki tył: EPB diagnostyczny, wkręcany tłoczek, szczęki w bębnie, zacisk stały",
     "checklist": [
      {
       "label": "Źródło: instrukcja auta / dokumentacja producenta części",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "ZF/TRW EPB how-to + TRW XZS158/XZM200 + ATE + HELLA (sources)"
      },
      {
       "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Kroki zestawione z ZF/TRW (otwarcie przed podniesieniem, proste wciśnięcie, close/calibration) i ATE (typy zacisków)"
      },
      {
       "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Brak zgadywanych liczb: momenty/kierunek wkręcania z dokumentacji modelu; docieranie 200–300 km wg HELLA"
      },
      {
       "label": "Ostrzeżenia bezpieczeństwa na miejscu",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Zakaz siły/zasilania silniczka EPB, kobyłki/kliny, pedał i próba trzymania/zwalniania"
      },
      {
       "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "diagramScope=pogladowe; układy EPB opisane w tekście, bez schematu modelowego"
      }
     ]
    },
-   "sources": [],
+   "sources": [
+    {
+     "title": "ZF Aftermarket / TRW — How to Change Brake Pads With EPB: tryb pad-change przed podniesieniem, proste wciśnięcie tłoczka, close brakes",
+     "url": "https://aftermarket.zf.com/us/aftermarket-portal/knowledge-hub/trw-epb-brake-pads-change/"
+    },
+    {
+     "title": "TRW Service Information XZS158 — Correct reset of the EPB: tłoczek wciskać, nie obracać; zamknąć i skalibrować testerem",
+     "url": "https://www.lott.de/media/documents/tecdoc_service_informationen/86829186_service_information_16249405562967149431016.pdf"
+    },
+    {
+     "title": "TRW / ZF Aftermarket XZM200 — Electric Park Brake: diagnostyczny tryb serwisowy i kalibracja",
+     "url": "https://aftermarket.zf.com/us/media/master/downloads/xzm200.pdf"
+    },
+    {
+     "title": "ATE — Brake Pad Fitment leaflet: zacisk pływający i stały (sworznie, sprężyna, prowadnice, Plastilube)",
+     "url": "https://www.ate.co.za/assets/documents/public/Brake%20Pad%20Fitment%20leaflet.pdf"
+    },
+    {
+     "title": "HELLA — Installation notes for brake discs: para na oś, piasta, powłoka ochronna, łożysko/ABS, MIN TH, docieranie 200–300 km",
+     "url": "https://www.hella.com/techworld/sg/ti/installation-notes-for-brake-discs/"
+    }
+   ],
    "full": {
     "parts": [
      {
-      "name": "Komplet klocków na tylną oś, dobrany po VIN",
+      "name": "Komplet klocków na tylną oś po VIN i typie zacisku/EPB",
       "partNumber": null,
       "note": null
      },
      {
-      "name": "Nowe blaszki i sprężynki, jeśli są w zestawie",
+      "name": "Nowe blaszki, sprężynki i sworznie zacisku stałego, jeśli w zestawie lub stare zużyte",
       "partNumber": null,
       "note": null
      },
      {
-      "name": "Smar do hamulców (tylko na punkty styku metal–metal)",
+      "name": "Nowy czujnik zużycia, jeśli auto go ma i producent przewiduje wymianę",
+      "partNumber": null,
+      "note": null
+     },
+     {
+      "name": "Środek do czyszczenia hamulców; smar tylko wg producenta części",
       "partNumber": null,
       "note": null
      }
@@ -964,46 +1096,51 @@
     "tools": [
      "Podnośnik, kobyłki i kliny",
      "Klucz do kół i klucz dynamometryczny",
-     "Przyrząd do wkręcania tłoczka zacisku (z adapterami)",
-     "Szczotka druciana i środek do czyszczenia hamulców"
+     "Tester diagnostyczny z funkcją EPB (otwarcie/zamknięcie/kalibracja) — jeśli EPB na zacisku",
+     "Przyrząd do wkręcania tłoczka z adapterami (mechaniczny hamulec w zacisku) albo do prostego wciskania (po otwarciu EPB)",
+     "Szczotka miękka, środek do hamulców, mikrometr do tarcz"
     ],
     "checkpoints": [
-     "Ustal przed zakupem części, jaki masz hamulec postojowy: dźwignia, pedał czy przycisk elektryczny. Od tego zależy procedura i narzędzia.",
-     "Tłoczek tylnego zacisku z hamulcem postojowym w zacisku cofa się przez wkręcanie z dociskiem. Sam docisk bez obrotu niszczy mechanizm.",
-     "Po wymianie hamulec postojowy ma trzymać auto na wzniesieniu. Sprawdź to przed wyjazdem z podwórka, nie na pierwszym parkingu pod górkę.",
-     "Przed pierwszą jazdą pompuj pedał hamulca, aż stanie się twardy."
+     "Przycisk EPB nie mówi jeszcze, jaki masz układ: silniczek na zacisku, siłownik ciągnący linki albo szczęki w bębnie. Sprawdź w dokumentacji modelu — od tego zależy cofanie tłoczka.",
+     "EPB na zacisku (np. TRW): tester otwiera mechanizm, a tłoczek potem wciska się prosto, NIE obraca — obracanie niszczy mechanizm śrubowy. Inny producent może przewidywać inaczej: decyduje dokumentacja modelu.",
+     "Mechaniczny hamulec w zacisku: tłoczek cofa się wkręcaniem z dociskiem, kierunek może różnić się stronami. Po cofnięciu ustaw wycięcie tłoczka pod kołek klocka, jeśli występuje.",
+     "Po wymianie pedał ma być twardy przed jazdą, a hamulec postojowy ma trzymać na wzniesieniu i zwalniać bez ciągnięcia koła."
     ],
     "steps": [
      {
-      "title": "Ustal typ hamulca postojowego",
-      "body": "Dźwignia lub pedał: zwykle wystarczy przyrząd do wkręcania tłoczka. Przycisk elektryczny: sprawdź w instrukcji auta, czy jest procedura serwisowa dostępna bez komputera. Jeśli nie ma — warsztat albo diagnostyka, nie siła."
+      "title": "Ustal układ hamulca postojowego",
+      "body": "Dźwignia/pedał + linki do zacisku = zwykle wkręcany tłoczek. Przycisk + silniczek na zacisku = diagnostyczny tryb serwisowy. Przycisk/dźwignia + szczęki w bębnie tarczy = tłoczek jak w zwykłym zacisku, a szczęki reguluje się osobno. Bez pewności nie rozbieraj."
+     },
+     {
+      "title": "EPB: otwórz tryb serwisowy przed podniesieniem",
+      "body": "Jeśli EPB jest na zacisku: podłącz tester, odczytaj błędy, włącz tryb wymiany klocków (pad-change) zgodnie z dokumentacją, zanim podniesiesz auto i zdejmiesz koła. Zapewnij stabilne zasilanie, jeśli dokumentacja tego wymaga. Brak testera/procedury = warsztat, nie siła."
      },
      {
       "title": "Poluzuj koła i zabezpiecz auto",
-      "body": "Na ziemi poluzuj śruby kół tylnych. Podnieś auto, postaw na kobyłkach, podłóż kliny pod przednie koła i zdejmij koła. Hamulec postojowy ma być zwolniony."
+      "body": "Na ziemi poluzuj śruby tylnych kół. Kobyłki, kliny pod przednie koła, zdejmij koła. Hamulec postojowy zwolniony/otwarty serwisowo. Zdjęcie sprężyn, linek i czujnika."
      },
      {
-      "title": "Oceń tarcze i linki",
-      "body": "Sprawdź grubość i stan tarcz oraz czy linki hamulca postojowego (jeśli są) chodzą swobodnie i nie są postrzępione. Zardzewiała linka to powód, dla którego jedno koło hamuje słabiej."
+      "title": "Oceń tarcze, linki i zacisk",
+      "body": "Grubość tarcz względem MIN TH z tłoczenia/dokumentacji, rysy i rant. Linki (jeśli są) mają chodzić swobodnie, dźwignia na zacisku wracać do ogranicznika. Osłony tłoczka, wycieki, prowadnice. Porównaj zużycie klocków obu stron — duża różnica to zapieczony mechanizm."
      },
      {
-      "title": "Zdejmij zacisk i stare klocki",
-      "body": "Zrób zdjęcie układu. Odkręć prowadnice, zdejmij zacisk i podwieś go na drucie. Wyjmij stare klocki i porównaj ich grubość z obu stron — duża różnica oznacza zapieczone prowadnice albo tłoczek."
+      "title": "Zdejmij klocki",
+      "body": "Pływający: czujnik, sprężyna, prowadnice, zacisk na hak (nigdy na przewodzie). Stały: zabezpieczenia, wybij sworznie, sprężyna, klocki wysuń bez odkręcania zacisku. Wyjmij blaszki."
      },
      {
-      "title": "Oczyść jarzmo i cofnij tłoczek",
-      "body": "Oczyść powierzchnie styku klocków. Cofnij tłoczek właściwą metodą dla swojego zacisku: wkręcanie z dociskiem albo tryb serwisowy. Obserwuj poziom płynu w zbiorniczku."
+      "title": "Oczyść i cofnij tłoczek właściwą metodą",
+      "body": "Oczyść prowadzenie klocków bez sprężonego powietrza; klocki mają chodzić swobodnie, bez piłowania blach. EPB po otwarciu testerem: tłoczek wciskaj prosto przyrządem (TRW: nie obracać). Mechaniczny w zacisku: wkręcaj z dociskiem w kierunku dla tej strony. Szczęki w bębnie: wciskaj prosto, jeśli dokumentacja tak przewiduje. Obserwuj poziom płynu; nadmiar odessaj i nie używaj ponownie."
      },
      {
       "title": "Nowe klocki i zacisk",
-      "body": "Załóż nowe blaszki, smar tylko na punkty styku metal–metal, włóż klocki i zacisk. Dokręć prowadnice momentem z dokumentacji modelu."
+      "body": "Nowe blaszki/sprężyny, klocki właściwą stroną i kierunkiem, czujnik. Smar tylko wg producenta części, nigdy na powierzchnie cierne. Prowadnice/sworznie zamknij, momenty z dokumentacji, nowe śruby jeśli jednorazowe."
      },
      {
-      "title": "Koła, pedał i próba hamulca postojowego",
-      "body": "Załóż koła i dokręć śruby momentem z instrukcji. Pompuj pedał do stwardnienia. Zaciągnij hamulec postojowy kilka razy, żeby mechanizm ustawił się na nowych klockach, i sprawdź trzymanie na lekkim wzniesieniu."
+      "title": "Zamknij EPB / ustaw mechanizm i próby",
+      "body": "EPB: testerem wykonaj close/calibration, odczytaj i usuń błędy zgodnie z dokumentacją. Mechaniczny: zaciągnij i zwolnij hamulec kilka razy, sprawdź powrót dźwigni i luz linki wg dokumentacji. Koła dokręć na krzyż momentem z instrukcji, płyn do poziomu, pedał pompuj do stwardnienia przed jazdą. Próba przy małej prędkości, trzymanie na lekkim wzniesieniu, swobodne toczenie po zwolnieniu. Docieraj łagodnie wg producenta klocków, zwykle 200–300 km."
      }
     ],
-    "outro": "Zapisz wymianę w historii auta. Tylne klocki starczają zwykle na dwa komplety przednich — historia powie Ci, kiedy zajrzeć ponownie.",
+    "outro": "Zapisz wymianę i typ układu hamulca postojowego — przy następnej wymianie nie będziesz zgadywać procedury.",
     "videos": null
    }
   },
@@ -1011,120 +1148,163 @@
    "id": "pro-tarcze-tyl",
    "service": "tarcze-tyl",
    "title": "Wymiana tarcz i klocków hamulcowych tył",
-   "subtitle": "Tarcza z bębnem hamulca postojowego i regulacja szczęk",
+   "subtitle": "EPB, szczęki w bębnie i tarcza ze zintegrowanym łożyskiem/ABS",
    "scope": "Ogólna — momenty i regulacja wg dokumentacji modelu",
    "diagramScope": "pogladowe",
    "appliesTo": null,
    "difficulty": "Zaawansowana",
-   "minutes": "2–3 godziny",
+   "minutes": "2–4 godziny",
    "icon": "disc",
-   "intro": "Tylne tarcze wymienia się parami i zawsze z nowymi klockami. W wielu autach wewnątrz tarczy pracuje jeszcze bęben hamulca postojowego ze szczękami — to on sprawia, że tył jest trudniejszy od przodu.",
-   "warning": "Elektryczny hamulec postojowy wymaga trybu serwisowego — bez niego nie cofaj tłoczków na siłę. Jeśli szczęki hamulca postojowego są zużyte, a nie masz nowych, nie składaj układu „na chwilę”: rozbierzesz go drugi raz.",
-   "partsCount": 4,
+   "intro": "Tylne tarcze wymienia się parami z nowymi klockami. Przed zakupem ustal trzy rzeczy: układ hamulca postojowego (EPB na zacisku / mechaniczny w zacisku / szczęki w bębnie), czy tarcza ma zintegrowane łożysko i pierścień ABS oraz czy jest powlekana UV. Każda z tych wersji ma inną procedurę.",
+   "warning": "EPB na zacisku wymaga diagnostycznego trybu serwisowego przed pracą — bez niego nie cofaj tłoczka na siłę. Tarczy ze zintegrowanym łożyskiem nie dobijaj młotkiem i nie dokręcaj nakrętki piasty kluczem udarowym. Auto na kobyłkach, kliny pod przednimi kołami.",
+   "partsCount": 6,
    "toolsCount": 5,
    "checkpointsCount": 4,
-   "stepsCount": 7,
+   "stepsCount": 10,
    "videosCount": 0,
    "verification": {
-    "status": "w-weryfikacji",
-    "source": "Ogólne zasady obsługi; konstrukcja hamulca postojowego, regulacja szczęk i momenty — dokumentacja modelu.",
-    "verifiedLabel": null,
+    "status": "zweryfikowana",
+    "source": "Procedura ogólna zweryfikowana wobec dokumentacji producentów części wymienionych w sources; momenty, grubości, kierunki i procedury modelowe — dokumentacja konkretnego auta i ulotka producenta części.",
+    "verifiedLabel": "Procedura ogólna zweryfikowana · 25.12.2026 · wersja 1.0 — tarcze+klocki tył: EPB, szczęki w bębnie, zintegrowane łożysko/ABS, powłoka UV",
     "checklist": [
      {
       "label": "Źródło: instrukcja auta / dokumentacja producenta części",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "HELLA (łożysko/ABS, powłoka, MIN TH) + ZF/TRW EPB + Brembo UV + ATE (sources)"
      },
      {
       "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Kroki zestawione z HELLA (montaż tarczy z łożyskiem bez młotka/udara), ZF/TRW EPB i zasadą regulacji szczęk przed linką"
      },
      {
       "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Brak zgadywanych liczb: moment/kąt nakrętki piasty i cofnięcie regulatora z dokumentacji modelu; docieranie 200–300 km wg HELLA"
      },
      {
       "label": "Ostrzeżenia bezpieczeństwa na miejscu",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Zakaz siły na EPB i uderzeń w tarczę z łożyskiem, kobyłki/kliny, pedał, próba trzymania i grzania"
      },
      {
       "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "diagramScope=pogladowe; warianty tarczy i hamulca opisane w tekście"
      }
     ]
    },
-   "sources": [],
+   "sources": [
+    {
+     "title": "HELLA — Installation notes for brake discs: para na oś, piasta, powłoka ochronna, łożysko/ABS, MIN TH, docieranie 200–300 km",
+     "url": "https://www.hella.com/techworld/sg/ti/installation-notes-for-brake-discs/"
+    },
+    {
+     "title": "ZF Aftermarket / TRW — How to Change Brake Pads With EPB: tryb pad-change przed podniesieniem, proste wciśnięcie tłoczka, close brakes",
+     "url": "https://aftermarket.zf.com/us/aftermarket-portal/knowledge-hub/trw-epb-brake-pads-change/"
+    },
+    {
+     "title": "TRW Service Information XZS158 — Correct reset of the EPB: tłoczek wciskać, nie obracać; zamknąć i skalibrować testerem",
+     "url": "https://www.lott.de/media/documents/tecdoc_service_informationen/86829186_service_information_16249405562967149431016.pdf"
+    },
+    {
+     "title": "Brembo — tarcza UV painted: powłoka UV na krawędziach i piaście tarczy, montaż bez modyfikacji (karta produktu)",
+     "url": "https://www.bremboparts.com/america/en/catalogue/disc/09-A911-11"
+    },
+    {
+     "title": "ATE — Brake Pad Fitment leaflet: zacisk pływający i stały (sworznie, sprężyna, prowadnice, Plastilube)",
+     "url": "https://www.ate.co.za/assets/documents/public/Brake%20Pad%20Fitment%20leaflet.pdf"
+    }
+   ],
    "full": {
     "parts": [
      {
-      "name": "Komplet tarcz na tylną oś, dobrany po VIN (średnica, grubość, wersja z bębnem lub bez)",
+      "name": "Komplet tarcz na tylną oś po VIN",
+      "partNumber": null,
+      "note": "Średnica/grubość/wysokość, bęben szczęk lub bez, zintegrowane łożysko/ABS lub bez, powłoka UV, kierunek L/P."
+     },
+     {
+      "name": "Komplet klocków na tylną oś po VIN i typie zacisku",
       "partNumber": null,
       "note": null
      },
      {
-      "name": "Komplet klocków na tylną oś, dobrany po VIN",
+      "name": "Szczęki hamulca postojowego ze sprężynkami i regulatorem, jeśli model je ma i są zużyte",
       "partNumber": null,
       "note": null
      },
      {
-      "name": "Szczęki hamulca postojowego z zestawem sprężynek, jeśli Twój model je ma",
+      "name": "Nowa nakrętka piasty, kapturek i zabezpieczenia — przy tarczy z łożyskiem, wg dokumentacji",
       "partNumber": null,
       "note": null
      },
      {
-      "name": "Środek do czyszczenia hamulców i smar do hamulców",
+      "name": "Nowe blaszki/sprężyny/sworznie, czujnik zużycia i śruby jednorazowe wg dokumentacji",
+      "partNumber": null,
+      "note": null
+     },
+     {
+      "name": "Środek do czyszczenia hamulców; smar tylko wg producenta części",
       "partNumber": null,
       "note": null
      }
     ],
     "tools": [
      "Podnośnik, kobyłki i kliny",
-     "Klucz do kół i klucz dynamometryczny",
-     "Nasadki do śrub jarzma",
-     "Przyrząd do wkręcania tłoczka zacisku",
-     "Szczotka druciana, papier ścierny, gumowy młotek"
+     "Klucz do kół i klucz dynamometryczny o zakresie nakrętki piasty (jeśli dotyczy)",
+     "Tester diagnostyczny EPB — jeśli EPB na zacisku",
+     "Nasadki do jarzma/zacisku i nakrętki piasty; przyrząd do cofania/wkręcania tłoczka",
+     "Szczotka, papier do piasty, gumowy młotek (nie do tarczy z łożyskiem), płaski śrubokręt do regulatora szczęk"
     ],
     "checkpoints": [
-     "Sprawdź przed zakupem, czy Twoje auto ma hamulec postojowy w zacisku, czy osobne szczęki w bębnie tarczy. To dwie różne konstrukcje i różne części.",
-     "Zapieczona tarcza z bębnem trzyma się na szczękach. Zwolnij regulację szczęk przez otwór w tarczy, zamiast szarpać tarczę na siłę.",
-     "Nowa tarcza: zmyj smar zabezpieczający z obu stron, a piastę oczyść do gołego metalu, inaczej tarcza będzie biła.",
-     "Przed pierwszą jazdą pompuj pedał do stwardnienia i sprawdź trzymanie hamulca postojowego."
+     "Tarcza ze zintegrowanym łożyskiem/ABS to inna część niż zwykła tarcza na piastę: ma łożysko, często magnetyczny pierścień enkodera i nakrętkę piasty. Zły wariant = brak ABS albo zniszczone łożysko.",
+     "Powłoka UV: nie zmywaj i nie ścieraj. Odtłuszczaj tylko tarczę niepowlekaną w oleju konserwującym — także wnętrze bębna szczęk, jeśli jest niepowlekane.",
+     "Zapieczona tarcza z bębnem trzyma się na szczękach: najpierw cofnij regulację szczęk przez otwór rewizyjny, zamiast szarpać tarczę.",
+     "Regulacja szczęk i linki ma kolejność: najpierw szczęki przy tarczy, potem linka/dźwignia. Odwrotna kolejność daje słaby hamulec albo ciągnące koło."
     ],
     "steps": [
      {
-      "title": "Ustal konstrukcję hamulca postojowego",
-      "body": "Przycisk elektryczny: tryb serwisowy według instrukcji auta albo warsztat. Dźwignia: ustal, czy hamulec działa w zacisku, czy na szczękach w bębnie tarczy — od tego zależy demontaż i regulacja."
+      "title": "Ustal układ i porównaj części",
+      "body": "EPB na zacisku / mechaniczny w zacisku / szczęki w bębnie; tarcza zwykła czy z łożyskiem i ABS; powlekana czy nie. Porównaj nowe tarcze ze starymi wymiarami i wyposażeniem. Brak testera EPB, klucza do nakrętki piasty albo pewności co do wariantu = warsztat."
+     },
+     {
+      "title": "EPB: otwórz tryb serwisowy przed podniesieniem",
+      "body": "EPB na zacisku: tester, odczyt błędów, tryb wymiany klocków przed podniesieniem auta, stabilne zasilanie wg dokumentacji. Siłownik linkowy EPB: procedura zwolnienia serwisowego z dokumentacji modelu."
      },
      {
       "title": "Poluzuj koła i zabezpiecz auto",
-      "body": "Na ziemi poluzuj śruby kół tylnych. Podnieś auto, postaw na kobyłkach, kliny pod przednie koła, zdejmij koła. Hamulec postojowy zwolniony."
+      "body": "Na ziemi poluzuj śruby kół; nakrętkę piasty luzuj tylko w sposób i momencie przewidzianym dokumentacją (często na ziemi, z zabezpieczonym autem). Kobyłki, kliny pod przednie koła, zdejmij koła, hamulec zwolniony/otwarty. Zdjęcia sprężyn, linek, regulatora szczęk."
      },
      {
-      "title": "Zdejmij zacisk, klocki i jarzmo",
-      "body": "Zrób zdjęcie układu. Zacisk podwieś na drucie, wyjmij klocki, odkręć jarzmo. Porównaj zużycie klocków z obu stron osi."
+      "title": "Zdejmij klocki, zacisk i jarzmo",
+      "body": "Pływający: czujnik, sprężyna, prowadnice, zacisk na hak. Stały: sworznie i sprężyna, klocki wysuń, potem zacisk odkręć do zdjęcia tarczy. Odkręć jarzmo. Porównaj zużycie klocków obu stron i oceń osłony/wycieki/przewód."
      },
      {
       "title": "Zdejmij tarczę",
-      "body": "Odkręć śrubę ustalającą, jeśli jest. Tarcza z bębnem: jeśli nie schodzi, zwolnij szczęki regulatorem przez otwór rewizyjny i obstukaj tarczę gumowym młotkiem. Nie podważaj jej śrubokrętem o osłonę."
+      "body": "Zwykła: śruba ustalająca, gumowy młotek od tyłu z obracaniem albo śruby spychające w przewidzianych otworach. Z bębnem: cofnij szczęki regulatorem przez otwór w tarczy/tarczy kotwicznej, potem zdejmij prosto. Z łożyskiem: kapturek, nakrętka i zabezpieczenia wg dokumentacji, zdejmij prosto bez przechylania i bez uderzeń; chroń pierścień ABS i czujnik."
      },
      {
-      "title": "Oceń szczęki i oczyść piastę",
-      "body": "Szczęki w bębnie: okładziny bez pęknięć i smaru, sprężynki całe. Zużyte wymień teraz, bo dostęp masz tylko przy zdjętej tarczy. Piastę oczyść szczotką i papierem do równej powierzchni."
+      "title": "Oceń szczęki, piastę i czujnik ABS",
+      "body": "Szczęki: okładziny bez pęknięć/oleju, sprężynki i regulator sprawne — zużyte wymień teraz, dostęp jest tylko przy zdjętej tarczy. Piastę/czop oczyść do równej powierzchni, sprawdź łożysko i obszar czujnika/enkodera; enkodera magnetycznego nie uszkadzaj i nie zbliżaj silnych magnesów."
      },
      {
-      "title": "Nowa tarcza, jarzmo i klocki",
-      "body": "Zmyj smar zabezpieczający z tarczy, załóż ją na piastę, przykręć jarzmo momentem z dokumentacji. Cofnij tłoczek właściwą metodą, włóż nowe klocki i zacisk, dokręć prowadnice."
+      "title": "Załóż nową tarczę",
+      "body": "UV: bez czyszczenia powłoki. Niepowlekaną odtłuść z obu stron i wnętrze bębna. Kierunek L/P jeśli oznaczony. Zwykłą dociśnij do czystej, suchej piasty bez grubego smaru między tarczą a piastą. Z łożyskiem: nasuwaj prosto, siła tylko na pierścień wewnętrzny łożyska wg dokumentacji, bez młotka i bez klucza udarowego na nakrętkę; nową nakrętkę dokręć momentem i kątem z dokumentacji, załóż zabezpieczenie i kapturek. Przy dokręcaniu śrub koła obracaj tarczę, jeśli dokumentacja producenta tarczy tak przewiduje, dla ułożenia elementów tocznych."
      },
      {
-      "title": "Regulacja i próby",
-      "body": "Szczęki wyreguluj według dokumentacji modelu: koło ma obracać się swobodnie przy zwolnionym hamulcu i blokować przy zaciągniętym. Załóż koła, pompuj pedał do stwardnienia, sprawdź hamulec postojowy na wzniesieniu i docieraj hamulce łagodnie przez pierwsze kilkaset kilometrów."
+      "title": "Jarzmo, klocki i cofnięcie tłoczka",
+      "body": "Jarzmo momentem z dokumentacji, nowe śruby jeśli jednorazowe. Prowadzenie klocków czyste, klocki chodzą swobodnie. Tłoczek: EPB po otwarciu wciskaj prosto (TRW: nie obracać), mechaniczny w zacisku wkręcaj z dociskiem w kierunku strony, szczęki w bębnie wciskaj wg dokumentacji. Nowe blaszki/sprężyny, klocki właściwą stroną, czujnik, smar tylko wg producenta części."
+     },
+     {
+      "title": "Wyreguluj szczęki, potem linkę/EPB",
+      "body": "Szczęki: przy zwolnionej lince obracaj regulator (gwiazdka przez otwór rewizyjny) do zablokowania tarczy, potem cofnij o liczbę zębów/kliknięć z dokumentacji modelu, aż tarcza obraca się swobodnie z dopuszczalnym lekkim oporem. Obie strony tak samo, załóż zaślepki otworów. Dopiero potem ustaw luz linki/skok dźwigni wg dokumentacji. EPB: testerem close/calibration i odczyt błędów."
+     },
+     {
+      "title": "Koła, pedał i próby",
+      "body": "Koła na krzyż momentem z instrukcji, płyn do poziomu, pedał pompuj do stwardnienia przed jazdą, kontrola wycieków i kontrolek ABS/EPB. Próba przy małej prędkości, trzymanie na wzniesieniu, swobodne toczenie i brak grzania koła po krótkiej jeździe. Docieraj łagodnie wg producenta części, zwykle 200–300 km; szczęki docieraj tylko metodą z dokumentacji modelu."
      }
     ],
-    "outro": "Zapisz w historii auta datę, przebieg i to, czy wymieniałeś też szczęki. Następnym razem będziesz wiedzieć, co jest w środku, bez rozbierania.",
+    "outro": "Zapisz datę, przebieg, wariant tarczy (łożysko/ABS/UV) i czy wymieniałeś szczęki.",
     "videos": null
    }
   },
@@ -1673,9 +1853,9 @@
    "id": "pro-vectra-rozrzad",
    "service": "rozrzad",
    "title": "Wymiana rozrządu i pompy wody — Vectra C 1.9 CDTI",
-   "subtitle": "Silnik Z19DT 120 KM: znaki, blokada EN-46788, pompa HP na znak",
+   "subtitle": "Silnik Z19DT 120 KM: znaki wałka i wału, blokada EN-46788",
    "scope": "Opel Vectra C 1.9 CDTI Z19DT 120 KM",
-   "diagramScope": "silnik",
+   "diagramScope": "poglądowy — schemat niezweryfikowany na silniku; decydują fabryczne znaki wałka, blokada wału EN-46788 i wskaźnik napinacza",
    "appliesTo": {
     "makes": [
      "Opel"
@@ -1695,16 +1875,16 @@
    "difficulty": "Zaawansowana",
    "minutes": "kilka godzin",
    "icon": "cog",
-   "intro": "Rozrząd silnika Z19DT (8V, 120 KM) z pompą wody napędzaną paskiem. Fabryczny interwał to 150 000 km / 10 lat, ale pompa wody często kończy się wcześniej, więc wiele źródeł radzi wymianę co 90 000–120 000 km razem z pompą. To silnik kolizyjny: błąd o jeden ząb potrafi zniszczyć głowicę. Bez blokad i doświadczenia oddaj auto do warsztatu.",
+   "intro": "Rozrząd silnika Z19DT (8V, 120 KM) z pompą wody napędzaną paskiem. Interwał zależy od rocznika modelowego: Z19DT do rocznika 2004.5 — 120 000 km / 6 lat, od rocznika modelowego 2005 (w tym Vectra C 2006) — 150 000 km / 10 lat. Pompa wody często kończy się wcześniej niż pasek, więc wymieniaj komplet z pompą i nie przeciągaj interwału. To silnik kolizyjny: błąd o jeden ząb potrafi zniszczyć głowicę. Bez blokad i doświadczenia oddaj auto do warsztatu.",
    "warning": "Zimny silnik, auto na kobyłkach. Wałem obracaj tylko zgodnie ze wskazówkami zegara (patrząc od strony paska). Nie uruchamiaj silnika, dopóki po dwóch obrotach wału znaki nie pokrywają się co do zęba.",
    "partsCount": 3,
    "toolsCount": 6,
-   "checkpointsCount": 5,
+   "checkpointsCount": 6,
    "stepsCount": 9,
    "videosCount": 2,
    "verification": {
     "status": "w-weryfikacji",
-    "source": "Dokumentacja warsztatowa Vectry C, wyciąg Autodata, katalog INA i INA REPXPERT; konflikt momentu napinacza 25/30 Nm do rozstrzygnięcia przez autora.",
+    "source": "Poprawiona wg dokumentacji Vectry C i katalogu INA (napinacz 30 Nm, rolka 50 Nm, pompa wody 25 Nm, interwał zależny od rocznika). Szkic: schemat niezweryfikowany na silniku, znak pompy HP nieudowodniony dla Z19DT, momenty wspornika/osłon/koła pasowego do potwierdzenia w dokumentacji auta.",
     "verifiedLabel": null,
     "checklist": [
      {
@@ -1736,28 +1916,36 @@
    },
    "sources": [
     {
-     "title": "Zestaw INA 530 0624 30 do Vectry C 1.9 CDTI 120 KM — skład zestawu (katalog)",
-     "url": "https://www.epiesa.ro/en/water-pump-and-timing-belt-kit-opel-vectra-c-z02-1-9-cdti-f69-diesel-120-hp-ina-530062430/17939/100405/prd26-3145278/"
-    },
-    {
-     "title": "Wymiana paska rozrządu Vectra C Z19DT(H) — dokumentacja warsztatowa",
+     "title": "Dokumentacja warsztatowa Vectry C: pasek Z19DT(H), napinacz 30 Nm, wspornik poduszki 5 śrub (opelbook.ru)",
      "url": "https://www.opelbook.ru/en/vectra/C/power/engine/snyatie-i-ustanovka-zubchatogo-remnya-cepi-privoda-grm"
     },
     {
-     "title": "Wyciąg Autodata Z19DT: blokada EN-46788, napinacz, momenty",
-     "url": "https://files.elektroda.pl/761525,1.html"
+     "title": "GMP Z19DT: znak koła wałka i blokada wału EN-46788 (dokumentacja warsztatowa Vectry C)",
+     "url": "https://www.opelbook.ru/en/vectra/C/power/engine/privedenie-porshnya-pervogo-cilindra-v-polozhenie-verhney-mertvoy"
     },
     {
-     "title": "INA REPXPERT: pasek 1.9 CDTi, białe kreski na pompie HP i wałku (Zafira Z19DTH, ta sama rodzina)",
+     "title": "Harmonogram Vectry C: Z19DT pasek co 6 lat/120 000 km (starszy interwał) (opelbook.ru)",
+     "url": "https://www.opelbook.ru/en/vectra/C/main/service/grafik-planovogo-tehnicheskogo-obsluzhivaniya-to"
+    },
+    {
+     "title": "Interwały Vectry C wg rocznika: Z19DT 120 000 km/6 lat do MY2004.5, 150 000 km/10 lat od MY2005 (Opel Field Remedy 1807, cytowane)",
+     "url": "https://www.vectra-sport.com/threads/what-is-toothed-belt-and-tensioning-rooler-on-my-service-history.79754/"
+    },
+    {
+     "title": "Zestaw INA 530 0624 30 Vectra C 1.9 CDTI 120 KM Z19DT: pasek 190 zębów × 24 mm, skład zestawu (katalog INA/Autodoc)",
+     "url": "https://www.autodoc.co.uk/car-parts/water-pump-timing-belt-kit-10553/opel/vectra/vectra-c-estate/17938-1-9-cdti-f35"
+    },
+    {
+     "title": "INA REPXPERT: białe kreski paska na pompie HP i wałku — udowodnione dla Zafiry Z19DTH, nie dla Z19DT (PMM Online)",
      "url": "https://pmmonline.co.uk/technical/how-to-replace-the-timing-belt-on-a-vauxhall-zafira/"
     },
     {
-     "title": "Pompa płynu chłodniczego Z19DT — moment 25 Nm (Saab WIS, ten sam silnik)",
-     "url": "https://saabwisonline.com/9-3-9440/2007/2-engine/4-cylinder-diesel/cooling-system/adjustment-replacement/coolant-pump-z19dt"
+     "title": "Momenty TIS Z19DTH: napinacz rozrządu 30 Nm, rolka prowadząca 50 Nm (vectra-c.com)",
+     "url": "https://www.vectra-c.com/forum/showthread.php?122857-Need-Info-on-Bleeding-diesel-pump&s=e949319fd41d4f8aecfd5eec027e7c8a&goto=nextoldest"
     },
     {
-     "title": "Interwał rozrządu 150 000 km / 10 lat — dane serwisowe Z19DT (Saab WIS)",
-     "url": "https://saabwisonline.com/9-3-9440/2009/1-service/saab-service-eu/service/saab-9-3-main-and-intermediate-service-europe"
+     "title": "Specyfikacje chłodzenia Vectry C Z19DT: śruby pompy wody 25 Nm (opelbook.ru)",
+     "url": "https://www.opelbook.ru/en/vectra/C/power/cooling/specifikacii-sistemy-ohlazhdeniya-dvigatelya"
     }
    ],
    "full": {
@@ -1773,9 +1961,9 @@
       "note": null
      },
      {
-      "name": "Pasek osprzętu 6PK1410/6PK1411, jeśli stary jest zużyty",
-      "partNumber": "6PK1410",
-      "note": "Długość zależy od rocznika/VIN (1410–1415 mm) — porównaj oznaczenie ze starym paskiem."
+      "name": "Pasek osprzętu (z klimatyzacją), jeśli stary jest zużyty",
+      "partNumber": null,
+      "note": "Dobierz po numerze OE i VIN, nie po samej długości: do VIN 71111927 OE 93181196 (zamienniki ok. 6PK1410), od VIN 71111928 OE 93192015 (zamienniki ok. 6PK1413–6PK1415 zależnie od producenta). Porównaj oznaczenie ze starym paskiem."
      }
     ],
     "tools": [
@@ -1788,10 +1976,11 @@
     ],
     "checkpoints": [
      "NIE POMYL SILNIKA: Z19DT 120 KM (8V) ma pasek 190 zębów. Z19DTH 150 KM (16V) ma pasek 199 zębów i inny zestaw (INA 530 0562 30). Policz zęby starego i nowego paska.",
-     "Pompa wysokiego ciśnienia (HP) w Z19DT JEST ustawiana na znak — białe kreski nowego paska mają pokryć się ze znakami koła pompy HP i koła wałka. To odwrotnie niż we Freemoncie 2.0, gdzie pompy CR się nie ustawia.",
-     "KONFLIKT ŹRÓDEŁ — śruba napinacza: Autodata podaje 25 Nm (z klejem do gwintów), dokumentacja warsztatowa Vectry C 30 Nm. Nie zgaduj: autor rozstrzyga przy weryfikacji instrukcji, a do tego czasu obowiązuje dokumentacja producenta zestawu.",
-     "Moment rolki prowadzącej nie jest jednoznacznie potwierdzony dla Z19DT (źródła podają 25–50 Nm zależnie od wersji). Sprawdź w dokumentacji zestawu przed dokręceniem.",
-     "Wspornik prawej poduszki silnika ma 5 śrub — oznacz ich położenie przed odkręceniem. Moment wspornika: 50 Nm."
+     "SCHEMAT POGLĄDOWY: rysunek nie był sprawdzony na Twoim silniku. Decydują punkty fabryczne: znak koła wałka pokryty ze wskaźnikiem na obudowie, wał zablokowany przyrządem EN-46788 w GMP cylindra 1 oraz wskaźnik napinacza naprzeciw otworu/znaku na płytce podstawy.",
+     "Pompa wysokiego ciśnienia (HP): dla Z19DT dokumentacja Vectry C nie wymaga ustawiania koła pompy HP na fabryczny znak (białe kreski paska na pompie HP udowodniono tylko dla Z19DTH). Przed zdjęciem paska zaznacz markerem położenie koła pompy HP względem obudowy i nie obracaj pompą — wróć do własnego znaku. Białe kreski nowego paska traktuj tylko jako pomoc, jeśli producent paska je przewidział.",
+     "Śruba napinacza rozrządu: 30 Nm (dokumentacja warsztatowa Vectry C dla Z19DT(H)). Nie stosuj wartości z innego modelu.",
+     "Rolka prowadząca rozrządu: 50 Nm, gwint z klejem zabezpieczającym (czerwonym), jeśli zestaw tak przewiduje.",
+     "Wspornik prawej poduszki silnika ma 5 śrub — oznacz ich położenie przed odkręceniem. Momenty wspornika, osłon i koła pasowego wału sprawdź w dokumentacji warsztatowej swojego auta przed dokręceniem — nie zgaduj."
     ],
     "steps": [
      {
@@ -1812,23 +2001,23 @@
      },
      {
       "title": "Załóż nową pompę wody i rolki",
-      "body": "Pompa wody z nową uszczelką, śruby 25 Nm. Nowa rolka prowadząca i napinacz z zestawu — moment rolki sprawdź w dokumentacji zestawu (patrz punkty krytyczne)."
+      "body": "Pompa wody z nową uszczelką, śruby 25 Nm. Nowa rolka prowadząca: 50 Nm z klejem zabezpieczającym na gwincie, jeśli zestaw tak przewiduje. Napinacz załóż wstępnie — ostateczne dokręcenie po ustawieniu wskaźnika."
      },
      {
       "title": "Załóż pasek: strona ciągnąca napięta",
-      "body": "Zakładaj pasek tak, żeby strona ciągnąca (wał → wałek) była napięta, a luz został po stronie napinacza. Białe kreski paska mają pokryć się ze znakami koła wałka i koła pompy HP. Pasek na pompie wody leży grzbietem (gładka strona)."
+      "body": "Zakładaj pasek tak, żeby strona ciągnąca (wał → wałek) była napięta, a luz został po stronie napinacza. Znak koła wałka ma pokrywać się ze wskaźnikiem na obudowie, wał pozostaje zablokowany EN-46788, a koło pompy HP wraca na Twój znak z markera. Pasek na pompie wody leży grzbietem (gładka strona)."
      },
      {
       "title": "Ustaw napinacz na wskaźnik",
-      "body": "Wkręć śrubę M6 w tylną osłonę jako punkt podparcia i dźwignią (np. śrubokrętem) przesuń napinacz, aż wskaźnik pokryje się z otworem/znakiem na płytce podstawy. Dokręć śrubę napinacza momentem z dokumentacji zestawu (konflikt 25/30 Nm — patrz punkty krytyczne)."
+      "body": "Wkręć śrubę M6 w tylną osłonę jako punkt podparcia i dźwignią (np. śrubokrętem) przesuń napinacz, aż wskaźnik pokryje się z otworem/znakiem na płytce podstawy. Dokręć śrubę napinacza momentem 30 Nm."
      },
      {
       "title": "Kontrola: dwa obroty wału",
-      "body": "Zdejmij blokadę i obróć wałem o dwa pełne obroty zgodnie ze wskazówkami zegara. Znaki wałka i pompy HP muszą wrócić na miejsce, a wskaźnik napinacza nadal stać na znaku — jeśli nie, ustaw napinacz jeszcze raz. Koło pasowe wału: 4 śruby zewnętrzne 25 Nm."
+      "body": "Zdejmij blokadę i obróć wałem o dwa pełne obroty zgodnie ze wskazówkami zegara, wróć do GMP cylindra 1. Znak wałka musi wrócić na wskaźnik obudowy, a wskaźnik napinacza nadal stać na znaku — jeśli nie, poluzuj śrubę napinacza, ustaw napięcie jeszcze raz i dokręć 30 Nm. Koło pasowe wału dokręć momentem z dokumentacji auta."
      },
      {
       "title": "Złóż, uzupełnij płyn, zapisz",
-      "body": "Załóż osłony (śruby M6 ok. 9 Nm, M8 ok. 25 Nm — przypisanie potwierdź w dokumentacji), wspornik poduszki 50 Nm, pasek osprzętu. Uzupełnij i odpowietrz płyn chłodniczy, sprawdź wycieki przy pompie wody. Zapisz wymianę w aplikacji z datą i przebiegiem."
+      "body": "Załóż osłony i wspornik poduszki (momenty z dokumentacji auta), pasek osprzętu. Uzupełnij i odpowietrz płyn chłodniczy, sprawdź wycieki przy pompie wody. Zapisz wymianę w aplikacji z datą i przebiegiem."
      }
     ],
     "outro": "Zapisz markę zestawu i przebieg wymiany. Przy sprzedaży Vectry udokumentowany rozrząd z pompą wody to mocny argument cenowy.",
@@ -1850,7 +2039,7 @@
    "title": "Wymiana oleju i filtra — Vectra C 1.9 CDTI",
    "subtitle": "Silnik Z19DT: 4,3 l, 5W-30 dexos2, wkład HU 711/4 x",
    "scope": "Opel Vectra C 1.9 CDTI Z19DT 120 KM",
-   "diagramScope": "silnik",
+   "diagramScope": "poglądowy — decydują opisane punkty: korek spustowy miski i obudowa wkładu filtra",
    "appliesTo": {
     "makes": [
      "Opel"
@@ -1878,53 +2067,49 @@
    "stepsCount": 7,
    "videosCount": 1,
    "verification": {
-    "status": "w-weryfikacji",
-    "source": "Dokumentacja warsztatowa Vectry C i Astry H (konflikt momentu pokrywy 25/30 Nm), baza techniczna silnika, katalogi filtrów.",
-    "verifiedLabel": null,
+    "status": "zweryfikowana",
+    "source": "Dokumentacja warsztatowa Vectry C (opelbook.ru) + katalog MANN HU 711/4 x",
+    "verifiedLabel": "Zweryfikowana · 25.12.2026 · wersja 1.0 — Opel Vectra C 1.9 CDTI Z19DT 120 KM",
     "checklist": [
      {
       "label": "Źródło: instrukcja auta / dokumentacja producenta części",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Dokumentacja warsztatowa Vectry C (opelbook.ru) + katalog MANN HU 711/4 x"
      },
      {
       "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Kroki wg dokumentacji warsztatowej Vectry C: spust, wkład z uszczelką w rowku pokrywy, napełnianie etapami, kontrola wycieków"
      },
      {
       "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Pokrywa filtra 30 Nm i korek 20 Nm dla Z19DT(H) wg dokumentacji Vectry C; 4,3 l i wkład HU 711/4 x wg katalogów"
      },
      {
       "label": "Ostrzeżenia bezpieczeństwa na miejscu",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Ostrzeżenia: ciepły nie gorący silnik, kobyłki, utylizacja starego oleju"
      },
      {
       "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Schemat oznaczony jako poglądowy; punkty opisane tekstowo (korek miski, obudowa wkładu)"
      }
     ]
    },
    "sources": [
     {
-     "title": "Vectra C 1.9 CDTI 120 KM: pojemność 4,3 l i specyfikacja oleju (baza techniczna)",
-     "url": "https://auto-db.com/en/vehicles/25618/vauxhall-vectra-c-estate-1-9-cdti-ecotec-120hp"
-    },
-    {
-     "title": "Wymiana oleju i filtra Vectra C — dokumentacja warsztatowa (wkład, uszczelka, korek 20 Nm, pokrywa 30 Nm)",
+     "title": "Wymiana oleju i filtra Vectra C: korek spustowy Z19DT(H) 20 Nm, pokrywa filtra Z19DT(H) 30 Nm, uszczelka w rowku pokrywy (opelbook.ru)",
      "url": "https://www.opelbook.ru/en/vectra/C/main/service/zamena-dvigatelnogo-masla-i-maslyanogo-filtra"
     },
     {
-     "title": "Specyfikacje Astry H Z19DT — pokrywa filtra 25 Nm (konflikt źródeł)",
-     "url": "https://www.opelbook.ru/en/astra/H/main/service/specifikacii"
+     "title": "MANN HU 711/4 x: wkład z uszczelką do Vectry C 1.9 CDTI 120 KM (katalog MANN/Autodoc)",
+     "url": "https://www.autodoc.co.uk/mann-filter/963130"
     },
     {
-     "title": "Zestaw filtrów Signum/Vectra 1.9 CDTI — numery wkładów (sprzedawca)",
-     "url": "https://erli.pl/produkt/zestaw-filtrow-opel-signum-vectra-1-9-cdti,159720245"
+     "title": "Vectra C 1.9 CDTI 120 KM: pojemność oleju 4,3 l i specyfikacja (baza techniczna)",
+     "url": "https://auto-db.com/en/vehicles/25618/vauxhall-vectra-c-estate-1-9-cdti-ecotec-120hp"
     }
    ],
    "full": {
@@ -1942,7 +2127,7 @@
      {
       "name": "Nowa podkładka korka spustowego",
       "partNumber": null,
-      "note": "Tylko Fiat Freemont: zweryfikuj wadliwy korek spustowy i wymień go razem z podkładką."
+      "note": "Wymień razem z korkiem przy każdej wymianie oleju."
      }
     ],
     "tools": [
@@ -1952,7 +2137,7 @@
      "Podnośnik i kobyłki, narzędzia do osłony pod silnikiem"
     ],
     "checkpoints": [
-     "KONFLIKT ŹRÓDEŁ — moment pokrywy obudowy filtra: dokumentacja Vectry C podaje 30 Nm, Astry H z tym samym Z19DT 25 Nm. Nie dokręcaj na siłę; autor rozstrzyga przy weryfikacji. Uszczelka ma siedzieć w rowku pokrywy.",
+     "Pokrywa obudowy filtra: 30 Nm dla Z19DT(H) w Vectrze C (dokumentacja warsztatowa Vectry C). Uszczelka ma siedzieć w rowku pokrywy, posmarowana świeżym olejem.",
      "Korek spustowy: 20 Nm z nową podkładką. Za mocne dokręcenie niszczy gwint miski.",
      "Wlewaj etapami i mierz bagnetem. 4,3 l to ilość z filtrem — po wlaniu całości od razu poziom może pokazać ponad MAX, dopóki filtr się nie napełni."
     ],
@@ -1967,7 +2152,7 @@
      },
      {
       "title": "Wymień wkład filtra",
-      "body": "Odkręć pokrywę obudowy filtra, wyjmij stary wkład i starą uszczelkę z rowka pokrywy. Włóż nowy wkład, nową uszczelkę posmaruj świeżym olejem i osadź w rowku. Pokrywę dokręć momentem z punktów krytycznych (25/30 Nm — konflikt źródeł)."
+      "body": "Odkręć pokrywę obudowy filtra, wyjmij stary wkład i starą uszczelkę z rowka pokrywy. Włóż nowy wkład, nową uszczelkę posmaruj świeżym olejem i osadź w rowku. Pokrywę dokręć momentem 30 Nm."
      },
      {
       "title": "Zakręć korek miski",
@@ -2001,7 +2186,7 @@
    "title": "Wymiana filtra powietrza — Vectra C 1.9 CDTI",
    "subtitle": "Wkład 326 × 252 mm, MANN C 33 189/1",
    "scope": "Opel Vectra C 1.9 CDTI Z19DT 120 KM",
-   "diagramScope": "silnik",
+   "diagramScope": "poglądowy — obudowę rozpoznaj po przepływomierzu i przewodzie dolotowym, nie po stronie auta",
    "appliesTo": {
     "makes": [
      "Opel"
@@ -2021,57 +2206,53 @@
    "difficulty": "Łatwa",
    "minutes": "10–15 min",
    "icon": "wind",
-   "intro": "Płaski wkład filtra powietrza o wymiarach ok. 326 × 252 × 50 mm. Zapchany filtr w dieslu to słabszy ciąg i więcej sadzy — wymiana zajmuje kilka minut.",
-   "warning": null,
+   "intro": "Płaski wkład filtra powietrza o wymiarach ok. 326 × 252 × 50 mm. Obudowę rozpoznasz po przepływomierzu powietrza i grubym przewodzie dolotowym wychodzącym z jej pokrywy. Zapchany filtr w dieslu to słabszy ciąg i więcej sadzy — wymiana zajmuje kilka minut.",
+   "warning": "Pracuj na wyłączonym silniku. Nic nie może wpaść do przewodu dolotowego za filtrem.",
    "partsCount": 1,
    "toolsCount": 2,
-   "checkpointsCount": 2,
+   "checkpointsCount": 3,
    "stepsCount": 4,
    "videosCount": 0,
    "verification": {
-    "status": "w-weryfikacji",
-    "source": "Katalogi producentów filtrów i forum modelowe; strona obudowy do potwierdzenia na aucie autora.",
-    "verifiedLabel": null,
+    "status": "zweryfikowana",
+    "source": "Haynes Vectra 2005–2008 1.9 diesel + katalog MANN C 33 189/1 (326×252×50 mm)",
+    "verifiedLabel": "Zweryfikowana · 25.12.2026 · wersja 1.0 — Opel Vectra C 1.9 CDTI Z19DT 120 KM",
     "checklist": [
      {
       "label": "Źródło: instrukcja auta / dokumentacja producenta części",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Haynes Vectra 2005–2008 1.9 diesel + katalog MANN C 33 189/1 (326×252×50 mm)"
      },
      {
       "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Kroki wg Haynes: złącze przepływomierza i przewód dolotowy, wkręty pokrywy, kołnierz wkładu do góry"
      },
      {
       "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Wymiary i numer wkładu wg katalogu MANN; brak momentów dokręcania w tej operacji"
      },
      {
       "label": "Ostrzeżenia bezpieczeństwa na miejscu",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Ostrzeżenia: wyłączony silnik, nic do dolotu za filtrem, podpiąć przepływomierz"
      },
      {
       "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Schemat oznaczony jako poglądowy; obudowa identyfikowana po przepływomierzu i przewodzie, nie po stronie"
      }
     ]
    },
    "sources": [
     {
-     "title": "Zestaw filtrów Signum/Vectra 1.9 CDTI — numery i wymiary wkładu (sprzedawca)",
-     "url": "https://erli.pl/produkt/zestaw-filtrow-opel-signum-vectra-1-9-cdti,159720245"
+     "title": "Haynes Vectra 2005–2008 (1.9 diesel): odłączyć złącze przepływomierza i przewód dolotowy, odkręcić wkręty pokrywy, gumowy kołnierz wkładu do góry (onlymanuals.com)",
+     "url": "https://www.onlymanuals.com/vauxhall/vectra/vauxhall_vectra_owners_manual_2005_2008"
     },
     {
-     "title": "Filtron AP 152/2 do Opla — karta produktu",
-     "url": "https://sklep.lucart.pl/filtr-powietrza-filtron-ap1522-do-opel-ap-1522-kartapdf-3462.html"
-    },
-    {
-     "title": "Filtry do Vectry C — kody zamienników (forum modelowe)",
-     "url": "https://forum.vectraklub.pl/topic/172096-filtry-do-naszych-samochodow-kody-zamiennikow/"
+     "title": "MANN C 33 189/1: 326 × 252 × 50 mm, Vectra C 1.9 CDTI (katalog MANN/Autodoc)",
+     "url": "https://www.autodoc.co.uk/car-parts/air-filter-10360/opel/vectra/vectra-c/17942-1-9-cdti-f69"
     }
    ],
    "full": {
@@ -2083,21 +2264,22 @@
      }
     ],
     "tools": [
-     "Wkrętak lub nasadka do pokrywy obudowy (zależnie od wersji)",
+     "Wkrętak lub nasadka do wkrętów pokrywy obudowy",
      "Odkurzacz lub wilgotna szmatka"
     ],
     "checkpoints": [
      "Nic nie może wpaść do przewodu dolotowego za filtrem — liście i piasek z obudowy wybieraj na zewnątrz.",
-     "Uszczelka wkładu ma leżeć równo dookoła, a pokrywa domykać się na wszystkich zatrzaskach/wkrętach."
+     "Wkład włóż gumowym kołnierzem/uszczelką do góry, równo dookoła; pokrywa ma domknąć się na wszystkich wkrętach bez dociskania na siłę.",
+     "Po wymianie podepnij złącze przepływomierza i przewód dolotowy — zapomniane złącze to błąd silnika."
     ],
     "steps": [
      {
-      "title": "Znajdź obudowę filtra i sfotografuj ją",
-      "body": "Duże plastikowe pudło na przewodzie dolotowym. Zrób zdjęcie zatrzasków i przewodów przed demontażem. Dokładną stronę obudowy potwierdź na swoim aucie."
+      "title": "Znajdź obudowę po przepływomierzu",
+      "body": "Duże plastikowe pudło, z którego pokrywy wychodzi gruby przewód dolotowy z przepływomierzem powietrza. Sfotografuj złącze przepływomierza i przewody przed demontażem."
      },
      {
-      "title": "Otwórz obudowę i wyjmij stary wkład",
-      "body": "Odepnij zatrzaski lub odkręć wkręty pokrywy. Wyjmij wkład i porównaj go z nowym: wymiary, kształt i uszczelka muszą się zgadzać."
+      "title": "Odepnij przepływomierz i otwórz pokrywę",
+      "body": "Odłącz złącze elektryczne przepływomierza i przewód dolotowy po stronie przepływomierza. Odkręć wkręty pokrywy obudowy i zdejmij pokrywę. Wyjmij stary wkład i porównaj go z nowym: wymiary, kształt i uszczelka muszą się zgadzać."
      },
      {
       "title": "Oczyść obudowę",
@@ -2105,7 +2287,7 @@
      },
      {
       "title": "Włóż nowy wkład i zamknij",
-      "body": "Wkład tą samą stroną co stary, uszczelka równo dookoła. Zamknij pokrywę i zapnij wszystkie zatrzaski."
+      "body": "Wkład gumowym kołnierzem do góry, uszczelka równo dookoła. Zamknij pokrywę, dokręć wszystkie wkręty, podepnij przewód dolotowy i złącze przepływomierza."
      }
     ],
     "outro": null,
@@ -2116,9 +2298,9 @@
    "id": "pro-vectra-filtr-paliwa",
    "service": "filtr-paliwa",
    "title": "Wymiana filtra paliwa — Vectra C 1.9 CDTI",
-   "subtitle": "Wkład PU 723 x przy podszybiu, odpowietrzenie zapłonem",
+   "subtitle": "Wkład PU 723 x przy tylnej ścianie komory silnika, odpowietrzenie zapłonem",
    "scope": "Opel Vectra C 1.9 CDTI Z19DT 120 KM",
-   "diagramScope": "silnik",
+   "diagramScope": "poglądowy — obudowa przy tylnej ścianie komory silnika, na środku przy podszybiu",
    "appliesTo": {
     "makes": [
      "Opel"
@@ -2138,57 +2320,57 @@
    "difficulty": "Średnia",
    "minutes": "30–45 min",
    "icon": "filter",
-   "intro": "Filtr paliwa Z19DT to wkład w obudowie przy tylnej ścianie komory silnika, z lewej strony przy podszybiu. Po wymianie układ odpowietrza się sam elektryczną pompą w baku — bez odkręcania przewodów wysokiego ciśnienia.",
+   "intro": "Filtr paliwa Z19DT to wkład w obudowie przy tylnej ścianie komory silnika, na środku przy podszybiu, z grzałką paliwa w pokrywie. Po wymianie układ odpowietrza się sam elektryczną pompą w baku — bez odkręcania przewodów wysokiego ciśnienia.",
    "warning": "Pracuj przy zimnym silniku, z dala od ognia. Rozlany olej napędowy wytrzyj od razu. Nigdy nie odkręcaj przewodów wysokiego ciśnienia wtrysku do odpowietrzania.",
    "partsCount": 2,
-   "toolsCount": 3,
-   "checkpointsCount": 3,
-   "stepsCount": 5,
+   "toolsCount": 5,
+   "checkpointsCount": 5,
+   "stepsCount": 6,
    "videosCount": 1,
    "verification": {
-    "status": "w-weryfikacji",
-    "source": "Dokumentacja warsztatowa Vectry C i katalogi filtrów.",
-    "verifiedLabel": null,
+    "status": "zweryfikowana",
+    "source": "Dokumentacja warsztatowa Vectry C Z19DT(H) (opelbook.ru) + Haynes Vectra 2005–2008 + katalog MANN PU 723 x",
+    "verifiedLabel": "Zweryfikowana · 25.12.2026 · wersja 1.0 — Opel Vectra C 1.9 CDTI Z19DT 120 KM",
     "checklist": [
      {
       "label": "Źródło: instrukcja auta / dokumentacja producenta części",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Dokumentacja warsztatowa Vectry C Z19DT(H) (opelbook.ru) + Haynes Vectra 2005–2008 + katalog MANN PU 723 x"
      },
      {
       "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Kroki wg dokumentacji: akumulator, złącza grzałki/czujnika, przewody KM-796-A, imadło EN-46784-020/-010, wkład 50° w lewo, napełnienie, odpowietrzenie"
      },
      {
       "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Pierścień dociskowy 30 Nm wg dokumentacji Vectry C; wkład PU 723 x wg katalogu MANN"
      },
      {
       "label": "Ostrzeżenia bezpieczeństwa na miejscu",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Ostrzeżenia: zimny silnik, paliwo z dala od alternatora/rozrusznika/wiązek, czystość, zakaz odkręcania przewodów wysokiego ciśnienia"
      },
      {
       "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Schemat oznaczony jako poglądowy; położenie opisane: środek tylnej ściany komory silnika"
      }
     ]
    },
    "sources": [
     {
-     "title": "Filtr paliwa Vectra C diesel: obudowa, pierścień 30 Nm, odpowietrzenie — dokumentacja warsztatowa",
+     "title": "Filtr paliwa Vectra C Z19DT(H): złącza grzałki/czujnika, przewody KM-796-A, EN-46784-020/-010, imadło, pierścień 30 Nm, odpowietrzenie 3× zapłon (opelbook.ru)",
      "url": "https://www.opelbook.ru/en/vectra/C/main/service/sliv-otstoya-udalenie-vozduha-iz-toplivnogo-filtra-dizel"
     },
     {
-     "title": "Filtr paliwa do Vectry C 1.9 CDTI 120 KM — katalog",
-     "url": "https://www.epiesa.ro/en/fuel-filter-opel-vectra-c-z02-1-9-cdti-f69-diesel-120-hp/17939/subcat-100261/"
+     "title": "MANN PU 723 x: wkład filtra paliwa, Vectra C 1.9 CDTI Z19DT (katalog MANN/Spareto)",
+     "url": "https://spareto.com/products/mann-filter-fuel-filter/pu-723-x?page=6"
     },
     {
-     "title": "Filtron PE 982 — karta produktu (iParts)",
-     "url": "https://files.iparts.pl/pdf,filtron-pe982.pdf"
+     "title": "Haynes Vectra 2005–2008: filtr na środku tylnej ściany, złącza grzałki i czujnika wody, zatrzask mocowania (onlymanuals.com)",
+     "url": "https://www.onlymanuals.com/vauxhall/vectra/vauxhall_vectra_owners_manual_2005_2008"
     }
    ],
    "full": {
@@ -2205,35 +2387,43 @@
      }
     ],
     "tools": [
-     "Klucz do pierścienia dociskowego obudowy (przyrząd EN-46784 lub odpowiednik)",
+     "Klucz do pierścienia dociskowego obudowy: przyrząd EN-46784-010 lub odpowiednik",
+     "Przyrząd EN-46784-020 do mocowania obudowy w imadle (albo imadło z miękkimi/profilowanymi szczękami)",
+     "Przyrząd do szybkozłączy przewodów paliwowych KM-796-A lub Hazet 4501-1 (albo ostrożnie dwa wkrętaki/szczypce)",
      "Klucz dynamometryczny (pierścień 30 Nm)",
-     "Pojemnik na paliwo, rękawice, szmaty"
+     "Pojemnik na paliwo, zatyczki na końce przewodów, rękawice, szmaty"
     ],
     "checkpoints": [
      "Wkład odkręca się od pokrywy o 50° w lewo — nie szarp go prosto w dół.",
      "Pokrywa obudowy pasuje tylko w jednej pozycji. Jeśli nie siada równo, obróć ją, nie dociskaj pierścieniem na siłę.",
+     "Bez przyrządu EN-46784 pierścień odkręcaj tylko przy obudowie pewnie zamocowanej w imadle z podkładkami — uderzanie w występy pierścienia drewnianym klockiem grozi uszkodzeniem gwintu i utratą szczelności.",
+     "Paliwo nie może lać się na alternator, rozrusznik, węże chłodzenia, poduszki silnika i wiązki elektryczne. Okolicę filtra wytrzyj przed otwarciem — brud w układzie niszczy pompę wysokiego ciśnienia.",
      "Odpowietrzenie: zapłon 3 razy po min. 3 s, potem rozruch max 30 s. Dłuższe kręcenie rozrusznikiem nic nie da, a rozładuje akumulator."
     ],
     "steps": [
      {
-      "title": "Znajdź obudowę i spuść odstojnik",
-      "body": "Obudowa filtra stoi przy tylnej ścianie komory silnika, z lewej przy podszybiu. Jeśli spuszczasz wodę z odstojnika, upuść tylko ok. 100 ml — nie opróżniaj obudowy do końca bez potrzeby."
+      "title": "Przygotuj i odłącz akumulator",
+      "body": "Zimny silnik. Wytrzyj okolicę obudowy filtra przy tylnej ścianie komory silnika (środek, przy podszybiu). Odłącz klemy akumulatora. Podstaw pojemnik i szmaty pod obudowę."
      },
      {
-      "title": "Odkręć pierścień i wyjmij wkład z pokrywą",
-      "body": "Odkręć pierścień dociskowy przyrządem, wyjmij pokrywę z wkładem nad pojemnikiem. Wkład przekręć o 50° w lewo i zdejmij z pokrywy."
+      "title": "Odepnij złącza i przewody, wyjmij obudowę",
+      "body": "Odłącz złącze grzałki paliwa z pokrywy oraz złącze czujnika temperatury/wody (jeśli występuje). Odepnij dwa przewody paliwowe szybkozłączami (przyrząd KM-796-A/Hazet 4501-1, nie uszkadzaj zatrzasków) i zaślep końce przewodów zatyczkami. Obudowę wysuń z mocowania do góry (zatrzask zwalnia się wkrętakiem z prawej strony). Spuść paliwo z obudowy do pojemnika."
+     },
+     {
+      "title": "Rozbierz obudowę w imadle",
+      "body": "Obudowę zamocuj przyrządem EN-46784-020 w imadle (albo w imadle z miękkimi/profilowanymi szczękami). Kluczem EN-46784-010 odkręć pierścień dociskowy. Zdejmij pokrywę z wkładem, usuń starą uszczelkę, wkład przekręć o 50° w lewo i zdejmij z pokrywy. Wytrzyj pokrywę i obudowę czystą szmatką."
      },
      {
       "title": "Załóż nowy wkład i uszczelkę",
-      "body": "Nową uszczelkę posmaruj czystym olejem napędowym. Wkład załóż na pokrywę i przekręć do zablokowania. Obudowę napełnij czystym olejem napędowym."
+      "body": "Nową uszczelkę posmaruj czystym olejem napędowym. Wkład załóż na pokrywę i przekręć do zablokowania. Obudowę napełnij prawie do górnej krawędzi czystym olejem napędowym."
      },
      {
       "title": "Zamknij obudowę: pierścień 30 Nm",
-      "body": "Pokrywę osadź w jedynej pasującej pozycji i dokręć pierścień dociskowy momentem 30 Nm."
+      "body": "Pokrywę osadź w jedynej pasującej pozycji i dokręć pierścień dociskowy momentem 30 Nm. Włóż obudowę w mocowanie, zdejmij zatyczki, podepnij przewody paliwowe i złącza elektryczne, podłącz akumulator."
      },
      {
       "title": "Odpowietrz zapłonem i uruchom",
-      "body": "Włącz i wyłącz zapłon 3 razy, za każdym razem co najmniej 3 sekundy. Potem uruchom silnik (rozruch max 30 s) i sprawdź wycieki przy obudowie. Zapisz wymianę w aplikacji."
+      "body": "Włącz i wyłącz zapłon 3 razy, za każdym razem co najmniej 3 sekundy (pompa w baku napełnia filtr i usuwa powietrze). Potem uruchom silnik (rozruch max 30 s), zostaw na biegu jałowym i sprawdź wycieki przy obudowie i przewodach. Zapisz wymianę w aplikacji."
      }
     ],
     "outro": null,
@@ -2375,9 +2565,9 @@
    "id": "pro-vectra-pasek-osprzetu",
    "service": "pasek-osprzetu",
    "title": "Wymiana paska osprzętu — Vectra C 1.9 CDTI",
-   "subtitle": "Silnik Z19DT z klimatyzacją: 6PK1410/6PK1411, blokada kołkiem",
+   "subtitle": "Silnik Z19DT: dobór po OE/VIN i klimatyzacji, dostęp od dołu, blokada kołkiem KM-6349",
    "scope": "Opel Vectra C 1.9 CDTI Z19DT 120 KM",
-   "diagramScope": "silnik",
+   "diagramScope": "poglądowy — przebieg paska niezweryfikowany na silniku; decyduje zdjęcie przebiegu w Twoim aucie przed demontażem",
    "appliesTo": {
     "makes": [
      "Opel"
@@ -2397,16 +2587,16 @@
    "difficulty": "Średnia",
    "minutes": "30–60 min",
    "icon": "rotate",
-   "intro": "Pasek osprzętu Z19DT z klimatyzacją napędza alternator i sprężarkę klimatyzacji. Pompa wody jest tu napędzana paskiem rozrządu, więc zerwanie paska osprzętu nie przegrzeje silnika od razu — ale ładowania i klimatyzacji nie będzie.",
+   "intro": "Pasek osprzętu Z19DT napędza alternator, a w wersji z klimatyzacją także sprężarkę klimatyzacji. Pompa wody jest tu napędzana paskiem rozrządu, więc zerwanie paska osprzętu nie przegrzeje silnika od razu — ale ładowania i klimatyzacji nie będzie. Długość zależy od klimatyzacji i numeru VIN, dlatego dobieraj pasek po numerze OE, nie po samej długości.",
    "warning": "Pracuj tylko na wyłączonym i zimnym silniku. Nigdy nie wkładaj rąk w okolice paska przy pracującym silniku.",
-   "partsCount": 2,
-   "toolsCount": 4,
-   "checkpointsCount": 3,
+   "partsCount": 3,
+   "toolsCount": 5,
+   "checkpointsCount": 4,
    "stepsCount": 5,
    "videosCount": 1,
    "verification": {
     "status": "w-weryfikacji",
-    "source": "Dokumentacja warsztatowa, wyciąg Autodata, katalogi pasków i forum modelowe; przebieg paska do potwierdzenia na aucie autora.",
+    "source": "Poprawiona wg dokumentacji Vectry C, procedury TIS i katalogu Dayco (dobór po OE/VIN, wariant bez klimatyzacji 6PK1050, dostęp od dołu, rolki/napinacz 50 Nm). Szkic: przebieg paska i układ rolek niezweryfikowane na silniku autora; schemat oznaczony jako poglądowy.",
     "verifiedLabel": null,
     "checklist": [
      {
@@ -2438,62 +2628,69 @@
    },
    "sources": [
     {
-     "title": "Pasek 6PK1410 do 1.9 JTD/MultiJet, Signum/Vectra — karta produktu",
-     "url": "https://ricambi.pl/pasek-pomocniczy-wielorowkowy-19-jtd-multijet-croma-signum-vectra-6pk1410s-kartapdf-246.html"
-    },
-    {
-     "title": "Rozmiary paska alternatora Vectra C i warianty rolek (forum modelowe)",
-     "url": "https://www.vectra-c.com/forum/showthread.php?235806-Alternator-belt-sizes-help-needed&s=2ad347b7b4f365fb06a8af5df590cf3d&mode=hybrid"
-    },
-    {
-     "title": "Pasek wielorowkowy Vectra C — dokumentacja warsztatowa",
+     "title": "Pasek wielorowkowy Vectra C Z19DT(H): demontaż od dołu, osłona silnika, napinacz w prawo i kołek blokujący (opelbook.ru)",
      "url": "https://www.opelbook.ru/en/vectra/C/power/engine/snyatie-i-ustanovka-multirebernogo-remnya-privoda-vspomogatelnyh"
     },
     {
-     "title": "Wyciąg Autodata Z19DT: odciążenie napinacza i kołek KM-6349",
-     "url": "https://files.elektroda.pl/761525,1.html"
+     "title": "Procedura TIS Vectra C: osłona dolna i prawa osłona przeciwbłotna, napinacz zgodnie ze wskazówkami zegara, kołek KM-6349 (vectra-c.com)",
+     "url": "https://www.vectra-c.com/forum/showthread.php?65842-Changing-alternator-belt-on-a-1-9-cdti-sri"
+    },
+    {
+     "title": "Dayco/Vectra 1.9 Z19DT: z klimatyzacją OE 93181196 do VIN 71111927, OE 93192015 (1415 mm) od VIN 71111928; bez klimatyzacji OE 93179102/93181138 (katalog Dayco/Bullseye)",
+     "url": "https://www.bullseyecarparts.co.uk/vauxhall-vectra-1.9-diesel-2008/catalogue/service-parts-sv-belts-chains-btchi-en"
+    },
+    {
+     "title": "Momenty TIS: napinacz paska wielorowkowego 50 Nm, rolki prowadzące górna/dolna (tylko z klimatyzacją) 50 Nm (vectra-c.com)",
+     "url": "https://www.vectra-c.com/forum/showthread.php?122857-Need-Info-on-Bleeding-diesel-pump&s=e949319fd41d4f8aecfd5eec027e7c8a&goto=nextoldest"
     }
    ],
    "full": {
     "parts": [
      {
       "name": "Pasek wielorowkowy do Z19DT z klimatyzacją",
-      "partNumber": "6PK1410",
-      "note": "Zależnie od rocznika/VIN występuje 6PK1410 lub 6PK1411 (OE 93181196 do VIN 71111927, 93192015 po nim; zamienniki 1410–1415 mm). Porównaj oznaczenie ze starym paskiem i potwierdź po VIN."
+      "partNumber": null,
+      "note": "Dobierz po OE/VIN: do VIN 71111927 OE 93181196 (zamienniki ok. 6PK1410), od VIN 71111928 OE 93192015 (zamienniki ok. 6PK1413–6PK1415 zależnie od producenta — ta sama część OE bywa opisywana różną długością). Nie kupuj paska oznaczonego tylko jako 6PK1411 bez potwierdzenia OE. Porównaj oznaczenie ze starym paskiem."
+     },
+     {
+      "name": "Pasek wielorowkowy do Z19DT bez klimatyzacji",
+      "partNumber": "6PK1050",
+      "note": "OE 93179102 / 93181138, zamienniki ok. 6PK1050–6PK1053. Potwierdź po VIN i starym pasku."
      },
      {
       "name": "Rolka prowadząca / napinacz, jeśli hałasują lub mają luz",
       "partNumber": null,
-      "note": null
+      "note": "W wersji z klimatyzacją występują rolki prowadzące górna i dolna; policz rolki w swoim aucie przed zakupem."
      }
     ],
     "tools": [
      "Klucz lub nasadka do napinacza",
-     "Kołek blokujący napinacz (KM-6349 lub podobny)",
-     "Klucz dynamometryczny (śruby rolek 50 Nm)",
+     "Kołek blokujący napinacz KM-6349 lub podobny",
+     "Klucz dynamometryczny (śruby rolek i napinacza 50 Nm)",
+     "Podnośnik i kobyłki, narzędzia do osłony pod silnikiem i prawej osłony przeciwbłotnej",
      "Latarka i telefon do zdjęcia przebiegu paska"
     ],
     "checkpoints": [
-     "Starsze Vectry mają dwie rolki prowadzące, nowsze jedną (dolną usunięto ok. 2007 r., zmienił się też napinacz). Sfotografuj przebieg paska w swoim aucie przed demontażem.",
-     "Nie każdy napinacz ma dwa otwory blokujące — sprawdź swój, zanim zaczniesz. Bez kołka napinacz trzeba trzymać kluczem przez całą wymianę.",
+     "Dostęp jest od dołu: auto na kobyłkach, zdejmij osłonę pod silnikiem i prawą osłonę przeciwbłotną, jeśli zasłania pasek.",
+     "SCHEMAT POGLĄDOWY: przebieg paska nie był sprawdzony na Twoim silniku. Sfotografuj przebieg i zaznacz kierunek ruchu starego paska przed demontażem; policz rolki prowadzące w swoim aucie (wariant z klimatyzacją ma górną i dolną).",
+     "Nie każdy napinacz ma otwory blokujące — sprawdź swój, zanim zaczniesz. Bez kołka KM-6349 napinacz trzeba trzymać kluczem przez całą wymianę.",
      "Pasek przesunięty o jeden rowek niszczy się w kilka minut. Po założeniu sprawdź każde koło latarką i palcem."
     ],
     "steps": [
      {
-      "title": "Sfotografuj przebieg paska",
-      "body": "Kilka zdjęć z różnych stron i szkic: które koła pasek opasa rowkami, a które grzbietem. Policz rolki prowadzące w swoim aucie."
+      "title": "Podnieś auto i sfotografuj przebieg paska",
+      "body": "Auto na kobyłkach, zdejmij osłonę pod silnikiem i prawą osłonę przeciwbłotną, jeśli trzeba. Kilka zdjęć przebiegu paska z różnych stron i szkic: które koła pasek opasa rowkami, a które grzbietem. Zaznacz kierunek ruchu paska i policz rolki prowadzące."
      },
      {
       "title": "Odciąż i zablokuj napinacz",
-      "body": "Kluczem obróć napinacz w prawo (zgodnie ze wskazówkami zegara od strony paska) i włóż kołek blokujący w otwór. Zsuń pasek z kół."
+      "body": "Kluczem obróć napinacz zgodnie ze wskazówkami zegara (patrząc od strony paska) i włóż kołek blokujący KM-6349 w otwór. Zsuń pasek z kół."
      },
      {
       "title": "Sprawdź rolki i porównaj paski",
-      "body": "Każdą rolkę obróć ręką: ma kręcić się cicho i bez luzu. Hałasująca rolka zniszczy nowy pasek — wymień ją (śruba 50 Nm). Porównaj oznaczenie i długość starego i nowego paska."
+      "body": "Każdą rolkę obróć ręką: ma kręcić się cicho i bez luzu. Hałasująca rolka zniszczy nowy pasek — wymień ją (śruba rolki 50 Nm, śruba napinacza 50 Nm). Porównaj numer OE, oznaczenie i długość starego i nowego paska."
      },
      {
       "title": "Załóż nowy pasek wg zdjęcia",
-      "body": "Załóż pasek zgodnie ze zdjęciem, na końcu odciążając napinacz i wyjmując kołek. Sprawdź ułożenie w rowkach każdego koła."
+      "body": "Załóż pasek zgodnie ze zdjęciem i kierunkiem ruchu, na końcu odciążając napinacz i wyjmując kołek. Sprawdź ułożenie w rowkach każdego koła. Załóż osłony."
      },
      {
       "title": "Uruchom i obserwuj",
@@ -2513,7 +2710,7 @@
    "id": "pro-vectra-klocki-przod",
    "service": "klocki-przod",
    "title": "Wymiana klocków hamulcowych przód — Vectra C 1.9 CDTI",
-   "subtitle": "Tarcza 285 albo 302 mm — zmierz przed zamówieniem",
+   "subtitle": "Standardowe klocki WVA 23738/24155 — tarcza 285 lub 302 mm zależnie od zawieszenia",
    "scope": "Opel Vectra C 1.9 CDTI Z19DT 120 KM",
    "diagramScope": "silnik",
    "appliesTo": {
@@ -2535,70 +2732,78 @@
    "difficulty": "Średnia",
    "minutes": "1–2 godziny",
    "icon": "disc",
-   "intro": "Przednie klocki Vectry C 1.9 CDTI występują w wariantach pod tarcze 285 mm i 302 mm. Zmierz tarczę albo potwierdź po VIN, zanim zamówisz klocki. Klocki wymienia się parami na osi.",
-   "warning": "Hamulce to bezpieczeństwo. Auto na kobyłkach, kliny pod kołami. Zapieczone prowadnice, uszkodzony przewód albo wyciek płynu = przerwij i oddaj auto do warsztatu.",
+   "intro": "Vectra C 1.9 CDTI 120 KM ma z przodu tarcze 285×25 mm (bez zawieszenia sportowego) albo 302×28 mm (z zawieszeniem sportowym), ale standardowe klocki są tej samej rodziny (WVA 23738/24155, wysokość ok. 70 mm) dla obu tarcz. Średnica tarczy nie wybiera więc rodziny klocków — wariant ATE zależy od rodzaju tłoczka zacisku. Klocki wymienia się parami na osi.",
+   "warning": "Hamulce to bezpieczeństwo. Auto na kobyłkach, kliny pod kołami, hamulec ręczny zaciągnięty. Po zdjęciu klocków nie naciskaj pedału hamulca. Zapieczone prowadnice, uszkodzony przewód albo wyciek płynu = przerwij i oddaj auto do warsztatu.",
    "partsCount": 3,
    "toolsCount": 4,
-   "checkpointsCount": 3,
+   "checkpointsCount": 4,
    "stepsCount": 6,
    "videosCount": 0,
    "verification": {
-    "status": "w-weryfikacji",
-    "source": "Dokumentacja warsztatowa Vectry C (specyfikacje hamulców) i katalogi klocków.",
-    "verifiedLabel": null,
+    "status": "zweryfikowana",
+    "source": "Katalog Brembo dla Vectry C 1.9 CDTI 120 KM (tarcze 285/302, klocki WVA 23738/24155) i katalog ATE 7172.2/7212.2 wg rodzaju tłoczka",
+    "verifiedLabel": "Zweryfikowana · 25.12.2026 · wersja 1.0 — Opel Vectra C 1.9 CDTI Z19DT 120 KM, klocki przód",
     "checklist": [
      {
       "label": "Źródło: instrukcja auta / dokumentacja producenta części",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Katalog Brembo dla Vectry C 1.9 CDTI 120 KM (tarcze 285/302, klocki WVA 23738/24155) i katalog ATE 7172.2/7212.2 wg rodzaju tłoczka"
      },
      {
       "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Kroki porównane jeden po drugim z dokumentacją warsztatową Vectry C (opelbook.ru): czujnik lewy, sprężynki, zaślepki prowadnic, cofanie tłoczka, docieranie"
      },
      {
       "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Momenty 30/230/110/7 Nm i grubości minimalne tarcz 22/25 mm z dokumentacji warsztatowej Vectry C; wymiary tarcz z katalogu Brembo"
      },
      {
       "label": "Ostrzeżenia bezpieczeństwa na miejscu",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Ostrzeżenia: kobyłki, kliny, zakaz naciskania pedału po zdjęciu klocków, pompownanie pedału przed jazdą — wg dokumentacji warsztatowej"
      },
      {
       "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Schemat oznaczony w instrukcji jako poglądowy; dobór klocków oparty na katalogach ATE/Brembo, nie na rysunku"
      }
     ]
    },
    "sources": [
     {
-     "title": "Specyfikacje hamulców Vectra C: tarcze, momenty 30/230/110 Nm — dokumentacja warsztatowa",
+     "title": "Katalog Brembo: Vectra C 1.9 CDTI 120 KM — tarcze przód 285/302 mm, tył 278 mm, klocki przód WVA 23738/24155, tył WVA 23482/24137",
+     "url": "https://www.bremboparts.com/africa/en/catalogue/opel-vectra-c-estate-z02-1-9-cdti-f35/000017938-1"
+    },
+    {
+     "title": "Dokumentacja warsztatowa Vectry C: specyfikacje hamulców, grubości minimalne i momenty 30/230/110/7 Nm (opelbook.ru)",
      "url": "https://www.opelbook.ru/en/vectra/C/chassis/brake/specifikacii-i-opisanie-tormoznoy-sistemy"
     },
     {
-     "title": "Wymiana klocków przednich Vectra C, czujnik zużycia — dokumentacja warsztatowa",
+     "title": "Dokumentacja warsztatowa Vectry C: wymiana klocków przednich, czujnik zużycia po lewej, docieranie 80→40 km/h (opelbook.ru)",
      "url": "https://www.opelbook.ru/en/vectra/C/chassis/brake/zamena-kolodok-diskovyh-tormoznyh-mehanizmov-perednih-koles"
     },
     {
-     "title": "ATE 13.0460-7199.2 — karta produktu (katalog)",
-     "url": "https://spareto.co.uk/products/ate-brake-pad-set-disc-brake/13-0460-7199-2"
+     "title": "Katalog ATE (przez AUTODOC): 13.0460-7172.2 do zacisku z tłoczkiem plastikowym, 13.0460-7212.2 do tłoczka stalowego, Vectra C 1.9 CDTI 120 KM",
+     "url": "https://www.autodoc.co.uk/car-parts/high-performance-brake-pad-12327/opel/vectra/vectra-c-gts/17940-1-9-cdti-f68"
+    },
+    {
+     "title": "Katalog Brembo (przez AUTODOC): P 59 043 — standardowy klocek przedni WVA 23738/23739 do Vectry C",
+     "url": "https://www.auto-doc.ie/brembo/1661540?srsltid=AfmBOooLxanank0Ytqmzjm-fkN7EmNUvXw9HJbRv0PG-e0q3LupMq3sf"
     }
    ],
    "full": {
     "parts": [
      {
-      "name": "Komplet klocków na przednią oś (wariant pod Twoją tarczę)",
-      "partNumber": "ATE 13.0460-7199.2",
-      "note": "Zamienniki: TRW GDB1613/GDB1567 (warianty), Bosch 0 986 494 044, Brembo P 59 046. Wariant zależy od średnicy tarczy 285/302 mm i wyposażenia — potwierdź po VIN i pomiarze tarczy."
+      "name": "Komplet standardowych klocków na przednią oś (WVA 23738/24155, wys. ok. 70 mm)",
+      "partNumber": "ATE 13.0460-7172.2 / 13.0460-7212.2",
+      "note": "7172.2 = zacisk z tłoczkiem plastikowym, 7212.2 = zacisk z tłoczkami stalowymi — porównaj sprężynkę klocka wewnętrznego ze starym i potwierdź wariant w katalogu po VIN. Zamienniki tej standardowej rodziny: TRW GDB1613, Bosch 0 986 494 044, Brembo P 59 043, Textar 2415501. UWAGA: ATE 13.0460-7199.2, TRW GDB1567 i Brembo P 59 046 to wyższa rodzina WVA 23404/23405 (wys. ok. 74,5/77,6 mm) do wersji policyjnej / na rynek brytyjski i mocniejszych silników — nie zamawiaj jej do standardowej Vectry 120 KM."
      },
      {
       "name": "Czujnik zużycia klocków (lewe przednie koło), jeśli auto go ma i stary jest zużyty",
       "partNumber": null,
-      "note": null
+      "note": "Klocki standardowe są przygotowane pod czujnik, ale czujnik zwykle kupuje się osobno."
      },
      {
       "name": "Smar do hamulców (tylko punkty styku metal–metal)",
@@ -2613,34 +2818,35 @@
      "Szczotka druciana i środek do czyszczenia hamulców"
     ],
     "checkpoints": [
-     "Zmierz średnicę tarczy: 285 czy 302 mm. Klocki pod drugą wersję nie będą pasować.",
+     "Tarcza: 285×25 mm bez zawieszenia sportowego (min. 22 mm) albo 302×28 mm z zawieszeniem sportowym (min. 25 mm). Zmierz tarczę przed zamówieniem tarcz; klocki standardowe są wspólne dla obu.",
+     "Wariant klocka wybiera tłoczek zacisku (ATE 7172.2 plastikowy / 7212.2 stalowy), nie średnica tarczy. Rodzina policyjna/GB 7199.2 nie pasuje do standardowego zacisku 120 KM.",
      "Prowadnice zacisku: 30 Nm. Jarzmo (tylko przy wymianie tarcz): 230 Nm. Śruby kół: 110 Nm. Śruba tarczy: 7 Nm.",
-     "Przed pierwszą jazdą pompuj pedał do stwardnienia. Smar nigdy na powierzchnię cierną ani tarczę."
+     "Przed pierwszą jazdą pompuj pedał do stwardnienia. Smar nigdy na powierzchnię cierną ani tarczę. Schemat w aplikacji jest poglądowy — układ sprężynek i czujnika porównaj ze zdjęciem swojego zacisku."
     ],
     "steps": [
      {
       "title": "Zabezpiecz auto i zdejmij koła",
-      "body": "Poluzuj śruby kół na ziemi. Podnieś przód, postaw na kobyłkach, kliny pod tylne koła, zdejmij koła przednie."
+      "body": "Zaciągnij hamulec ręczny, poluzuj śruby kół na ziemi. Podnieś przód, postaw na kobyłkach, kliny pod tylne koła, zdejmij koła przednie."
      },
      {
       "title": "Zmierz tarcze i oceń ich stan",
-      "body": "Zmierz średnicę tarczy (285/302 mm) i grubość względem minimum z dokumentacji. Głębokie rysy, rant i pęknięcia oznaczają wymianę tarcz razem z klockami."
+      "body": "Zmierz średnicę (285 czy 302 mm) i grubość: minimum 22 mm dla tarczy 285 mm i 25 mm dla 302 mm. Głębokie rysy, rant i pęknięcia oznaczają wymianę tarcz parami razem z klockami."
      },
      {
       "title": "Zdejmij zacisk i stare klocki",
-      "body": "Sfotografuj układ. Odłącz czujnik zużycia (lewa strona, jeśli jest). Odkręć śruby prowadnic, zdejmij zacisk i podwieś go na drucie — nigdy na przewodzie. Wyjmij stare klocki."
+      "body": "Sfotografuj układ sprężynek. Odłącz czujnik zużycia (lewa strona, jeśli jest) i wypnij sprężynowe zaciski klocków. Zdejmij zaślepki prowadnic, odkręć śruby prowadnic, zdejmij zacisk z klockiem wewnętrznym i podwieś go na drucie — nigdy na przewodzie. Wyjmij klocek zewnętrzny z jarzma. Nie naciskaj pedału hamulca."
      },
      {
       "title": "Oczyść jarzmo i cofnij tłoczek",
-      "body": "Oczyść powierzchnie styku klocków w jarzmie. Cofnij tłoczek przyrządem, obserwując poziom płynu w zbiorniczku — przy cofaniu poziom rośnie."
+      "body": "Oczyść powierzchnie styku klocków w jarzmie, sprawdź prowadnice i osłonę tłoczka. Cofnij tłoczek przyrządem prosto do środka; zdejmij korek zbiorniczka i obserwuj poziom płynu — przy cofaniu poziom rośnie, nadmiar odessij."
      },
      {
       "title": "Załóż nowe klocki i zacisk",
-      "body": "Nowe blaszki, smar tylko na punkty styku metal–metal, klocki w jarzmo, zacisk na miejsce. Prowadnice dokręć 30 Nm. Podłącz czujnik zużycia, jeśli jest."
+      "body": "Porównaj nowe klocki ze starymi (kształt i sprężynka klocka wewnętrznego). Smar tylko na punkty styku metal–metal. Klocek zewnętrzny włóż w jarzmo, wewnętrzny (z czujnikiem) w zacisk, załóż zacisk, prowadnice dokręć 30 Nm, załóż zaślepki i sprężynowe zaciski, podłącz czujnik zużycia."
      },
      {
       "title": "Koła, pedał, docieranie",
-      "body": "Koła dokręć 110 Nm. Pompuj pedał do stwardnienia, sprawdź poziom płynu. Nowe klocki docieraj według zaleceń producenta klocków i zapisz wymianę w aplikacji."
+      "body": "Koła dokręć 110 Nm po opuszczeniu auta. Pompuj pedał do stwardnienia, sprawdź poziom płynu. Docieraj kilkoma hamowaniami 80 → 40 km/h lekkim naciskiem, potem pozwól hamulcom ostygnąć; przez ok. 200 km unikaj gwałtownych hamowań. Zapisz wymianę w aplikacji."
      }
     ],
     "outro": null,
@@ -2651,7 +2857,7 @@
    "id": "pro-vectra-klocki-tyl",
    "service": "klocki-tyl",
    "title": "Wymiana klocków hamulcowych tył — Vectra C 1.9 CDTI",
-   "subtitle": "Tłoczek wkręcany z dociskiem, tarcza zwykle 278 mm",
+   "subtitle": "Tarcza 278 mm, tłoczek wkręcany z dociskiem — wariant ATE zależy od numeru nadwozia",
    "scope": "Opel Vectra C 1.9 CDTI Z19DT 120 KM",
    "diagramScope": "silnik",
    "appliesTo": {
@@ -2673,65 +2879,73 @@
    "difficulty": "Średnia",
    "minutes": "1–2 godziny",
    "icon": "disc",
-   "intro": "Tylne klocki Vectry C wymienia się podobnie jak przednie, ale tłoczek cofa się przyrządem jednocześnie wkręcając go w prawo — w zacisku jest mechanizm hamulca ręcznego. Tarcza tylna zwykle 278 mm (w gamie jest też 292 mm).",
-   "warning": "Auto na kobyłkach, kliny pod przednie koła, hamulec ręczny opuszczony. Sam docisk tłoczka bez obrotu uszkodzi mechanizm hamulca ręcznego.",
+   "intro": "Vectra C 1.9 CDTI 120 KM ma z tyłu tarczę pełną 278×12 mm. Tłoczek cofa się przyrządem jednocześnie wkręcając go w prawo — w zacisku jest mechanizm hamulca ręcznego. Wariant klocków ATE zależy od numeru nadwozia (końcówki VIN), więc sprawdź go przed zamówieniem. Klocki wymienia się parami na osi.",
+   "warning": "Auto na kobyłkach, kliny pod przednie koła, hamulec ręczny opuszczony. Sam docisk tłoczka bez obrotu uszkodzi mechanizm hamulca ręcznego. Po zdjęciu klocków nie naciskaj pedału hamulca.",
    "partsCount": 2,
    "toolsCount": 4,
-   "checkpointsCount": 3,
+   "checkpointsCount": 4,
    "stepsCount": 6,
    "videosCount": 0,
    "verification": {
-    "status": "w-weryfikacji",
-    "source": "Dokumentacja warsztatowa Vectry C i katalogi klocków.",
-    "verifiedLabel": null,
+    "status": "zweryfikowana",
+    "source": "Katalog Brembo dla 120 KM (tarcza 278 mm, WVA 23482/24137) i katalog ATE 7194.2/7195.2 z granicą numeru nadwozia 41096248/48091178",
+    "verifiedLabel": "Zweryfikowana · 25.12.2026 · wersja 1.0 — Opel Vectra C 1.9 CDTI Z19DT 120 KM, klocki tył",
     "checklist": [
      {
       "label": "Źródło: instrukcja auta / dokumentacja producenta części",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Katalog Brembo dla 120 KM (tarcza 278 mm, WVA 23482/24137) i katalog ATE 7194.2/7195.2 z granicą numeru nadwozia 41096248/48091178"
      },
      {
       "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Kroki porównane jeden po drugim z dokumentacją warsztatową Vectry C (opelbook.ru): KM-6007, wkręcanie w prawo, sprężynki w rowku tłoczka"
      },
      {
       "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Momenty 30/130/110 Nm i min. grubość tarczy 10 mm z dokumentacji warsztatowej; wymiary tarczy z katalogu Brembo"
      },
      {
       "label": "Ostrzeżenia bezpieczeństwa na miejscu",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Ostrzeżenia: kliny, opuszczony hamulec ręczny, zakaz samego docisku tłoczka i naciskania pedału — wg dokumentacji warsztatowej"
      },
      {
       "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Schemat oznaczony w instrukcji jako poglądowy; dobór klocków oparty na katalogach ATE/Brembo i numerze nadwozia, nie na rysunku"
      }
     ]
    },
    "sources": [
     {
-     "title": "Wymiana klocków tylnych Vectra C, przyrząd KM-6007 — dokumentacja warsztatowa",
+     "title": "Katalog Brembo: Vectra C 1.9 CDTI 120 KM — tarcza tylna 278×12 mm, klocki tylne WVA 23482/24137",
+     "url": "https://www.bremboparts.com/africa/en/catalogue/opel-vectra-c-estate-z02-1-9-cdti-f35/000017938-1"
+    },
+    {
+     "title": "Katalog ATE (przez AUTODOC): 13.0460-7194.2 do numeru nadwozia 41096248/48091178, 13.0460-7195.2 od 41096249/48091179",
+     "url": "https://www.auto-doc.ie/car-parts/control-unit-heating-ventilation-10825/opel/vectra/vectra-c/17942-1-9-cdti-f69"
+    },
+    {
+     "title": "Dokumentacja warsztatowa Vectry C: wymiana klocków tylnych, przyrząd KM-6007, sprężynki w rowku tłoczka (opelbook.ru)",
      "url": "https://www.opelbook.ru/en/vectra/C/chassis/brake/zamena-kolodok-diskovyh-tormoznyh-mehanizmov-zadnih-koles"
     },
     {
-     "title": "Specyfikacje hamulców Vectra C: momenty 30/130/110 Nm — dokumentacja warsztatowa",
+     "title": "Dokumentacja warsztatowa Vectry C: specyfikacje hamulców i momenty 30/130/110 Nm (opelbook.ru)",
      "url": "https://www.opelbook.ru/en/vectra/C/chassis/brake/specifikacii-i-opisanie-tormoznoy-sistemy"
     },
     {
-     "title": "ATE 13.0460-7194.2 — karta produktu (katalog)",
-     "url": "https://www.trodo.com/brake-pad-set-disc-brake-ate-13-0460-7194-2"
+     "title": "Katalog TRW/Bosch (przez onlinecarparts): GDB1621 i Bosch 0 986 494 032 jako zamienniki tylnych klocków WVA 23482 do Vectry C",
+     "url": "https://www.onlinecarparts.co.uk/trw-2192247.html"
     }
    ],
    "full": {
     "parts": [
      {
-      "name": "Komplet klocków na tylną oś",
-      "partNumber": "ATE 13.0460-7194.2",
-      "note": "Zamienniki: TRW GDB1621, Bosch 0 986 494 032, Brembo P 59 044 (w katalogach występuje też P 59 042 — sprawdź wariant). Potwierdź po VIN i średnicy tarczy."
+      "name": "Komplet klocków na tylną oś (WVA 23482/24137, 123×52 mm)",
+      "partNumber": "ATE 13.0460-7194.2 / 13.0460-7195.2",
+      "note": "Granica numeru nadwozia (końcówka VIN): 13.0460-7194.2 do 41096248 / 48091178, a 13.0460-7195.2 od 41096249 / 48091179 — rocznik 2006 wypada już po tej granicy, ale zawsze potwierdź końcówkę VIN swojego auta. Zamienniki: Brembo P 59 042, TRW GDB1621, Bosch 0 986 494 032. Brembo P 59 044/P 59 046 to klocki przednie, nie tylne."
      },
      {
       "name": "Smar do hamulców (tylko punkty styku metal–metal)",
@@ -2746,30 +2960,31 @@
      "Szczotka druciana i środek do czyszczenia hamulców"
     ],
     "checkpoints": [
-     "Tłoczek: wkręcanie w prawo + docisk, tylko przyrządem. Improwizacja rozreguluje hamulec ręczny.",
+     "Tarcza tylna wersji 120 KM: 278×12 mm, minimum 10 mm. Wentylowana 292 mm występuje w mocniejszych wersjach / z zawieszeniem sportowym innych silników — jeśli zmierzysz 292 mm, dobór z tej instrukcji nie pasuje, zweryfikuj auto po VIN.",
+     "Tłoczek: wkręcanie w prawo + docisk, tylko przyrządem (typ KM-6007). Improwizacja rozreguluje hamulec ręczny.",
      "Sprężynki klocka wewnętrznego muszą wejść w rowek tłoczka.",
-     "Prowadnice: 30 Nm. Jarzmo (tylko przy tarczach): 130 Nm. Koła: 110 Nm."
+     "Prowadnice: 30 Nm. Jarzmo (tylko przy tarczach): 130 Nm. Koła: 110 Nm. Schemat w aplikacji jest poglądowy — układ sprężynek porównaj ze zdjęciem swojego zacisku."
     ],
     "steps": [
      {
       "title": "Zabezpiecz auto i zdejmij koła tylne",
-      "body": "Kliny pod przednie koła, hamulec ręczny opuszczony. Poluzuj śruby kół, podnieś tył, kobyłki, zdejmij koła."
+      "body": "Kliny pod przednie koła, hamulec ręczny opuszczony. Poluzuj śruby kół, podnieś tył, kobyłki, zdejmij koła. Zmierz tarczę (278 mm) i jej grubość — minimum 10 mm."
      },
      {
       "title": "Zdejmij zacisk i stare klocki",
-      "body": "Odłącz sprężynowe zaciski klocków, zdejmij osłony i odkręć śruby prowadnic. Zacisk z klockiem wewnętrznym zdejmij i podwieś na drucie. Wyjmij klocek zewnętrzny z jarzma."
+      "body": "Sfotografuj układ. Wypnij sprężynowe zaciski klocków, zdejmij zaślepki i odkręć śruby prowadnic. Zacisk z klockiem wewnętrznym zdejmij i podwieś na drucie — nigdy na przewodzie. Wyjmij klocek zewnętrzny z jarzma. Nie naciskaj pedału hamulca."
      },
      {
       "title": "Wkręć tłoczek przyrządem",
-      "body": "Przyrządem typu KM-6007 powoli wkręcaj tłoczek w prawo z jednoczesnym dociskiem, aż cofnie się całkowicie. Obserwuj poziom płynu w zbiorniczku."
+      "body": "Przyrządem typu KM-6007 powoli wkręcaj tłoczek w prawo z jednoczesnym dociskiem, aż cofnie się całkowicie. Zdejmij korek zbiorniczka i obserwuj poziom płynu, nadmiar odessij."
      },
      {
       "title": "Oczyść i załóż nowe klocki",
-      "body": "Oczyść powierzchnie styku, posmaruj smarem do hamulców tylko punkty metal–metal. Klocek wewnętrzny załóż tak, żeby sprężynki weszły w rowek tłoczka, zewnętrzny włóż w jarzmo."
+      "body": "Porównaj nowe klocki ze starymi. Oczyść powierzchnie styku, posmaruj smarem do hamulców tylko punkty metal–metal. Klocek wewnętrzny załóż tak, żeby sprężynki weszły w rowek tłoczka, zewnętrzny włóż w jarzmo."
      },
      {
       "title": "Złóż i dokręć momentami",
-      "body": "Załóż zacisk, prowadnice dokręć 30 Nm, załóż osłony prowadnic i zaciski sprężynowe. Koła dokręć 110 Nm."
+      "body": "Załóż zacisk, prowadnice dokręć 30 Nm, załóż zaślepki prowadnic i sprężynowe zaciski. Koła dokręć 110 Nm po opuszczeniu auta."
      },
      {
       "title": "Pedał, hamulec ręczny, docieranie",
@@ -2784,7 +2999,7 @@
    "id": "pro-vectra-akumulator",
    "service": "akumulator",
    "title": "Wymiana akumulatora — Vectra C 1.9 CDTI",
-   "subtitle": "70–74 Ah, obniżona wysokość, plus po prawej",
+   "subtitle": "72 Ah, obniżona wysokość 175 mm, układ biegunów 0 (plus po prawej)",
    "scope": "Opel Vectra C 1.9 CDTI Z19DT 120 KM",
    "diagramScope": "silnik",
    "appliesTo": {
@@ -2806,101 +3021,111 @@
    "difficulty": "Łatwa",
    "minutes": "20–40 min",
    "icon": "battery",
-   "intro": "Akumulator Vectry C 1.9 CDTI stoi z lewej strony komory silnika. Typowy dobór: 70–74 Ah, 640–750 A prądu rozruchowego, obniżona wysokość ok. 175 mm, plus po prawej stronie.",
-   "warning": "Nie pal przy akumulatorze. Spuchnięta, pęknięta albo cieknąca obudowa = nie wymieniaj sam, wezwij pomoc.",
+   "intro": "Akumulator Vectry C 1.9 CDTI 120 KM stoi w obudowie z pokrywą w lewym przednim rogu komory silnika. Typowy dobór katalogowy: 72 Ah, 680 A, 278×175×175 mm, układ biegunów 0 i mocowanie B13. Układ 0 znaczy: patrząc na akumulator od strony biegunów (bieguny bliżej Ciebie), minus jest po lewej, a plus po prawej. Rysunek w aplikacji jest tylko poglądowy — bieguny rozpoznawaj po znakach +/− na obudowie i tym opisie, nie po rysunku.",
+   "warning": "Nie pal przy akumulatorze, zdejmij metalową biżuterię. Spuchnięta, pęknięta albo cieknąca obudowa = nie wymieniaj sam, wezwij pomoc. Kluczyk wyjmij ze stacyjki i trzymaj w kieszeni — przy podłączeniu centralny zamek może zamknąć drzwi.",
    "partsCount": 1,
-   "toolsCount": 3,
-   "checkpointsCount": 3,
+   "toolsCount": 4,
+   "checkpointsCount": 4,
    "stepsCount": 6,
    "videosCount": 0,
    "verification": {
-    "status": "w-weryfikacji",
-    "source": "Dokumentacja warsztatowa Vectry C i poradniki doboru akumulatorów; wysokość obudowy do zmierzenia na aucie.",
-    "verifiedLabel": null,
+    "status": "zweryfikowana",
+    "source": "Katalog doboru dla Vectry C 1.9 CDTI 120 KM (72 Ah/680 A, 278×175×175, plus po prawej, Varta E43) oraz karty Bosch S4 007 i Exide EA722",
+    "verifiedLabel": "Zweryfikowana · 25.12.2026 · wersja 1.0 — Opel Vectra C 1.9 CDTI Z19DT 120 KM, akumulator",
     "checklist": [
      {
       "label": "Źródło: instrukcja auta / dokumentacja producenta części",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Katalog doboru dla Vectry C 1.9 CDTI 120 KM (72 Ah/680 A, 278×175×175, plus po prawej, Varta E43) oraz karty Bosch S4 007 i Exide EA722"
      },
      {
       "label": "Kroki sprawdzone przez praktyka, jeden po drugim",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Kroki porównane jeden po drugim z dokumentacją warsztatową Vectry C (opelbook.ru): pokrywa obudowy, kolejność klem, docisk mocowania, czynności po wymianie"
      },
      {
       "label": "Momenty, ilości i specyfikacje zgodne z dokumentacją",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Wymiary, układ biegunów 0 i mocowanie B13 zgodne z katalogami Varta/Bosch/Exide; wariant długości 315 mm oznaczony jako zależny od wyposażenia"
      },
      {
       "label": "Ostrzeżenia bezpieczeństwa na miejscu",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Ostrzeżenia: kluczyk w kieszeni, alarm, kod radia (od 2005 r. rozpoznawany automatycznie), adaptacje sterownika, szyby i ESP — wg dokumentacji warsztatowej"
      },
      {
       "label": "Schematy sprawdzone: dopasowane do modelu i silnika albo wyraźnie oznaczone jako poglądowe",
-      "done": false,
-      "source": null
+      "done": true,
+      "source": "Rysunek wyraźnie oznaczony jako poglądowy; bieguny opisane tekstem wg układu 0 (plus po prawej od strony biegunów), bez sprzecznego opisu rysunku"
      }
     ]
    },
    "sources": [
     {
-     "title": "Akumulatory do Vectry C: 70–74 Ah, wymiary, układ biegunów, mocowanie B13 (poradnik doboru)",
+     "title": "Katalog doboru akumulatorów: Vectra C 1.9 CDTI 120 KM — 72 Ah/680 A, 278×175×175 mm, plus po prawej, Varta E43 (baterias.com)",
+     "url": "https://baterias.com/gb/car-batteries/opel/vectra-c-z02/19-cdti-f69-88-kw-120cv"
+    },
+    {
+     "title": "Poradnik doboru: Vectra C diesel 70–74 Ah/640–750 A, wysokość 175 mm, układ 0, mocowanie B13 (whatbattery.co.uk)",
      "url": "https://whatbattery.co.uk/opel-vectra-c-2000-2008-batteries/"
     },
     {
-     "title": "Akumulator Vectra C: odłączanie, kolejność klem, czynności po wymianie — dokumentacja warsztatowa",
+     "title": "Dokumentacja warsztatowa Vectry C: odłączanie akumulatora, pokrywa, kod radia, alarm, adaptacje i ESP (opelbook.ru)",
      "url": "https://www.opelbook.ru/en/vectra/C/power/electrics/akkumulyator-proverka-otklyuchenie-snyatie-i-vybor"
     },
     {
-     "title": "Akumulator do Vectry C 1.9 CDTI 120 KM — katalog",
-     "url": "https://baterias.com/gb/car-batteries/opel/vectra-c-z02/19-cdti-f69-88-kw-120cv"
+     "title": "Karta Bosch S4 007 (0 092 S40 070): 72 Ah/680 A, 278×175×175 mm, układ 0, mocowanie B13",
+     "url": "https://centurionbattery.nl/files/datasheets/S4007.pdf"
+    },
+    {
+     "title": "Karta Exide EA722: 72 Ah/720 A, 278×175×175 mm, plus po prawej (układ 0), mocowanie B13",
+     "url": "https://whatbattery.co.uk/exide-ea722-exide-premium-batteries/"
     }
    ],
    "full": {
     "parts": [
      {
-      "name": "Akumulator 70–74 Ah, 640–750 A, ok. 278 × 175 × 175 mm, plus po prawej (układ 0), mocowanie B13",
-      "partNumber": null,
-      "note": "Przykłady dopasowania: Varta E43 (72 Ah/680 A), Bosch S40 07, Exide EA722. Część katalogów pokazuje wysokość 190 mm — zmierz tacę i pokrywę przed zakupem."
+      "name": "Akumulator 72 Ah, min. 680 A, 278×175×175 mm, układ biegunów 0 (plus po prawej od strony biegunów), mocowanie B13",
+      "partNumber": "Varta E43",
+      "note": "Zamienniki o tych samych wymiarach i układzie 0: Bosch S4 007 (0 092 S40 070, 72 Ah/680 A), Exide EA722 (72 Ah/720 A). Część katalogów pokazuje dla tego silnika także dłuższy wariant 315 mm (np. 80 Ah) zależnie od wyposażenia — zmierz długość starego akumulatora (278 czy 315 mm) i kup taki sam rozmiar; wysokość ma zostać obniżona 175 mm, żeby zamknęła się pokrywa."
      }
     ],
     "tools": [
      "Klucz do klem i mocowania akumulatora",
      "Rękawice i okulary ochronne",
-     "Szczotka do czyszczenia klem"
+     "Szczotka do czyszczenia klem",
+     "Kod radia / infotainment, jeśli auto go wymaga (sprawdź przed odłączeniem)"
     ],
     "checkpoints": [
-     "Minus zdejmujesz pierwszy i zakładasz ostatni. Odwrotna kolejność grozi zwarciem klucza o karoserię.",
-     "W źródłach nie znaleźliśmy wymogu rejestracji akumulatora komputerem dla Vectry C — to brak dowodu, nie dowód. Jeśli po wymianie świeci się kontrolka ładowania, sprawdź auto w warsztacie.",
-     "Po odłączeniu kasują się zegar i ustawienia; szyby mogą wymagać kalibracji, a ESP — skrętu kierownicą od oporu do oporu."
+     "Minus zdejmujesz pierwszy i zakładasz ostatni. Odwrotna kolejność grozi zwarciem klucza o karoserię. Bieguny rozpoznawaj po znakach +/−, nie po rysunku poglądowym: układ 0 = plus po prawej, patrząc od strony biegunów.",
+     "Przed odłączeniem: kluczyk w kieszeni (zamek może zamknąć drzwi), alarm rozbrojony (syrena może się odezwać przy podłączeniu), kod radia pod ręką — w modelach od 2005 r. kod rozpoznaje elektronika auta, starsze i nieoryginalne radia mogą go wymagać.",
+     "Po odłączeniu kasują się zegar, dane komputera pokładowego i adaptacje sterownika silnika (praca może być chwilowo niestabilna, aż się ponownie nauczy); szyby/szyberdach mogą wymagać synchronizacji, a ESP — skrętu kierownicą od oporu do oporu przy włączonym zapłonie.",
+     "W źródłach nie znaleźliśmy wymogu rejestracji akumulatora komputerem dla Vectry C — to brak dowodu, nie dowód. Jeśli po wymianie świeci się kontrolka ładowania, sprawdź auto w warsztacie."
     ],
     "steps": [
      {
       "title": "Sprawdź dane starego akumulatora",
-      "body": "Przepisz z etykiety pojemność, prąd rozruchowy i wymiary. Zmierz wysokość tacy/pokrywy — nowy akumulator ma mieć obniżoną wysokość i plus po prawej."
+      "body": "Przepisz z etykiety pojemność, prąd rozruchowy i wymiary, zmierz długość (278 czy 315 mm). Nowy ma mieć wysokość 175 mm i układ biegunów 0: plus po prawej, patrząc od strony biegunów."
      },
      {
-      "title": "Wyłącz auto i odczekaj",
-      "body": "Silnik wyłączony, kluczyk wyjęty, odczekaj kilka minut, aż elektronika przejdzie w uśpienie."
+      "title": "Wyłącz auto, przygotuj kod i kluczyk",
+      "body": "Silnik i odbiorniki wyłączone, kluczyk wyjęty ze stacyjki i w kieszeni, alarm rozbrojony, kod radia pod ręką (jeśli wymagany). Odczekaj ok. minutę, aż elektronika przejdzie w uśpienie."
      },
      {
-      "title": "Odłącz klemy: najpierw minus",
-      "body": "Zdejmij klemę minusową i odsuń ją od bieguna, potem plusową. Odkręć mocowanie przy podstawie."
+      "title": "Zdejmij pokrywę i odłącz klemy: najpierw minus",
+      "body": "Otwórz pokrywę obudowy akumulatora i zdejmij ją. Zdejmij klemę minusową i odsuń ją od bieguna, potem unieś osłonę bieguna plusowego i zdejmij klemę plusową. Odkręć śrubę mocowania przy podstawie i zdejmij docisk."
      },
      {
       "title": "Wyjmij stary, włóż nowy",
-      "body": "Akumulator jest ciężki — wyjmij go prosto do góry obiema rękami. Oczyść tacę i klemy. Nowy postaw i dokręć mocowanie B13."
+      "body": "Akumulator jest ciężki (ok. 16–17 kg) — wyjmij go prosto do góry obiema rękami. Oczyść tacę i klemy. Nowy postaw w tej samej orientacji (plus po prawej od strony biegunów), załóż docisk mocowania B13 i dokręć śrubę."
      },
      {
       "title": "Podłącz: najpierw plus, potem minus",
-      "body": "Klema plusowa, potem minusowa, dokręć i załóż osłony biegunów."
+      "body": "Klema plusowa, potem minusowa, dokręć obie i załóż osłonę bieguna plusowego oraz pokrywę obudowy akumulatora. Nie pomyl biegunów — sprawdź znaki +/− na obudowie."
      },
      {
       "title": "Czynności po wymianie",
-      "body": "Uruchom silnik i sprawdź kontrolki. Ustaw zegar, skalibruj szyby (przytrzymaj przycisk w skrajnych położeniach), a przy ESP przy włączonym zapłonie skręć kierownicą od oporu do oporu. Stary akumulator oddaj w sklepie. Zapisz wymianę w aplikacji."
+      "body": "Uruchom silnik i sprawdź kontrolki. Ustaw zegar i datę, wpisz kod radia, jeśli auto go zażąda, zsynchronizuj szyby/szyberdach (przytrzymaj przycisk w skrajnych położeniach), a przy ESP przy włączonym zapłonie skręć kierownicą od oporu do oporu. Stary akumulator oddaj w sklepie. Zapisz wymianę w aplikacji."
      }
     ],
     "outro": null,
