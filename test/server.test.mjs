@@ -506,6 +506,20 @@ test('diagnosis-chat: walidacja odrzuca powtórkę i formułkę, prompt bez VIN'
   assert.match(prompt, /dowolne dodatkowe pytanie/);
   assert.match(prompt, /Nie powtarzaj/);
   assert.doesNotMatch(prompt, /TMB00000000000000/);
+  // 5.40: asystent AI PRO w panelu — kontekst panelu w prompcie,
+  // fallback panelu bez formułek kosztorysu.
+  const panelInput = sanitizeDiagnosisChatInput({
+    history: [{ role: 'user', text: 'Czy pali tyle, ile założył producent?' }],
+    panel: 'koszty-podrozy', panelLabel: 'Koszty podróży',
+    panelTask: 'Porównaj katalogowe zużycie producenta z realnym.',
+    make: 'Fiat', model: 'Freemont', expertUnlocked: true });
+  assert.equal(panelInput.panel, 'koszty-podrozy');
+  const panelPrompt = diagnosisChatPrompt(panelInput);
+  assert.match(panelPrompt, /asystentem AI PRO w panelu „Koszty podróży”/);
+  assert.match(panelPrompt, /Porównaj katalogowe zużycie producenta z realnym/);
+  const panelFallback = degradedDiagnosisChatReply(panelInput);
+  assert.match(panelFallback.reply, /Asystent AI panelu „Koszty podróży” jest chwilowo niedostępny/);
+  assert.doesNotMatch(panelFallback.reply, /kosztorys|mStłuczk/i);
 });
 test('diagnosis-chat: padnięte AI (ai_bad_json) daje 200 degraded z akcją kosztorys', async () => {
   const input = sanitizeDiagnosisChatInput({
@@ -757,6 +771,13 @@ test('5.29 baza wiedzy: seed Freemonta i Vectry, szukanie po kodzie silnika', ()
   assert.equal(freemont.facts.oil.viscosity, '5W-30');
   assert.match(freemont.facts.oil.spec, /9\.55535-S1/);
   assert.equal(kb.find({ make: 'Opel', model: 'Vectra C', year: 2006, engineCode: 'Z19DT' }).facts.oil.capacity, '4,3 l z wymianą filtra');
+  // 5.40: model z dowodu „Vectra” znajduje wpis „Vectra C”
+  // z katalogowym zużyciem producenta ze źródłem (koszt trasy A-B).
+  const vectra540 = kb.find({ make: 'Opel', model: 'Vectra', year: 2006, engineCode: 'Z19DT' });
+  assert.match(vectra540.facts.guideData.zuzycie['Zużycie katalogowe (cykl mieszany)'].value, /5,8 l\/100 km/);
+  assert.ok(vectra540.facts.guideData.zuzycie['Zużycie katalogowe (cykl mieszany)'].source);
+  assert.match(freemont.facts.guideData.zuzycie['Zużycie katalogowe (cykl mieszany)'].value, /6,4 l\/100 km/);
+  assert.equal(kb.findExactEngine({ make: 'Opel', model: 'Vectra', year: 2006, engineCode: 'Z19DTH' }), null);
   assert.equal(kb.find({ make: 'Fiat', model: 'Freemont', year: 2020, engineCode: '939B5.000' }), null);
   assert.equal(kb.find({ make: 'Seat', model: 'Ibiza', year: 2018, engineCode: '' }), null);
 });
