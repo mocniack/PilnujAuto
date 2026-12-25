@@ -323,7 +323,7 @@ test('Cloudflare: ucięty JSON dwa razy = ai_bad_json do zapasu, bez zgadywania'
   } finally { globalThis.fetch = orig; }
 });
 
-test('estimate 429: ponowienie z backoffem na lżejszym modelu wizyjnym', async () => {
+test('estimate 429: ponowienie z backoffem na zapasowym modelu wizyjnym', async () => {
   const orig = globalThis.fetch;
   const urls = []; const sleeps = [];
   globalThis.fetch = async (url) => {
@@ -336,7 +336,7 @@ test('estimate 429: ponowienie z backoffem na lżejszym modelu wizyjnym', async 
     const out = await callCloudflare('estimate', 'image/jpeg', img, { sleep: async (ms) => sleeps.push(ms) });
     assert.equal(out.result.operations[0].part, 'błotnik przedni');
     assert.match(urls[0], /llama-3\.2-11b-vision-instruct$/); // estimate = lekki model, nie Qwen
-    assert.match(urls[1], /llava-1\.5-7b-hf$/);
+    assert.match(urls[1], /llama-4-scout-17b-16e-instruct$/);
     assert.deepEqual(sleeps, [2000]);
   } finally { globalThis.fetch = orig; }
 });
@@ -348,10 +348,31 @@ test('estimate 429 na wszystkich modelach: błąd po próbach, bez zgadywania', 
   try {
     await assert.rejects(
       callCloudflare('estimate', 'image/jpeg', img, { sleep: async () => {} }), /ai_http_429/);
-    assert.equal(calls, 2); // Llama 11B + lżejszy LLaVA 7B
+    assert.equal(calls, 2); // Llama 11B + zapasowy Llama 4 Scout
   } finally { globalThis.fetch = orig; }
 });
 
+test('estimate 429 + zapas 410: błąd pokazuje pierwotne 429, nie 410', async () => {
+  const orig = globalThis.fetch; let calls = 0;
+  globalThis.fetch = async () => { calls += 1; return { ok: false, status: calls === 1 ? 429 : 410,
+    json: async () => ({ success: false, errors: [{ code: calls === 1 ? 429 : 5028, message: calls === 1 ? 'Rate limit exceeded' : 'Model has been deprecated' }] }) }; };
+  try {
+    await assert.rejects(callCloudflare('estimate', 'image/jpeg', img, { sleep: async () => {} }), /ai_http_429/);
+    assert.equal(calls, 2);
+  } finally { globalThis.fetch = orig; }
+});
+test('estimate 410 głównego modelu: przechodzi do zapasowego', async () => {
+  const orig = globalThis.fetch; const urls = [];
+  globalThis.fetch = async (url) => { urls.push(String(url));
+    if (urls.length === 1) return { ok: false, status: 410,
+      json: async () => ({ success: false, errors: [{ code: 5028, message: 'Model has been deprecated' }] }) };
+    return cfOk('{"operations":[],"summary":"ok","uncertain":[],"notes":[]}'); };
+  try {
+    const out = await callCloudflare('estimate', 'image/jpeg', img, { sleep: async () => {} });
+    assert.equal(out.result.summary, 'ok');
+    assert.match(urls[1], /llama-4-scout-17b-16e-instruct$/);
+  } finally { globalThis.fetch = orig; }
+});
 test('parts: health ogłasza asystenta części', async () => {
   const j = await (await fetch(base + '/health')).json();
   assert.equal(j.partsAssistant, true);
