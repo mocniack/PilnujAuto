@@ -475,6 +475,7 @@ export async function getFuelPrices({ fetchFn = fetch, now = new Date(), force =
     ok: true,
     ...buildFuelPriceReport({ announcements, forecast, today }),
     charging,
+    news: buildMarketNews({ announcements, forecast, charging, today }),
     fetchedAt: now.toISOString(),
     sourceErrors: errors,
   };
@@ -529,4 +530,213 @@ export function parseChargingPrices(html) {
 export async function fetchChargingPrices(fetchFn) {
   const html = await fetchText(fetchFn, 'https://tylkoelektryki.pl/ceny-ladowania');
   return parseChargingPrices(html);
+}
+
+/**
+ * Aktualności z rynku paliw/energii (Michał 2026-12-25): krótkie fakty
+ * z tych samych publicznych źródeł co ceny (obwieszczenia CPN, prognoza
+ * REFLEX, mediany EIPA) plus znana podwyżka w Niemczech. Każda pozycja:
+ * tytuł, data, źródło i link. Artykułów nie przepisujemy, cen i dat
+ * nie zgadujemy — brak danych źródłowych oznacza brak pozycji.
+ */
+export function priceTrend(points, days = 14) {
+  const sorted = [...(points || [])]
+    .filter((p) => p && p.date && Number.isFinite(p.value))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  if (sorted.length < 2) return null;
+  const last = sorted[sorted.length - 1];
+  const cutoff = addDaysIso(last.date, -days);
+  const base = [...sorted].reverse().find((p) => p.date <= cutoff) || sorted[0];
+  if (base.date === last.date) return null;
+  const change = Math.round((last.value - base.value) * 100) / 100;
+  return {
+    direction: change > 0.02 ? 'up' : change < -0.02 ? 'down' : 'stable',
+    change,
+    from: base.date,
+    to: last.date,
+    fromValue: base.value,
+    toValue: last.value,
+  };
+}
+
+const fmtPln = (n) => Number(n).toFixed(2).replace('.', ',');
+const trendWord = (d) => (d === 'up' ? 'rośnie' : d === 'down' ? 'spada' : 'stabilnie');
+
+export function buildMarketNews({ announcements = [], forecast = null, charging = null, today }) {
+  const news = [];
+  const report = buildFuelPriceReport({ announcements, forecast, today });
+  const sorted = [...announcements]
+    .filter((a) => a && a.from && a.prices)
+    .sort((a, b) => a.from.localeCompare(b.from));
+  const latest = sorted[sorted.length - 1] || null;
+
+  if (latest) {
+    news.push({
+      id: `cpn-${latest.from}`,
+      date: latest.from,
+      country: 'PL',
+      topic: 'fuel',
+      title: `Maksymalne ceny CPN od ${latest.from}${latest.to && latest.to !== latest.from ? ` do ${latest.to}` : ''}`,
+      summary:
+        `Benzyna 95 do ${fmtPln(latest.prices.pb95)} zł/l, benzyna 98 do ${fmtPln(latest.prices.pb98)} zł/l, ` +
+        `olej napędowy do ${fmtPln(latest.prices.diesel)} zł/l.`,
+      source: latest.source === 'gov.pl' ? 'Ministerstwo Energii (gov.pl)' : latest.source,
+      url: latest.source === 'gov.pl'
+        ? 'https://www.gov.pl/web/energia/wiadomosci'
+        : 'https://reflex.com.pl/app/prognozy',
+      trend: null,
+    });
+  }
+
+  const diffs = ['pb95', 'pb98', 'diesel']
+    .map((kind) => ({ kind, diff: report.diffTomorrow[kind] }))
+    .filter((x) => x.diff != null && x.diff !== 0);
+  if (report.cpnActive && report.tomorrow && !report.tomorrow.sameAsToday && diffs.length) {
+    const up = diffs.some((x) => x.diff > 0);
+    news.push({
+      id: `cpn-jutro-${report.tomorrow.date}`,
+      date: report.tomorrow.date,
+      country: 'PL',
+      topic: 'fuel',
+      title: up ? 'Jutro maksymalne ceny CPN rosną' : 'Jutro maksymalne ceny CPN spadają',
+      summary: diffs
+        .map((x) => `${FUEL_LABELS[x.kind]} ${x.diff > 0 ? '+' : ''}${Math.round(x.diff * 100)} gr/l`)
+        .join(', ') + '.',
+      source: 'obwieszczenia Ministerstwa Energii (CPN)',
+      url: 'https://www.gov.pl/web/energia/wiadomosci',
+      trend: up ? 'up' : 'down',
+    });
+  }
+
+  const trendParts = [];
+  let mainTrend = null;
+  for (const kind of ['diesel', 'pb95']) {
+    const points = report.history
+      .filter((h) => h.prices[kind] != null)
+      .map((h) => ({ date: h.date, value: h.prices[kind] }));
+    const trend = priceTrend(points, 14);
+    if (!trend) continue;
+    if (kind === 'diesel') mainTrend = trend.direction;
+    trendParts.push(
+      `${FUEL_LABELS[kind]}: ${trendWord(trend.direction)} ` +
+      `(${trend.change > 0 ? '+' : ''}${Math.round(trend.change * 100)} gr/l od ${trend.from})`,
+    );
+  }
+  if (trendParts.length) {
+    news.push({
+      id: `trend-cpn-${today}`,
+      date: today,
+      country: 'PL',
+      topic: 'fuel',
+      title: 'Trend maksymalnych cen CPN (14 dni)',
+      summary: trendParts.join('; ') + '.',
+      source: 'obwieszczenia CPN, obliczenie PilnujAuto',
+      url: 'https://reflex.com.pl/app/prognozy',
+      trend: mainTrend,
+    });
+  }
+
+  if (forecast && forecast.prices) {
+    const parts = ['pb95', 'diesel', 'lpg']
+      .filter((kind) => forecast.prices[kind] != null)
+      .map((kind) => `${FUEL_LABELS[kind]} ok. ${fmtPln(forecast.prices[kind])} zł/l`);
+    if (parts.length) {
+      news.push({
+        id: `prognoza-reflex-${forecast.from}`,
+        date: forecast.from,
+        country: 'PL',
+        topic: 'fuel',
+        title: `Prognoza cen paliw REFLEX na ${forecast.from} – ${forecast.to}`,
+        summary: parts.join(', ') + '. To prognoza średnich cen, nie pewnik.',
+        source: 'REFLEX',
+        url: 'https://reflex.com.pl/app/prognozy',
+        trend: null,
+      });
+    }
+  }
+
+  if (!report.cpnActive && latest) {
+    news.push({
+      id: `cpn-koniec-${today}`,
+      date: today,
+      country: 'PL',
+      topic: 'fuel',
+      title: 'Pakiet CPN nie obowiązuje',
+      summary:
+        'Ostatnie obwieszczenie maksymalnych cen jest już nieaktualne. ' +
+        'Pokazujemy tygodniową prognozę REFLEX oznaczoną jako prognoza.',
+      source: 'Ministerstwo Energii (gov.pl)',
+      url: 'https://www.gov.pl/web/energia/wiadomosci',
+      trend: null,
+    });
+  } else if (report.cpnActive && today <= '2026-12-31') {
+    news.push({
+      id: 'cpn-do-2026-12-31',
+      date: today,
+      country: 'PL',
+      topic: 'fuel',
+      title: 'Pakiet CPN obowiązuje do 31 grudnia 2026',
+      summary:
+        'Maksymalne ceny paliw są obwieszczane na kolejne dni. ' +
+        'Czy pakiet zostanie przedłużony, nie wiadomo — śledzimy obwieszczenia.',
+      source: 'Ministerstwo Energii (gov.pl)',
+      url: 'https://www.gov.pl/web/energia/wiadomosci',
+      trend: null,
+    });
+  }
+
+  if (charging && charging.date) {
+    news.push({
+      id: `eipa-${charging.date}`,
+      date: charging.date,
+      country: 'PL',
+      topic: 'energy',
+      title: 'Ceny ładowania aut elektrycznych (mediany)',
+      summary:
+        `Bez abonamentu: AC ${fmtPln(charging.ac)} zł/kWh, DC ${fmtPln(charging.dc)} zł/kWh, ` +
+        `HPC ${fmtPln(charging.hpc)} zł/kWh.`,
+      source: charging.source || 'rejestr EIPA (UDT)',
+      url: 'https://tylkoelektryki.pl/ceny-ladowania',
+      trend: null,
+    });
+    const dcTrend = priceTrend(
+      (charging.history || []).map((h) => ({ date: h.date, value: h.dc })), 14,
+    );
+    if (dcTrend) {
+      news.push({
+        id: `trend-eipa-${charging.date}`,
+        date: charging.date,
+        country: 'PL',
+        topic: 'energy',
+        title: 'Trend cen ładowania DC (14 dni)',
+        summary:
+          `Mediana DC ${trendWord(dcTrend.direction)}: z ${fmtPln(dcTrend.fromValue)} ` +
+          `do ${fmtPln(dcTrend.toValue)} zł/kWh od ${dcTrend.from}.`,
+        source: 'rejestr EIPA (UDT), obliczenie PilnujAuto',
+        url: 'https://tylkoelektryki.pl/ceny-ladowania',
+        trend: dcTrend.direction,
+      });
+    }
+  }
+
+  // Niemcy: znana, datowana podwyżka — koniec ulgi podatkowej.
+  if (today >= '2026-12-01' && today <= '2027-01-15') {
+    news.push({
+      id: 'de-podwyzka-2027-01-01',
+      date: '2027-01-01',
+      country: 'DE',
+      topic: 'fuel',
+      title: 'Niemcy: od 1 stycznia 2027 paliwo droższe o ok. 16,7 centa/l',
+      summary:
+        'Kończy się ulga podatkowa na benzynę i diesla (14,04 centa/l bez VAT). ' +
+        'Zatankuj do pełna przed końcem roku.',
+      source: 'spritfuchs24.de',
+      url: 'https://spritfuchs24.de/en/spritpreise-2027',
+      trend: 'up',
+    });
+  }
+
+  return news
+    .sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id))
+    .slice(0, 8);
 }
