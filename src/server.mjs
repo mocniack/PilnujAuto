@@ -783,6 +783,79 @@ export function validatePartsResult(raw) {
   };
 }
 
+
+// Kosztorys EXPERT z opisu usterki (Michał 2026-12-25): panel
+// kosztorysu działa nie tylko ze zdjęć, ale i z opisu — np. głośne
+// koło dwumasowe ma dać kosztorys naprawy z wyceną części i
+// robocizny. Opis i dane auta (bez VIN i tablicy) idą do tekstowego
+// AI, wynik walidujemy tą samą walidacją co kosztorys ze zdjęć
+// (validateResult 'estimate': widełki węższe niż 2×, pewność z
+// powodem). Nic nie przechowujemy, opisu nie logujemy.
+export function sanitizeEstimateTextInput(payload) {
+  const clean = (v, max) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
+  const year = Number(payload?.year);
+  const mileage = Number(payload?.mileageKm);
+  return {
+    description: String(payload?.description ?? '').trim().slice(0, 2000),
+    make: clean(payload?.make, 40),
+    model: clean(payload?.model, 60),
+    year: Number.isFinite(year) && year >= 1950 && year <= 2100 ? Math.round(year) : '',
+    engine: clean(payload?.engine, 80),
+    engineCode: clean(payload?.engineCode, 30),
+    fuel: clean(payload?.fuel, 30),
+    gearbox: clean(payload?.gearbox, 40),
+    mileageKm: Number.isFinite(mileage) && mileage > 0 && mileage <= 3000000
+      ? Math.round(mileage) : '',
+    photoCount: Math.min(4, Math.max(0, Math.round(Number(payload?.photoCount) || 0))),
+  };
+}
+export function estimateTextPrompt(input) {
+  const car = [input.make, input.model, input.year, input.engine,
+    input.engineCode ? `kod silnika ${input.engineCode}` : '',
+    input.fuel, input.gearbox ? `skrzynia ${input.gearbox}` : '',
+    input.mileageKm ? `przebieg ${input.mileageKm} km` : '']
+    .filter(Boolean).join(' ');
+  return 'Jesteś doświadczonym mechanikiem i kosztorysantem niezależnego warsztatu w Polsce. ' +
+    `Ułóż orientacyjny kosztorys naprawy auta: ${car || 'auto nieznane'} ` +
+    'wyłącznie na podstawie opisu usterki użytkownika' +
+    (input.photoCount > 0
+      ? ' (zdjęcia uszkodzeń są wyceniane osobno — nie dubluj pozycji widocznych tylko na zdjęciach, licz naprawę z opisu)'
+      : '') +
+    `. Opis usterki: „${input.description}”. ` +
+    'Zinterpretuj objawy jak mechanik: np. głośne koło dwumasowe / stukot na postoju cichnący po wciśnięciu sprzęgła w dieslu ' +
+    'to wymiana koła dwumasowego wraz z zestawem sprzęgła, wysprzęglikiem, śrubami koła zamachowego i uszczelniaczem wału korbowego; ' +
+    'stuki na nierównościach to wahacz/łącznik stabilizatora; huczenie rosnące z prędkością to łożysko koła. ' +
+    'Dopasuj części i czasy do tego konkretnego auta i silnika (kod silnika rozstrzyga wariant — inny silnik to inne części i ceny). ' +
+    'Zwróć WYŁĄCZNIE JSON: {"operations":[{"part":string,"side":string,"action":"wymiana"|"naprawa"|"lakierowanie",' +
+    '"name":string,"hours":number,"partsPln":number,"paintPln":number,"totalLowPln":number,"totalHighPln":number,' +
+    '"confidence":"wysoka"|"srednia"|"niska","confidenceReason":string}],"summary":string,"uncertain":[string],"notes":[string]}. ' +
+    'Każda pozycja to wytypowana część albo operacja: part = nazwa elementu po polsku, side = lewa/prawa z perspektywy kierowcy ' +
+    '(przy niepewności puste), name = krótka nazwa pozycji. Elementy dokupywane razem przy tej naprawie (np. przy kole dwumasowym ' +
+    'zestaw sprzęgła, wysprzęglik, śruby, uszczelniacz) wypisz jako osobne pozycje z ceną części i hours 0, żeby robocizny nie liczyć dwa razy; ' +
+    'cały czas robocizny wpisz przy głównej operacji. ' +
+    'Ceny: hours = czas robocizny w roboczogodzinach, partsPln = orientacyjna cena części netto w zł (0 przy samej robociźnie), ' +
+    'paintPln = koszt lakierowania netto w zł (0, gdy elementu się nie lakieruje — przy usterkach mechanicznych zawsze 0). ' +
+    'Ceny typowe dla niezależnego warsztatu w Polsce, części zamienniki dobrej jakości, bez danych Audatex i bez numerów części/OEM — numerów nigdy nie wymyślaj. ' +
+    'Widełki i pewność przy każdej pozycji: totalLowPln i totalHighPln = przedział ceny całej pozycji netto w zł ' +
+    '(część + robocizna przy stawce 150 zł/rbh + lakierowanie), góra przedziału mniej niż 2× dół, suma pozycji wewnątrz przedziału. ' +
+    'confidence: wysoka (usterka jednoznaczna z opisu), srednia, niska (objawy niejednoznaczne albo możliwa przyczyna ukryta). ' +
+    'confidenceReason = krótki powód po polsku, np. „objawy typowe dla koła dwumasowego” albo ' +
+    '„przyczyna niepewna — do potwierdzenia na oględzinach”. ' +
+    'Objawy niejednoznaczne: licz najbardziej prawdopodobną naprawę, ale confidence niska i w summary wymień inne możliwe przyczyny ' +
+    'oraz co warsztat ma sprawdzić przed wymianą części. Ukrytych uszkodzeń nie zgaduj jako pewnych. ' +
+    'Gdy opis jest pusty, niezrozumiały albo nie dotyczy naprawy auta, operations = [] i summary prosi o doprecyzowanie objawów. ' +
+    'summary: 1-2 zdania po polsku, co liczysz i że kosztorys jest orientacyjny, ostateczna cena po oględzinach. ' +
+    'Pisz poprawną polszczyzną, zwracaj się do użytkownika na „Ty”.';
+}
+export async function handleEstimateText(input, deps = {}) {
+  const runAiText = deps.callAiText || callAiText;
+  const { result: raw, model, provider } = deps.mock
+    ? { result: { operations: [], summary: 'Tryb testowy MOCK_AI.', uncertain: [], notes: [] },
+        model: 'mock', provider: 'mock' }
+    : await runAiText(estimateTextPrompt(input), true);
+  return { result: validateResult('estimate', raw), model, provider };
+}
+
 // Rozmowa bota DIAGNOZA AI (APK 5.11): bot odpowiada na DOWOLNE
 // dodatkowe pytania użytkownika w kontekście auta, zdjęć, oceny i
 // historii rozmowy. Wcześniej każda odpowiedź użytkownika ponownie
@@ -841,11 +914,11 @@ export function sanitizeDiagnosisChatInput(payload) {
 }
 function diagnosisKosztorysReply(input, repeated) {
   const photos = input.photoCount > 0
-    ? `Masz już dodane ${input.photoCount}/6 zdjęć uszkodzeń — przeniosę je do kosztorysu, nie dodawaj ich od nowa. `
-    : 'Do kosztorysu dodasz zdjęcia uszkodzeń w panelu kosztorysu. ';
+    ? `Masz już dodane ${input.photoCount}/6 zdjęć uszkodzeń — przeniosę je do kosztorysu razem z opisem usterki, nie dodawaj ich od nowa. `
+    : 'Opis usterki z tej diagnozy skopiuje się sam do panelu kosztorysu, zdjęcia też przeniosę. ';
   if (input.expertUnlocked) {
     return (repeated ? 'Tak, kosztorys zrobisz od razu tutaj. ' : 'Jasne, przechodzimy do kosztorysu. ') +
-      photos + 'Dotknij przycisk „Wykonaj kosztorys” poniżej, a aplikacja ułoży operacje, czasy, części i lakierowanie w kosztorys z PDF.';
+      photos + 'Dotknij przycisk „Stwórz kosztorys z tej diagnozy” poniżej, a opis usterki skopiuje się sam do panelu kosztorysu i aplikacja ułoży operacje, czasy, części i robociznę w kosztorys z PDF.';
   }
   return (repeated ? 'Kosztorys nadal jest w pakiecie PRO + EXPERT. ' : 'Kosztorys naprawy robi moduł EXPERT. ') +
     photos + 'Jest dostępny w pakiecie PRO + EXPERT za 19,99 zł/mies. w trybie PROFESJONALNYM — dotknij przycisk poniżej, żeby zobaczyć pakiet.';
@@ -861,8 +934,8 @@ export function fallbackDiagnosisChatReply(input) {
   else if (intent === 'koszt') {
     reply = 'Dokładnej kwoty nie zgadnę bez zakresu naprawy — zależy od uszkodzonych elementów, cen części, lakierowania i stawki roboczogodziny. ' +
       (input.expertUnlocked
-        ? 'Policzysz ją od razu w kosztorysie EXPERT z Twoich zdjęć, a warsztat potwierdzi po oględzinach.'
-        : 'Kosztorys EXPERT w pakiecie PRO + EXPERT (19,99 zł/mies.) policzy ją z Twoich zdjęć; warsztat potwierdzi kwotę po oględzinach.');
+        ? 'Policzysz ją od razu w kosztorysie EXPERT z opisu usterki albo zdjęć, a warsztat potwierdzi po oględzinach.'
+        : 'Kosztorys EXPERT w pakiecie PRO + EXPERT (19,99 zł/mies.) policzy ją z opisu usterki albo zdjęć; warsztat potwierdzi kwotę po oględzinach.');
     action = 'kosztorys';
   } else if (intent === 'jazda') {
     const cd = input.assessment.canDrive;
@@ -895,7 +968,7 @@ export function fallbackDiagnosisChatReply(input) {
   } else {
     reply = 'Tryb offline: pełne odpowiedzi na dodatkowe pytania wymagają połączenia z serwerem AI. ' +
       (input.assessment.summary ? `Z dotychczasowej oceny: ${input.assessment.summary} ` : '') +
-      'Możesz też od razu umówić warsztat z gotowym opisem albo wykonać kosztorys ze zdjęć.';
+      'Możesz też od razu umówić warsztat z gotowym opisem albo wykonać kosztorys z opisu usterki.';
   }
   if (reply.trim() === prevBot.trim()) {
     reply = `Dopowiem wprost: ${reply}`;
@@ -926,9 +999,9 @@ export function diagnosisChatPrompt(input) {
     'Odpowiedz na OSTATNIĄ wiadomość użytkownika (dowolne dodatkowe pytanie) w kontekście auta, zdjęć i oceny. ' +
     'Nie powtarzaj poprzednich odpowiedzi ani formułek; nie odsyłaj do ponownego opisywania objawów. ' +
     'Jeśli zdjęcia są dodane, nie każ robić ich od nowa. ' +
-    'Kosztorys albo koszt naprawy: action="kosztorys", krótko wyjaśnij (odblokowany: przycisk „Wykonaj kosztorys” ze zdjęciami; ' +
+    'Kosztorys albo koszt naprawy: action="kosztorys", krótko wyjaśnij (odblokowany: przycisk „Stwórz kosztorys z tej diagnozy”, opis usterki kopiuje się sam do panelu kosztorysu; ' +
     'nieodblokowany: pakiet PRO + EXPERT 19,99 zł/mies.), nigdy formułka o mStłuczce. ' +
-    '„Czy mogę jeździć”: według oceny canDrive. „Ile kosztuje”: nie zgaduj kwoty, skieruj do kosztorysu/wyceny. ' +
+    '„Czy mogę jeździć”: według oceny canDrive. „Ile kosztuje”: nie zgaduj kwoty, skieruj do kosztorysu z opisu usterki. ' +
     '„Co powiedzieć w warsztacie”: gotowe zdania. Czerwona kontrolka, brak hamulców, dym, ranni = stop i 112. ' +
     'Bez numerów części OEM. Zwróć WYŁĄCZNIE JSON: {"reply":string,"action":"none"|"kosztorys"|"warsztat"|"czesci"|"zdjecia","question":string|null}. ' +
     'reply po polsku, na „Ty”, konkretnie, maksymalnie 600 znaków (2-4 zdania). question tylko gdy naprawdę trzeba.';
@@ -971,7 +1044,7 @@ export function degradedDiagnosisChatReply(input) {
       reply: 'Asystent AI jest chwilowo niedostępny i nie chcę zgadywać odpowiedzi na to pytanie. ' +
         'Spróbuj wysłać je jeszcze raz za chwilę. ' +
         (input.assessment.summary ? `Z dotychczasowej oceny: ${input.assessment.summary.slice(0, 300)} ` : '') +
-        'Możesz też od razu umówić warsztat z gotowym opisem albo wykonać kosztorys ze zdjęć.',
+        'Możesz też od razu umówić warsztat z gotowym opisem albo wykonać kosztorys z opisu usterki.',
       action: 'none', question: null, degraded: true,
     };
   }
@@ -1347,7 +1420,7 @@ export const server = http.createServer(async (req, res) => {
   }
   if (req.method === 'GET' && path === '/health') {
     return done(200, { ok: true, service: 'pilnujauto-scan', storage: 'none', consentVersion: CONSENT_VERSION,
-      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, diagnosisChat: true, fuelPrices: true, knowledgeBase: true, proGuides: true, engineGuides: true, authorAuth: true, ...aiStatus() });
+      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, diagnosisChat: true, estimateText: true, fuelPrices: true, knowledgeBase: true, proGuides: true, engineGuides: true, authorAuth: true, ...aiStatus() });
   }
   // Diagnostyka tokenu bez zdjęcia: APK sprawdza, czy wpisany token
   // zgadza się z APP_TOKEN na Renderze i czy klucz Gemini jest ustawiony.
@@ -1417,6 +1490,33 @@ export const server = http.createServer(async (req, res) => {
       const aiError = String(e?.message || 'ai_error').replace(/[^a-z0-9_]/gi, '').slice(0, 40);
       console.error(JSON.stringify({ t: new Date().toISOString(), path, aiError }));
       return done(502, { error: 'ai_unavailable', aiError });
+    }
+  }
+
+  // Kosztorys EXPERT z opisu usterki (Michał 2026-12-25): opis +
+  // dane auta bez VIN/tablicy, wynik jak kosztorys ze zdjęć.
+  if (req.method === 'POST' && path === '/v1/estimate-text') {
+    const denied = authError(req, 'ai');
+    if (denied) return done(denied.status, { error: denied.error });
+    const chunks = [];
+    for await (const chunk of req) { bytes += chunk.length; if (bytes <= 16384) chunks.push(chunk); }
+    if (bytes > 16384) return done(413, { error: 'too_large' });
+    let payload;
+    try { payload = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+    catch { return done(400, { error: 'bad_json' }); }
+    const input = sanitizeEstimateTextInput(payload);
+    if (input.description.length < 3)
+      return done(400, { error: 'bad_description',
+        message: 'Opisz usterkę, np. głośne koło dwumasowe, stuka na postoju i cichnie po wciśnięciu sprzęgła.' });
+    try {
+      const { result, model, provider } = await handleEstimateText(input, { mock: MOCK });
+      return done(200, { ok: true, result, stored: false, model, provider });
+    } catch (e) {
+      const aiError = String(e?.message || 'ai_error').replace(/[^a-z0-9_]/gi, '').slice(0, 40);
+      console.error(JSON.stringify({ t: new Date().toISOString(), path, aiError,
+        geminiError: e?.geminiError, cloudflareError: e?.cloudflareError }));
+      return done(502, { error: 'ai_unavailable', aiError,
+        message: 'Nie udało się utworzyć kosztorysu z opisu. Spróbuj ponownie za chwilę albo wpisz operacje ręcznie.' });
     }
   }
 
