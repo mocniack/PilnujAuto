@@ -8,6 +8,9 @@ process.env.APP_TOKEN = 'test-token';
 // prawdziwy token nigdy nie trafia do repozytorium.
 process.env.CLOUDFLARE_ACCOUNT_ID = 'test-account';
 process.env.CLOUDFLARE_API_TOKEN = 'test-cf-token';
+// Fikcyjny klucz Gemini tylko do testów ze stubowanym fetch —
+// prawdziwy klucz nigdy nie trafia do repozytorium.
+process.env.GEMINI_API_KEY = 'test-gemini-key';
 const { server, callAi, pingAi, callCloudflare, pingCloudflare, parseAiJson, validatePartsResult, partsPrompt, isSymptomPartName, callAiText, diagnosisChatPrompt, validateDiagnosisChatResult, sanitizeDiagnosisChatInput, fallbackDiagnosisChatReply, degradedDiagnosisChatReply, handleDiagnosisChat } = await import('../src/server.mjs');
 const { validateResult } = await import('../src/validate.mjs');
 await new Promise((r) => server.listen(0, r));
@@ -45,10 +48,12 @@ test('health bez przechowywania', async () => {
   // Modele 2.5 zwracają nowym projektom 404 — health ma pokazywać aktualne.
   assert.equal(j.model, 'gemini-3.5-flash-lite');
   assert.equal(j.documentModel, 'gemini-3.8-flash');
-  // Cloudflare jest głównym dostawcą po ustawieniu zmiennych (w teście
-  // fikcyjnych, ze stubowanym fetch).
+  // Gemini jest głównym dostawcą po ustawieniu klucza (w teście
+  // fikcyjnego, ze stubowanym fetch), Cloudflare zapasem.
   assert.equal(j.cloudflareConfigured, true);
-  assert.equal(j.primaryProvider, 'cloudflare');
+  assert.equal(j.geminiConfigured, true);
+  assert.equal(j.primaryProvider, 'gemini');
+  assert.equal(j.fallbackProvider, 'cloudflare');
   assert.match(j.cloudflareModel, /llama-3\.2-11b-vision/);
   assert.match(j.cloudflareDocumentModel, /qwen3\.8-27b/);
 });
@@ -105,37 +110,57 @@ test('ping głęboki testuje AI (mock)', async () => {
   const j = await r.json();
   assert.equal(r.status, 200); assert.equal(j.aiOk, true); assert.ok(j.documentModel);
 });
-test('Cloudflare główny, Gemini zapas przy limicie', async () => {
+test('Gemini główne, Cloudflare zapas przy limicie; bez klucza Cloudflare główne', async () => {
   const ok = await callAi('odometer', 'image/jpeg', img, {
     cloudflareConfigured: true, geminiConfigured: true,
-    callCloudflare: async () => ({ result: { mileageKm: 357056 }, model: 'cf-model' }),
-    callGemini: async () => { throw new Error('nie wolno'); },
+    callGemini: async () => ({ result: { mileageKm: 357056 }, model: 'gemini-3.5-flash-lite' }),
+    callCloudflare: async () => { throw new Error('nie wolno'); },
   });
-  assert.equal(ok.provider, 'cloudflare'); assert.equal(ok.result.mileageKm, 357056);
+  assert.equal(ok.provider, 'gemini'); assert.equal(ok.result.mileageKm, 357056);
   const limit = Object.assign(new Error('ai_http_429'), { status: 429 });
   const fb = await callAi('registration', 'image/jpeg', img, {
     cloudflareConfigured: true, geminiConfigured: true,
-    callCloudflare: async () => { throw limit; },
-    callGemini: async () => ({ result: { vin: null }, model: 'gemini-3.8-flash' }),
+    callGemini: async () => { throw limit; },
+    callCloudflare: async () => ({ result: { vin: null }, model: 'cf-model' }),
   });
-  assert.equal(fb.provider, 'gemini'); assert.equal(fb.fallbackFrom, 'cloudflare');
+  assert.equal(fb.provider, 'cloudflare'); assert.equal(fb.fallbackFrom, 'gemini');
+  assert.equal(fb.geminiError, 'ai_http_429');
+  // Bez klucza Gemini serwer działa jak dotąd na samym Cloudflare.
+  const noKey = await callAi('odometer', 'image/jpeg', img, {
+    cloudflareConfigured: true, geminiConfigured: false,
+    callGemini: async () => { throw new Error('nie wolno'); },
+    callCloudflare: async () => ({ result: { mileageKm: 1 }, model: 'cf-model' }),
+  });
+  assert.equal(noKey.provider, 'cloudflare');
 });
-test('PDF omija Cloudflare i idzie do Gemini', async () => {
+test('PDF omija Cloudflare i idzie do Gemini, bez zapasu', async () => {
   const out = await callAi('policy', 'application/pdf', img, {
     cloudflareConfigured: true, geminiConfigured: true,
     callCloudflare: async () => { throw new Error('nie wolno'); },
     callGemini: async () => ({ result: {}, model: 'gemini-3.8-flash' }),
   });
   assert.equal(out.provider, 'gemini');
+  await assert.rejects(callAi('policy', 'application/pdf', img, {
+    cloudflareConfigured: true, geminiConfigured: true,
+    callCloudflare: async () => { throw new Error('nie wolno'); },
+    callGemini: async () => { throw new Error('ai_http_429'); },
+  }), /ai_http_429/);
 });
-test('ping: błąd Cloudflare pokazuje zapas Gemini', async () => {
+test('ping: błąd Gemini pokazuje zapas Cloudflare; bez klucza Cloudflare główne', async () => {
   const out = await pingAi({
     cloudflareConfigured: true, geminiConfigured: true,
-    pingCloudflare: async () => ({ aiOk: false, aiError: 'ai_http_429', provider: 'cloudflare' }),
-    pingGemini: async () => ({ aiOk: true, model: 'gemini-3.8-flash' }),
+    pingGemini: async () => ({ aiOk: false, aiError: 'ai_http_429', model: 'gemini-3.8-flash' }),
+    pingCloudflare: async () => ({ aiOk: true, provider: 'cloudflare', model: 'cf-model' }),
   });
-  assert.equal(out.aiOk, true); assert.equal(out.provider, 'gemini');
-  assert.equal(out.cloudflareError, 'ai_http_429');
+  assert.equal(out.aiOk, true); assert.equal(out.provider, 'cloudflare');
+  assert.equal(out.fallbackFrom, 'gemini');
+  assert.equal(out.geminiError, 'ai_http_429');
+  const noKey = await pingAi({
+    cloudflareConfigured: true, geminiConfigured: false,
+    pingGemini: async () => { throw new Error('nie wolno'); },
+    pingCloudflare: async () => ({ aiOk: true, provider: 'cloudflare', model: 'cf-model' }),
+  });
+  assert.equal(noKey.aiOk, true); assert.equal(noKey.provider, 'cloudflare');
 });
 test('wywołanie Cloudflare: data URI i parsowanie JSON z odpowiedzi', async () => {
   const orig = globalThis.fetch;
@@ -218,28 +243,29 @@ test('ping Cloudflare wysyła maleńki obraz testowy do modelu wizyjnego', async
       `obraz testowy za mały: ${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`);
   } finally { globalThis.fetch = orig; }
 });
-test('ping: oba AI padły = aiError to kod Cloudflare, Gemini osobno, log bez kluczy', async () => {
+test('ping: oba AI padły = aiError to kod Gemini, Cloudflare osobno, log bez kluczy', async () => {
   const origError = console.error;
   const logs = [];
   console.error = (...args) => logs.push(args.join(' '));
   try {
     const out = await pingAi({
       cloudflareConfigured: true, geminiConfigured: true,
-      pingCloudflare: async () => ({ aiOk: false, aiError: 'ai_http_400', aiDetail: 'image required Bearer sekretny-token', provider: 'cloudflare', model: 'cf-model' }),
-      pingGemini: async () => ({ aiOk: false, aiError: 'ai_http_429', aiDetail: 'quota', model: 'gemini-3.8-flash' }),
+      pingGemini: async () => ({ aiOk: false, aiError: 'ai_http_429', aiDetail: 'quota Bearer sekretny-token', model: 'gemini-3.8-flash' }),
+      pingCloudflare: async () => ({ aiOk: false, aiError: 'ai_http_400', aiDetail: 'image required', provider: 'cloudflare', model: 'cf-model' }),
     });
     assert.equal(out.aiOk, false);
-    assert.equal(out.provider, 'cloudflare');
-    assert.equal(out.aiError, 'ai_http_400');
-    assert.equal(out.cloudflareError, 'ai_http_400');
+    assert.equal(out.provider, 'gemini');
+    assert.equal(out.aiError, 'ai_http_429');
     assert.equal(out.geminiError, 'ai_http_429');
+    assert.equal(out.cloudflareError, 'ai_http_400');
     assert.doesNotMatch(out.aiDetail, /sekretny-token/);
-    assert.ok(logs.some((l) => l.includes('"cloudflareError":"ai_http_400"')), logs.join('\n'));
+    assert.ok(logs.some((l) => l.includes('"geminiError":"ai_http_429"')), logs.join('\n'));
     assert.ok(!logs.join('\n').includes('sekretny-token'));
     assert.ok(!logs.join('\n').includes('test-cf-token'));
+    assert.ok(!logs.join('\n').includes('test-gemini-key'));
   } finally { console.error = origError; }
 });
-test('skan: oba AI padły = błąd niesie kod Cloudflare', async () => {
+test('skan: oba AI padły = błąd niesie kod Gemini i osobno Cloudflare', async () => {
   const origError = console.error;
   const logs = [];
   console.error = (...args) => logs.push(args.join(' '));
@@ -247,11 +273,13 @@ test('skan: oba AI padły = błąd niesie kod Cloudflare', async () => {
     await assert.rejects(
       callAi('odometer', 'image/jpeg', img, {
         cloudflareConfigured: true, geminiConfigured: true,
-        callCloudflare: async () => { throw Object.assign(new Error('ai_http_400'), { detail: 'bad image' }); },
-        callGemini: async () => { throw new Error('ai_http_429'); },
+        callGemini: async () => { throw Object.assign(new Error('ai_http_429'), { detail: 'quota' }); },
+        callCloudflare: async () => { throw new Error('ai_http_400'); },
       }),
-      (e) => e.cloudflareError === 'ai_http_400' && e.message === 'ai_http_429',
+      (e) => e.message === 'ai_http_429' && e.geminiError === 'ai_http_429' &&
+        e.cloudflareError === 'ai_http_400',
     );
+    assert.ok(logs.some((l) => l.includes('"geminiError":"ai_http_429"')), logs.join('\n'));
     assert.ok(logs.some((l) => l.includes('"cloudflareError":"ai_http_400"')), logs.join('\n'));
   } finally { console.error = origError; }
 });
@@ -427,6 +455,32 @@ test('parts: ponowienie po ai_bad_json (mock)', async () => {
     callOnce: async () => { calls2 += 1; const e = new Error('ai_http_401'); e.status = 401; throw e; },
   }), /ai_http_401/);
   assert.equal(calls2, 1);
+});
+test('tekstowe AI: Gemini główne, limit Gemini = zapas Cloudflare, bez klucza Cloudflare', async () => {
+  const ok = await callAiText('prompt', true, {
+    geminiConfigured: true, cloudflareConfigured: true,
+    callGeminiText: async () => ({ result: { ok: 1 }, model: 'gemini-3.8-flash', provider: 'gemini' }),
+    callCloudflareText: async () => { throw new Error('nie wolno'); },
+  });
+  assert.equal(ok.provider, 'gemini');
+  const fb = await callAiText('prompt', true, {
+    geminiConfigured: true, cloudflareConfigured: true,
+    callGeminiText: async () => { const e = new Error('ai_http_429'); e.status = 429; throw e; },
+    callCloudflareText: async () => ({ result: { ok: 2 }, model: 'cf-model', provider: 'cloudflare' }),
+  });
+  assert.equal(fb.provider, 'cloudflare'); assert.equal(fb.fallbackFrom, 'gemini');
+  assert.equal(fb.geminiError, 'ai_http_429');
+  const noKey = await callAiText('prompt', false, {
+    geminiConfigured: false, cloudflareConfigured: true,
+    callGeminiText: async () => { throw new Error('nie wolno'); },
+    callCloudflareText: async () => ({ result: { ok: 3 }, model: 'cf-model', provider: 'cloudflare' }),
+  });
+  assert.equal(noKey.provider, 'cloudflare');
+  await assert.rejects(callAiText('prompt', false, {
+    geminiConfigured: true, cloudflareConfigured: true,
+    callGeminiText: async () => { throw new Error('ai_http_429'); },
+    callCloudflareText: async () => { throw new Error('ai_http_400'); },
+  }), (e) => e.message === 'ai_http_429' && e.cloudflareError === 'ai_http_400');
 });
 test('parts: nierownomierna praca silnika to objaw, nie czesc; uncertain ma pytanie', () => {
   assert.equal(isSymptomPartName('Nierownomierna praca silnika przy 1000 obr'), true);
