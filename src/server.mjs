@@ -343,20 +343,28 @@ async function callGeminiOnce(model, type, mimeType, imageBase64) {
   }
 }
 
+// Quota Gemini jest per model: 2026-12-25 mocny gemini-3.8-flash
+// wyczerpał dzienny limit (429 „exceeded your current quota”), a lekki
+// gemini-3.5-flash-lite działał dalej — kosztorys z opisu (mocny model)
+// padał komunikatem o przeciążeniu, mimo że AI było dostępne. Przy
+// 404/429/503 i złym JSON próbujemy więc drugi model Gemini, zanim
+// zejdziemy na zapas Cloudflare (którego dzienna pula neuronów też
+// bywa wyczerpana). Inne błędy (klucz, sieć) zwracamy od razu.
+const geminiModelFallback = (e) =>
+  [404, 429, 503].includes(e?.status) || e?.message === 'ai_bad_json';
+
 async function callGemini(type, mimeType, imageBase64) {
-  let lastError;
+  let firstError;
   for (const model of modelsFor(type)) {
     try {
       const result = await callGeminiOnce(model, type, mimeType, imageBase64);
       return { result, model };
     } catch (e) {
-      lastError = e;
-      // Tylko niedostępny model (404) uzasadnia próbę na drugim modelu;
-      // inne błędy (klucz, limit, sieć) zwracamy od razu.
-      if (e?.status !== 404) throw e;
+      if (!firstError) firstError = e;
+      if (!geminiModelFallback(e)) throw e;
     }
   }
-  throw lastError;
+  throw firstError;
 }
 
 // Cloudflare Workers AI (REST /ai/run/{model}). Zdjęcie idzie jako data URI
@@ -600,28 +608,41 @@ async function callAiTextOnce(prompt, strong = false, attempt = 0, opts = {}) {
     }, timeoutMs)).catch((e) => { throw normalizeAiError(e); });
     return { result: parseAiJson(cloudflareResponseText(data)), model, provider: 'cloudflare' };
   }
-  const model = strong ? GEMINI_MODEL_STRONG : GEMINI_MODEL;
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-  try {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: 'POST', signal: ctrl.signal,
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt + strict }] }],
-        generationConfig: { responseMimeType: 'application/json' },
-      }),
-    });
-    if (!r.ok) {
-      const e = new Error('ai_http_' + r.status);
-      e.status = r.status;
-      e.detail = await aiErrorDetail(r);
-      throw e;
-    }
-    const data = await r.json();
-    const text = data?.candidates?.[0]?.content?.parts?.map((x) => x.text || '').join('') || '';
-    return { result: parseAiJson(text), model, provider: 'gemini' };
-  } catch (e) { throw normalizeAiError(e); } finally { clearTimeout(timer); }
+  // Mocny model najpierw (kosztorys, części), przy wyczerpanej quocie
+  // mocnego (429 per model, 2026-12-25) lekki — i odwrotnie dla
+  // ścieżek lekkich. Dopiero padnięcie obu modeli idzie na Cloudflare.
+  const models = [...new Set(strong
+    ? [GEMINI_MODEL_STRONG, GEMINI_MODEL]
+    : [GEMINI_MODEL, GEMINI_MODEL_STRONG])];
+  let firstError;
+  for (const model of models) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST', signal: ctrl.signal,
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt + strict }] }],
+          generationConfig: { responseMimeType: 'application/json' },
+        }),
+      });
+      if (!r.ok) {
+        const e = new Error('ai_http_' + r.status);
+        e.status = r.status;
+        e.detail = await aiErrorDetail(r);
+        throw e;
+      }
+      const data = await r.json();
+      const text = data?.candidates?.[0]?.content?.parts?.map((x) => x.text || '').join('') || '';
+      return { result: parseAiJson(text), model, provider: 'gemini' };
+    } catch (e) {
+      const err = normalizeAiError(e);
+      if (!firstError) firstError = err;
+      if (!geminiModelFallback(err)) throw err;
+    } finally { clearTimeout(timer); }
+  }
+  throw firstError;
 }
 
 // Tekstowe AI z ponowieniami: model czasem zwraca zły/ucięty JSON
@@ -1104,8 +1125,12 @@ async function pingGemini() {
         },
       );
       if (r.ok) return { aiOk: true, model };
-      last = { aiOk: false, aiError: 'ai_http_' + r.status, aiDetail: await aiErrorDetail(r), model };
-      if (r.status !== 404) return last;
+      const failure = { aiOk: false, aiError: 'ai_http_' + r.status, aiDetail: await aiErrorDetail(r), model };
+      if (last.aiError === 'ai_network') last = failure;
+      // Quota jest per model: 429 mocnego nie znaczy, że lekki nie
+      // działa (2026-12-25) — ping ma pokazać działające AI, a nie
+      // straszyć przeciążeniem. Inne błędy (klucz) zwracamy od razu.
+      if (![404, 429, 503].includes(r.status)) return failure;
     } catch (e) {
       return { aiOk: false, aiError: e?.name === 'AbortError' ? 'ai_timeout' : 'ai_network', model };
     } finally {
@@ -1487,8 +1512,11 @@ export const server = http.createServer(async (req, res) => {
       return done(200, { ok: true, result: validateVinResult(raw), stored: false, model, provider });
     } catch (e) {
       const aiError = String(e?.message || 'ai_error').replace(/[^a-z0-9_]/gi, '').slice(0, 40);
-      console.error(JSON.stringify({ t: new Date().toISOString(), path, aiError }));
-      return done(502, { error: 'ai_unavailable', aiError });
+      console.error(JSON.stringify({ t: new Date().toISOString(), path, aiError,
+        geminiError: e?.geminiError, cloudflareError: e?.cloudflareError }));
+      return done(502, { error: 'ai_unavailable', aiError,
+        ...(e?.geminiError ? { geminiError: e.geminiError } : {}),
+        ...(e?.cloudflareError ? { cloudflareError: e.cloudflareError } : {}) });
     }
   }
 
@@ -1519,8 +1547,11 @@ export const server = http.createServer(async (req, res) => {
       return done(200, { ok: true, result: validatePartsResult(raw), stored: false, model, provider });
     } catch (e) {
       const aiError = String(e?.message || 'ai_error').replace(/[^a-z0-9_]/gi, '').slice(0, 40);
-      console.error(JSON.stringify({ t: new Date().toISOString(), path, aiError }));
-      return done(502, { error: 'ai_unavailable', aiError });
+      console.error(JSON.stringify({ t: new Date().toISOString(), path, aiError,
+        geminiError: e?.geminiError, cloudflareError: e?.cloudflareError }));
+      return done(502, { error: 'ai_unavailable', aiError,
+        ...(e?.geminiError ? { geminiError: e.geminiError } : {}),
+        ...(e?.cloudflareError ? { cloudflareError: e.cloudflareError } : {}) });
     }
   }
 
@@ -1547,6 +1578,8 @@ export const server = http.createServer(async (req, res) => {
       console.error(JSON.stringify({ t: new Date().toISOString(), path, aiError,
         geminiError: e?.geminiError, cloudflareError: e?.cloudflareError }));
       return done(502, { error: 'ai_unavailable', aiError,
+        ...(e?.geminiError ? { geminiError: e.geminiError } : {}),
+        ...(e?.cloudflareError ? { cloudflareError: e.cloudflareError } : {}),
         message: 'Nie udało się utworzyć kosztorysu z opisu. Spróbuj ponownie za chwilę albo wpisz operacje ręcznie.' });
     }
   }
