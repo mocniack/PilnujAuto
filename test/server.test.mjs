@@ -856,3 +856,24 @@ test('5.30 trend cen i brak źródeł: bez zgadywania aktualności', () => {
   const empty = fuelPrices.buildMarketNews({ announcements: [], today: '2026-06-01' });
   assert.deepEqual(empty, []);
 });
+
+test('5.34 endpoint /v1/pro-guides: autoryzacja, statusy i źródła przy punktach', async () => {
+  assert.equal((await fetch(base + '/v1/pro-guides')).status, 401);
+  const data = await (await fetch(base + '/v1/pro-guides', { headers: kbHeaders })).json();
+  assert.equal(data.ok, true);
+  assert.ok(data.version);
+  assert.ok(Array.isArray(data.guides) && data.guides.length > 0);
+  const verified = data.guides.filter((g) => g.verification.status === 'zweryfikowana');
+  const drafts = data.guides.filter((g) => g.verification.status === 'w-weryfikacji');
+  assert.ok(verified.length > 0 && drafts.length > 0);
+  // Zweryfikowana tylko z zaliczonymi punktami ze źródłami.
+  assert.ok(verified.every((g) => g.verification.checklist.every(
+    (c) => c.done === true && typeof c.source === 'string' && c.source.trim())));
+  // Szkice bez zaliczonych punktów z góry.
+  assert.ok(drafts.every((g) => g.verification.checklist.every((c) => c.done === false)));
+  const klima = data.guides.find((g) => g.id === 'pro-klimatyzacja');
+  assert.equal(klima.verification.status, 'zweryfikowana');
+  assert.ok(klima.sources.length > 0 && klima.full.steps.length > 0);
+  const cabin = data.guides.find((g) => g.id === 'pro-vectra-filtr-kabinowy');
+  assert.equal(cabin.verification.status, 'zweryfikowana');
+});
