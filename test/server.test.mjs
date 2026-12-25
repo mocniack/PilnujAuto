@@ -1058,3 +1058,28 @@ test('5.38 autor: unieważnienie hasła działa od razu i kasuje tokeny', async 
   const oldPassword = await authorPost('/v1/author/unlock', { password: 'fikcyjne-haslo-testowe-538' });
   assert.equal(oldPassword.status, 401);
 });
+
+test('5.43 odczyty bazy wiedzy nie wpadają w limit AI: 40 pobrań katalogowego zużycia bez 401', async () => {
+  const headers = { 'X-PilnujAuto-Install': 'inst-test-limit-odczytow-543' };
+  let last = null;
+  for (let i = 0; i < 40; i += 1) {
+    const r = await fetch(
+      base + '/v1/knowledge?make=Opel&model=Vectra&year=2006&engineCode=Z19DT',
+      { headers },
+    );
+    assert.equal(r.status, 200, `pobranie ${i + 1}`);
+    last = await r.json();
+  }
+  assert.equal(last.found, true);
+  assert.match(last.entry.facts.guideData.zuzycie['Zużycie katalogowe (cykl mieszany)'].value, /5,8 l\/100 km/);
+  const freemont = await (await fetch(
+    base + '/v1/knowledge?make=Fiat&model=Freemont&year=2012&engineCode=939B5.000',
+    { headers },
+  )).json();
+  assert.match(freemont.entry.facts.guideData.zuzycie['Zużycie katalogowe (cykl mieszany)'].value, /6,4 l\/100 km/);
+  // Zły identyfikator instalacji nadal 401, a nie 429.
+  const bad = await fetch(base + '/v1/knowledge?make=Opel&model=Vectra', {
+    headers: { 'X-PilnujAuto-Install': 'krotki' },
+  });
+  assert.equal(bad.status, 401);
+});
