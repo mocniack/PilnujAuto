@@ -801,3 +801,58 @@ test('5.29 endpointy /v1/knowledge: autoryzacja, odczyt, dopisanie, eksport JSON
   assert.match(csv, /marka;model;rocznik_od/);
   assert.match(csv, /Freemont/);
 });
+
+test('5.30 aktualności rynku: CPN, jutro, trend, prognoza, EIPA, Niemcy', () => {
+  const announcements = [
+    { from: '2026-12-10', to: '2026-12-10', prices: { pb95: 5.9, pb98: 6.5, diesel: 6.8 }, source: 'gov.pl' },
+    { from: '2026-12-24', to: '2026-12-28', prices: { pb95: 5.93, pb98: 6.57, diesel: 6.97 }, source: 'gov.pl' },
+    { from: '2026-12-29', to: '2026-12-29', prices: { pb95: 5.99, pb98: 6.63, diesel: 7.05 }, source: 'gov.pl' },
+  ];
+  const news = fuelPrices.buildMarketNews({
+    announcements,
+    forecast: { from: '2026-12-21', to: '2026-12-25', prices: { pb95: 5.76, diesel: 6.87, lpg: 3.78 }, source: 'REFLEX', forecast: true },
+    charging: {
+      date: '2026-12-24', ac: 1.95, dc: 2.4, hpc: 2.99,
+      history: [
+        { date: '2026-12-10', ac: 1.9, dc: 2.3, hpc: 2.9 },
+        { date: '2026-12-24', ac: 1.95, dc: 2.4, hpc: 2.99 },
+      ],
+      source: 'rejestr EIPA (UDT), zestawienie tylkoelektryki.pl',
+    },
+    today: '2026-12-28',
+  });
+  assert.ok(news.length >= 6 && news.length <= 8);
+  assert.ok(news.every((n) => n.title && n.date && n.source && n.url.startsWith('https://')));
+  assert.equal(news[0].date, '2027-01-01');
+  const de = news.find((n) => n.country === 'DE');
+  assert.match(de.title, /16,7 centa/);
+  assert.equal(de.trend, 'up');
+  const tomorrow = news.find((n) => n.id.startsWith('cpn-jutro'));
+  assert.match(tomorrow.title, /rosną/);
+  assert.match(tomorrow.summary, /olej napędowy \+8 gr\/l/);
+  const trend = news.find((n) => n.id.startsWith('trend-cpn'));
+  assert.equal(trend.trend, 'up');
+  assert.match(trend.summary, /olej napędowy: rośnie/);
+  const forecastNews = news.find((n) => n.id.startsWith('prognoza-reflex'));
+  assert.match(forecastNews.summary, /nie pewnik/);
+  const eipa = news.find((n) => n.id.startsWith('eipa-'));
+  assert.match(eipa.summary, /DC 2,40 zł\/kWh/);
+  assert.ok(news.some((n) => n.id === 'cpn-do-2026-12-31'));
+  const sorted = [...news].sort((a, b) => b.date.localeCompare(a.date));
+  assert.deepEqual(news.map((n) => n.date), sorted.map((n) => n.date));
+});
+
+test('5.30 trend cen i brak źródeł: bez zgadywania aktualności', () => {
+  assert.equal(fuelPrices.priceTrend([{ date: '2026-12-24', value: 6.97 }]), null);
+  const down = fuelPrices.priceTrend([
+    { date: '2026-12-10', value: 7.1 }, { date: '2026-12-24', value: 6.9 },
+  ]);
+  assert.equal(down.direction, 'down');
+  assert.equal(down.change, -0.2);
+  const stable = fuelPrices.priceTrend([
+    { date: '2026-12-10', value: 6.97 }, { date: '2026-12-24', value: 6.98 },
+  ]);
+  assert.equal(stable.direction, 'stable');
+  const empty = fuelPrices.buildMarketNews({ announcements: [], today: '2026-06-01' });
+  assert.deepEqual(empty, []);
+});
