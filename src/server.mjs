@@ -8,6 +8,7 @@ import { readFile } from 'node:fs/promises';
 import { SCAN_TYPES, buildPrompt } from './prompts.mjs';
 import { validateResult } from './validate.mjs';
 import { getFuelPrices } from './fuelPrices.mjs';
+import { getGermanStations, tankerkoenigConfigured } from './tankerkoenig.mjs';
 import { knowledgeBase } from './knowledgeBase.mjs';
 import { loadProGuides } from './proGuides.mjs';
 import { generateEngineGuide, generateEngineGuides } from './engineGuides.mjs';
@@ -1263,6 +1264,36 @@ export const server = http.createServer(async (req, res) => {
         message: 'Nie udało się pobrać cen paliw. Spróbuj później — cen nie zgadujemy.' });
     }
   }
+  // Niemieckie ceny paliw ze stacji (Michał 2026-12-25 „Można dodać”):
+  // Tankerkönig, promień 25 km, sortowanie po cenie dla paliwa auta,
+  // pobieranie na żądanie użytkownika, cache w RAM i limit jednego
+  // zapytania na minutę po stronie serwera. Klucz tylko w zmiennej
+  // TANKERKOENIG_API_KEY; bez klucza configured:false i panel działa
+  // jak dotąd. Współrzędne przybliżone, nie przechowujemy ich.
+  if (req.method === 'GET' && path === '/v1/fuel-prices/de') {
+    const denied = authError(req, 'read');
+    if (denied) return done(denied.status, { error: denied.error });
+    const params = new URL(req.url, 'http://localhost').searchParams;
+    try {
+      return done(200, await getGermanStations({
+        lat: params.get('lat'),
+        lng: params.get('lng'),
+        type: params.get('type') || '',
+      }));
+    } catch (e) {
+      if (e.code === 'bad_coords' || e.code === 'bad_type') {
+        return done(400, { error: e.code,
+          message: 'Podaj przybliżoną lokalizację w Niemczech i rodzaj paliwa (diesel, e5 albo e10).' });
+      }
+      if (e.code === 'rate_limited') {
+        return done(429, { error: 'rate_limited',
+          retryAfterSeconds: e.retryAfterSec,
+          message: 'Ceny stacji pobieramy najwyżej raz na minutę. Spróbuj ponownie za chwilę.' });
+      }
+      return done(502, { error: 'german_fuel_prices_unavailable',
+        message: 'Nie udało się pobrać cen stacji w Niemczech. Spróbuj później — cen nie zgadujemy.' });
+    }
+  }
   // Baza wiedzy o pojazdach (Michał 2026-12-25): fakty z instrukcji
   // obsługi per model auta. Aplikacja pyta bazę przed instrukcją i AI;
   // brak modelu = dotychczasowa ścieżka, a odczytane fakty dopisują się
@@ -1420,7 +1451,7 @@ export const server = http.createServer(async (req, res) => {
   }
   if (req.method === 'GET' && path === '/health') {
     return done(200, { ok: true, service: 'pilnujauto-scan', storage: 'none', consentVersion: CONSENT_VERSION,
-      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, diagnosisChat: true, estimateText: true, fuelPrices: true, knowledgeBase: true, proGuides: true, engineGuides: true, authorAuth: true, ...aiStatus() });
+      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, diagnosisChat: true, estimateText: true, fuelPrices: true, germanFuelPrices: tankerkoenigConfigured(), knowledgeBase: true, proGuides: true, engineGuides: true, authorAuth: true, ...aiStatus() });
   }
   // Diagnostyka tokenu bez zdjęcia: APK sprawdza, czy wpisany token
   // zgadza się z APP_TOKEN na Renderze i czy klucz Gemini jest ustawiony.
