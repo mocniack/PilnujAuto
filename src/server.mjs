@@ -7,6 +7,8 @@ import crypto from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { SCAN_TYPES, buildPrompt } from './prompts.mjs';
 import { validateResult } from './validate.mjs';
+import { getFuelPrices } from './fuelPrices.mjs';
+import { knowledgeBase } from './knowledgeBase.mjs';
 
 const PORT = Number(process.env.PORT || 8080);
 const MAX_BODY = Number(process.env.MAX_BODY_BYTES || 8 * 1024 * 1024);
@@ -1070,9 +1072,65 @@ export const server = http.createServer(async (req, res) => {
     return res.end();
   }
 
+  // Ceny paliw i ładowania (Koszty podróży, Michał 2026-12-25):
+  // publiczne obwieszczenia CPN i mediany EIPA, cache w RAM, bez
+  // danych klientów. Autoryzacja jak skany (instalacja aplikacji).
+  if (req.method === 'GET' && path === '/v1/fuel-prices') {
+    if (!scanAuthorized(req)) return done(401, { error: 'unauthorized' });
+    if (rateLimited(req)) return done(429, { error: 'rate_limited' });
+    try {
+      return done(200, await getFuelPrices());
+    } catch {
+      return done(502, { error: 'fuel_prices_unavailable',
+        message: 'Nie udało się pobrać cen paliw. Spróbuj później — cen nie zgadujemy.' });
+    }
+  }
+  // Baza wiedzy o pojazdach (Michał 2026-12-25): fakty z instrukcji
+  // obsługi per model auta. Aplikacja pyta bazę przed instrukcją i AI;
+  // brak modelu = dotychczasowa ścieżka, a odczytane fakty dopisują się
+  // przez POST dla kolejnych użytkowników. Eksport JSON/CSV służy
+  // synchronizacji kopii na Dysk Google Michała. Bez danych klientów:
+  // walidacja odrzuca VIN, tablice i długie fragmenty tekstu.
+  if (req.method === 'GET' && path === '/v1/knowledge/export') {
+    if (!scanAuthorized(req)) return done(401, { error: 'unauthorized' });
+    if (rateLimited(req)) return done(429, { error: 'rate_limited' });
+    const format = new URL(req.url, 'http://localhost').searchParams.get('format');
+    if (format === 'csv') {
+      log(200);
+      res.writeHead(200, { ...CORS_HEADERS, 'Content-Type': 'text/csv; charset=utf-8' });
+      return res.end(knowledgeBase.exportCsv());
+    }
+    return done(200, knowledgeBase.exportJson());
+  }
+  if (req.method === 'GET' && path === '/v1/knowledge') {
+    if (!scanAuthorized(req)) return done(401, { error: 'unauthorized' });
+    if (rateLimited(req)) return done(429, { error: 'rate_limited' });
+    const params = new URL(req.url, 'http://localhost').searchParams;
+    const entry = knowledgeBase.find({
+      make: params.get('make') || '',
+      model: params.get('model') || '',
+      year: Number(params.get('year')) || null,
+      engineCode: params.get('engineCode') || '',
+    });
+    return done(200, entry ? { found: true, entry } : { found: false });
+  }
+  if (req.method === 'POST' && path === '/v1/knowledge') {
+    if (!scanAuthorized(req)) return done(401, { error: 'unauthorized' });
+    if (rateLimited(req)) return done(429, { error: 'rate_limited' });
+    const chunks = [];
+    for await (const chunk of req) { bytes += chunk.length; if (bytes <= 16384) chunks.push(chunk); }
+    if (bytes > 16384) return done(413, { error: 'too_large' });
+    let payload;
+    try { payload = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+    catch { return done(400, { error: 'bad_json' }); }
+    const saved = knowledgeBase.contribute(payload);
+    if (!saved) return done(400, { error: 'bad_entry',
+      message: 'Wpis bazy wiedzy musi mieć markę, model i co najmniej jeden fakt z instrukcji.' });
+    return done(200, { ok: true, entry: saved });
+  }
   if (req.method === 'GET' && path === '/health') {
     return done(200, { ok: true, service: 'pilnujauto-scan', storage: 'none', consentVersion: CONSENT_VERSION,
-      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, diagnosisChat: true, ...aiStatus() });
+      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, diagnosisChat: true, fuelPrices: true, knowledgeBase: true, ...aiStatus() });
   }
   // Diagnostyka tokenu bez zdjęcia: APK sprawdza, czy wpisany token
   // zgadza się z APP_TOKEN na Renderze i czy klucz Gemini jest ustawiony.
