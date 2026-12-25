@@ -237,15 +237,28 @@ export class KnowledgeBase {
     }
   }
 
+  /**
+   * Model auta z dowodu („Vectra”) ma pasować do wpisu bazy
+   * („Vectra C”): równy slug albo prefiks na granicy myślnika.
+   */
+  modelMatches(entryModel, wantedModel) {
+    const entry = slug(entryModel);
+    const wanted = slug(wantedModel);
+    return (
+      entry === wanted ||
+      entry.startsWith(`${wanted}-`) ||
+      wanted.startsWith(`${entry}-`)
+    );
+  }
+
   /** Szuka wpisu dla auta; dokładny kod silnika ma pierwszeństwo. */
   find({ make, model, year, engineCode }) {
     const wantedMake = slug(make);
-    const wantedModel = slug(model);
     const wantedCode = slug(engineCode);
     let fallback = null;
     for (const entry of this.entries.values()) {
       if (slug(entry.make) !== wantedMake) continue;
-      if (slug(entry.model) !== wantedModel) continue;
+      if (!this.modelMatches(entry.model, model)) continue;
       if (!yearMatches(entry, year)) continue;
       if (wantedCode && slug(entry.engineCode) === wantedCode) return entry;
       if (!entry.engineCode && !fallback) fallback = entry;
@@ -265,7 +278,7 @@ export class KnowledgeBase {
     if (!wantedCode) return null;
     for (const entry of this.entries.values()) {
       if (slug(entry.make) !== slug(make)) continue;
-      if (slug(entry.model) !== slug(model)) continue;
+      if (!this.modelMatches(entry.model, model)) continue;
       if (!yearMatches(entry, year)) continue;
       if (slug(entry.engineCode) === wantedCode) return entry;
     }

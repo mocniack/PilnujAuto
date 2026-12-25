@@ -51,6 +51,12 @@
               "value": "6PK1722 (OE 55201363) — potwierdź po VIN i wyposażeniu auta",
               "source": "zdjęcie paska Freemonta 939B5.000 i zweryfikowana instrukcja PRO"
             }
+          },
+          "zuzycie": {
+            "Zużycie katalogowe (cykl mieszany)": {
+              "value": "6,4 l/100 km w cyklu mieszanym NEDC (miasto 8,3, poza miastem 5,3)",
+              "source": "dane techniczne producenta Fiat Freemont 2.0 MultiJet II 140 KM (Stellantis)"
+            }
           }
         }
       },
@@ -200,6 +206,12 @@
             "Akumulator": {
               "value": "72 Ah, min. 680 A, 278×175×175 mm, układ biegunów 0 (plus po prawej), mocowanie B13, np. Varta E43",
               "source": "katalog doboru dla Vectry C 1.9 CDTI 120 KM"
+            }
+          },
+          "zuzycie": {
+            "Zużycie katalogowe (cykl mieszany)": {
+              "value": "5,8 l/100 km w cyklu mieszanym NEDC (kombi 2005–2008; sedan 5,7, inne nadwozia do 6,0)",
+              "source": "dane katalogowe Opel Vectra C kombi 1.9 CDTI 120 KM Z19DT (UltimateSpecs)"
             }
           }
         }

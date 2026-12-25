@@ -752,6 +752,12 @@ export function sanitizeDiagnosisChatInput(payload) {
   return {
     history,
     category: cleanIn(payload?.category, 60),
+    // Asystent AI PRO w panelu (Michał 2026-12-25): panel i jego
+    // zadanie trafiają do promptu, żeby AI odpowiadała w kontekście
+    // panelu (Terminy, Koszty podróży, Warsztat, Szkoda…).
+    panel: cleanIn(payload?.panel, 40),
+    panelLabel: cleanIn(payload?.panelLabel, 80),
+    panelTask: cleanIn(payload?.panelTask, 300),
     symptom: cleanIn(payload?.symptom, 600),
     make: cleanIn(payload?.make, 40), model: cleanIn(payload?.model, 60),
     year: Number.isFinite(Number(payload?.year)) && payload?.year ? Number(payload.year) : '',
@@ -837,7 +843,12 @@ export function diagnosisChatPrompt(input) {
   // tur; odpowiedź ograniczamy do 600 znaków.
   const history = input.history.slice(-8)
     .map((t) => `${t.role === 'user' ? 'Użytkownik' : 'Bot'}: ${t.text.slice(0, 300)}`).join('\n');
-  return 'Jesteś botem DIAGNOZA AI w PilnujAuto — mechanikiem i doradcą właściciela auta. ' +
+  const panelContext = input.panel
+    ? `Jesteś asystentem AI PRO w panelu „${input.panelLabel || input.panel}” aplikacji PilnujAuto. ` +
+      `Zadanie w tym panelu: ${input.panelTask || 'pomóż właścicielowi auta w zakresie tego panelu.'} ` +
+      'Odpowiadaj tylko w zakresie tego panelu i tego auta; liczb, cen, ofert ani danych, których nie podano, nie zgaduj — powiedz wprost, czego brakuje. '
+    : 'Jesteś botem DIAGNOZA AI w PilnujAuto — mechanikiem i doradcą właściciela auta. ';
+  return panelContext +
     `Auto: ${car || 'nieznane'}. Kategoria: ${input.category || 'brak'}. Objawy: „${(input.symptom || 'brak').slice(0, 300)}”. ` +
     `Zdjęcia uszkodzeń: ${input.photoCount}/6. Ocena: ${(input.assessment.summary || 'brak').slice(0, 300)} ` +
     `Przyczyna: ${(input.assessment.likelyCause || 'brak').slice(0, 200)} ` +
@@ -880,6 +891,13 @@ export function validateDiagnosisChatResult(raw, input) {
 // niedostępny i prośba o ponowienie — też 200, nie błąd sieciowy.
 export function degradedDiagnosisChatReply(input) {
   const lastUser = [...input.history].reverse().find((t) => t.role === 'user')?.text || '';
+  if (input.panel) {
+    return {
+      reply: `Asystent AI panelu „${input.panelLabel || input.panel}” jest chwilowo niedostępny i nie chcę zgadywać odpowiedzi. ` +
+        'Darmowa podstawa panelu działa dalej — spróbuj wysłać pytanie jeszcze raz za chwilę.',
+      action: 'none', question: null, degraded: true,
+    };
+  }
   if (diagnosisChatIntent(lastUser) === 'pytanie') {
     return {
       reply: 'Asystent AI jest chwilowo niedostępny i nie chcę zgadywać odpowiedzi na to pytanie. ' +
