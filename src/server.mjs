@@ -101,17 +101,41 @@ async function loadStaticFile(entry) {
   return staticCache.get(entry.file);
 }
 
-// Licznik limitów tylko w RAM: klucz = skrót IP (nie adres), wartość = znaczniki czasu.
+// Limity per instalacja i per IP (skrót), osobno dla tanich odczytów
+// i kosztownych wywołań AI (Michał 2026-12-25: wspólny limit 30/h na
+// WSZYSTKIE endpointy odcinał aplikację po intensywnym użytkowaniu —
+// katalogowe zużycie, ceny, instrukcje i asystent AI przestawały się
+// pobierać z błędem 401). Odczyty (baza wiedzy, ceny paliw, instrukcje,
+// status autora) mają wysoki limit, AI (skan, diagnoza, części, VIN)
+// niższy, zapisy pośredni. Przekroczenie limitu to 429, nie 401.
+const BUCKET_LIMITS = {
+  read: {
+    install: Number(process.env.INSTALL_READ_RATE_LIMIT_PER_HOUR || 600),
+    ip: Number(process.env.READ_RATE_LIMIT_PER_HOUR || 1200),
+  },
+  ai: {
+    install: Number(process.env.INSTALL_AI_RATE_LIMIT_PER_HOUR || 120),
+    ip: Number(process.env.AI_RATE_LIMIT_PER_HOUR || RATE_LIMIT * 4),
+  },
+  write: {
+    install: Number(process.env.INSTALL_WRITE_RATE_LIMIT_PER_HOUR || 120),
+    ip: Number(process.env.WRITE_RATE_LIMIT_PER_HOUR || RATE_LIMIT * 4),
+  },
+};
+// Licznik limitów tylko w RAM: klucz = kubełek + skrót IP/instalacji.
 const hits = new Map();
-function rateLimited(req) {
-  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
-  const key = crypto.createHash('sha256').update(ip + (process.env.RATE_SALT || '')).digest('hex').slice(0, 16);
+function overLimit(map, key, limit) {
   const now = Date.now();
-  const list = (hits.get(key) || []).filter((t) => now - t < 3600_000);
+  const list = (map.get(key) || []).filter((t) => now - t < 3600_000);
   list.push(now);
-  hits.set(key, list);
-  if (hits.size > 10000) hits.clear();
-  return list.length > RATE_LIMIT;
+  map.set(key, list);
+  if (map.size > 10000) map.clear();
+  return list.length > limit;
+}
+function rateLimited(req, bucket = 'ai') {
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  const key = `${bucket}:` + crypto.createHash('sha256').update(ip + (process.env.RATE_SALT || '')).digest('hex').slice(0, 16);
+  return overLimit(hits, key, BUCKET_LIMITS[bucket].ip);
 }
 
 // Odczyt bez tokenu użytkownika (5.0, jak prototyp): APK wysyła anonimowy
@@ -119,20 +143,27 @@ function rateLimited(req) {
 // wymaga zgody i nie przechowuje zdjęć. APP_TOKEN nadal działa dla starych
 // wersji. Produkcja: docelowo Play Integrity zamiast samego identyfikatora.
 const installHits = new Map();
-function installAuthorized(req) {
+// 'ok' | 'unauthorized' (zły identyfikator) | 'rate_limited' (limit kubełka)
+function installAuthorized(req, bucket = 'ai') {
   const id = String(req.headers['x-pilnujauto-install'] || '');
-  if (!/^[A-Za-z0-9-]{16,80}$/.test(id)) return false;
-  const key = crypto.createHash('sha256').update(id).digest('hex').slice(0,16);
-  const now = Date.now();
-  const list = (installHits.get(key) || []).filter((t) => now - t < 3600_000);
-  list.push(now); installHits.set(key, list);
-  if (installHits.size > 10000) installHits.clear();
-  return list.length <= Number(process.env.INSTALL_RATE_LIMIT_PER_HOUR || 30);
+  if (!/^[A-Za-z0-9-]{16,80}$/.test(id)) return 'unauthorized';
+  const key = `${bucket}:` + crypto.createHash('sha256').update(id).digest('hex').slice(0, 16);
+  return overLimit(installHits, key, BUCKET_LIMITS[bucket].install)
+    ? 'rate_limited'
+    : 'ok';
 }
-function scanAuthorized(req) {
-  if (!APP_TOKEN) return true;
-  if (req.headers.authorization === `Bearer ${APP_TOKEN}`) return true;
-  return installAuthorized(req);
+function scanAuthorized(req, bucket = 'ai') {
+  if (!APP_TOKEN) return 'ok';
+  if (req.headers.authorization === `Bearer ${APP_TOKEN}`) return 'ok';
+  return installAuthorized(req, bucket);
+}
+// Strażnik endpointu: null = wolno, inaczej {status, error} do odesłania.
+function authError(req, bucket = 'ai') {
+  const auth = scanAuthorized(req, bucket);
+  if (auth === 'unauthorized') return { status: 401, error: 'unauthorized' };
+  if (auth === 'rate_limited' || rateLimited(req, bucket))
+    return { status: 429, error: 'rate_limited' };
+  return null;
 }
 
 // APK działa w WebView z origin file:// (Origin: null), więc fetch
@@ -1097,8 +1128,8 @@ export const server = http.createServer(async (req, res) => {
   // publiczne obwieszczenia CPN i mediany EIPA, cache w RAM, bez
   // danych klientów. Autoryzacja jak skany (instalacja aplikacji).
   if (req.method === 'GET' && path === '/v1/fuel-prices') {
-    if (!scanAuthorized(req)) return done(401, { error: 'unauthorized' });
-    if (rateLimited(req)) return done(429, { error: 'rate_limited' });
+    const denied = authError(req, 'read');
+    if (denied) return done(denied.status, { error: denied.error });
     try {
       return done(200, await getFuelPrices());
     } catch {
@@ -1113,8 +1144,8 @@ export const server = http.createServer(async (req, res) => {
   // synchronizacji kopii na Dysk Google Michała. Bez danych klientów:
   // walidacja odrzuca VIN, tablice i długie fragmenty tekstu.
   if (req.method === 'GET' && path === '/v1/knowledge/export') {
-    if (!scanAuthorized(req)) return done(401, { error: 'unauthorized' });
-    if (rateLimited(req)) return done(429, { error: 'rate_limited' });
+    const denied = authError(req, 'read');
+    if (denied) return done(denied.status, { error: denied.error });
     const format = new URL(req.url, 'http://localhost').searchParams.get('format');
     if (format === 'csv') {
       log(200);
@@ -1124,8 +1155,8 @@ export const server = http.createServer(async (req, res) => {
     return done(200, knowledgeBase.exportJson());
   }
   if (req.method === 'GET' && path === '/v1/knowledge') {
-    if (!scanAuthorized(req)) return done(401, { error: 'unauthorized' });
-    if (rateLimited(req)) return done(429, { error: 'rate_limited' });
+    const denied = authError(req, 'read');
+    if (denied) return done(denied.status, { error: denied.error });
     const params = new URL(req.url, 'http://localhost').searchParams;
     const entry = knowledgeBase.find({
       make: params.get('make') || '',
@@ -1136,8 +1167,8 @@ export const server = http.createServer(async (req, res) => {
     return done(200, entry ? { found: true, entry } : { found: false });
   }
   if (req.method === 'POST' && path === '/v1/knowledge') {
-    if (!scanAuthorized(req)) return done(401, { error: 'unauthorized' });
-    if (rateLimited(req)) return done(429, { error: 'rate_limited' });
+    const denied = authError(req, 'write');
+    if (denied) return done(denied.status, { error: denied.error });
     const chunks = [];
     for await (const chunk of req) { bytes += chunk.length; if (bytes <= 16384) chunks.push(chunk); }
     if (bytes > 16384) return done(413, { error: 'too_large' });
@@ -1154,8 +1185,8 @@ export const server = http.createServer(async (req, res) => {
   // uruchomieniu i cache'uje na telefonie; zatwierdzenie instrukcji
   // na serwerze pokazuje ją użytkownikom PRO bez nowej kompilacji.
   if (req.method === 'GET' && path === '/v1/pro-guides') {
-    if (!scanAuthorized(req)) return done(401, { error: 'unauthorized' });
-    if (rateLimited(req)) return done(429, { error: 'rate_limited' });
+    const denied = authError(req, 'read');
+    if (denied) return done(denied.status, { error: denied.error });
     try {
       return done(200, loadProGuides());
     } catch {
@@ -1171,8 +1202,8 @@ export const server = http.createServer(async (req, res) => {
   // Bez parametru service zwraca wszystkie generowane dla auta,
   // z service jedną instrukcję albo powód braku generowania.
   if (req.method === 'GET' && path === '/v1/pro-guides/engine') {
-    if (!scanAuthorized(req)) return done(401, { error: 'unauthorized' });
-    if (rateLimited(req)) return done(429, { error: 'rate_limited' });
+    const denied = authError(req, 'read');
+    if (denied) return done(denied.status, { error: denied.error });
     const params = new URL(req.url, 'http://localhost').searchParams;
     const car = {
       make: params.get('make') || '',
@@ -1208,7 +1239,10 @@ export const server = http.createServer(async (req, res) => {
   // hasła na serwerze działa od razu, bez nowej APK. Hasło nigdy nie
   // trafia do logów (log ma tylko ścieżkę, status i rozmiar).
   if (path.startsWith('/v1/author/')) {
-    if (!scanAuthorized(req)) return done(401, { error: 'unauthorized' });
+    const authorBucket =
+      path === '/v1/author/status' || path === '/v1/author/verify' ? 'read' : 'write';
+    const denied = authError(req, authorBucket);
+    if (denied) return done(denied.status, { error: denied.error });
     const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
     const install = String(req.headers['x-pilnujauto-install'] || '');
     const attemptKey = crypto.createHash('sha256').update(`${ip}:${install}`).digest('hex').slice(0, 16);
@@ -1216,7 +1250,6 @@ export const server = http.createServer(async (req, res) => {
       return done(200, { ok: true, configured: authorAuth.configured, setupOpen: authorAuth.setupOpen });
     }
     if (req.method !== 'POST') return done(404, { error: 'not_found' });
-    if (rateLimited(req)) return done(429, { error: 'rate_limited' });
     const chunks = [];
     for await (const chunk of req) { bytes += chunk.length; if (bytes <= 4096) chunks.push(chunk); }
     if (bytes > 4096) return done(413, { error: 'too_large' });
@@ -1266,7 +1299,8 @@ export const server = http.createServer(async (req, res) => {
   // Diagnostyka tokenu bez zdjęcia: APK sprawdza, czy wpisany token
   // zgadza się z APP_TOKEN na Renderze i czy klucz Gemini jest ustawiony.
   if (req.method === 'POST' && path === '/v1/ping') {
-    if (!scanAuthorized(req)) return done(401, { error: 'unauthorized' });
+    const denied = authError(req, 'ai');
+    if (denied) return done(denied.status, { error: denied.error });
     // Opcjonalny głęboki test: {testAi:true} sprawdza, czy główne AI
     // (Cloudflare, zapas Gemini) naprawdę działa (bez zdjęcia i danych).
     let testAi = false;
@@ -1280,8 +1314,8 @@ export const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === 'POST' && path === '/v1/vin') {
-    if (!scanAuthorized(req)) return done(401, { error: 'unauthorized' });
-    if (rateLimited(req)) return done(429, { error: 'rate_limited' });
+    const denied = authError(req, 'ai');
+    if (denied) return done(denied.status, { error: denied.error });
     const chunks = [];
     for await (const chunk of req) { bytes += chunk.length; if (bytes <= 4096) chunks.push(chunk); }
     let payload;
@@ -1302,8 +1336,8 @@ export const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === 'POST' && path === '/v1/parts') {
-    if (!scanAuthorized(req)) return done(401, { error: 'unauthorized' });
-    if (rateLimited(req)) return done(429, { error: 'rate_limited' });
+    const denied = authError(req, 'ai');
+    if (denied) return done(denied.status, { error: denied.error });
     const chunks = [];
     for await (const chunk of req) { bytes += chunk.length; if (bytes <= 8192) chunks.push(chunk); }
     if (bytes > 8192) return done(413, { error: 'too_large' });
@@ -1334,8 +1368,8 @@ export const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === 'POST' && path === '/v1/diagnosis-chat') {
-    if (!scanAuthorized(req)) return done(401, { error: 'unauthorized' });
-    if (rateLimited(req)) return done(429, { error: 'rate_limited' });
+    const denied = authError(req, 'ai');
+    if (denied) return done(denied.status, { error: denied.error });
     const chunks = [];
     for await (const chunk of req) { bytes += chunk.length; if (bytes <= 16384) chunks.push(chunk); }
     if (bytes > 16384) return done(413, { error: 'too_large' });
@@ -1352,8 +1386,14 @@ export const server = http.createServer(async (req, res) => {
       ...(degraded ? { degraded: true, aiError } : {}) });
   }
   if (req.method !== 'POST' || path !== '/v1/scan') return done(404, { error: 'not_found' });
-  if (!scanAuthorized(req)) return done(401, { error: 'unauthorized' });
-  if (rateLimited(req)) return done(429, { error: 'rate_limited', message: 'Za dużo skanów. Spróbuj później albo wpisz dane ręcznie.' });
+  const denied = authError(req, 'ai');
+  if (denied)
+    return done(denied.status, {
+      error: denied.error,
+      ...(denied.status === 429
+        ? { message: 'Za dużo skanów. Spróbuj później albo wpisz dane ręcznie.' }
+        : {}),
+    });
 
   const chunks = [];
   for await (const chunk of req) {
