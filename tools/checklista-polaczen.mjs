@@ -35,6 +35,25 @@ await check('Serwer Live /health', async () => {
   for (const f of ['knowledgeBase', 'fuelPrices', 'proGuides', 'engineGuides', 'authorAuth'])
     expect(body[f] === true, `flaga ${f} wyłączona`);
 });
+await check('AI: Gemini główne z kluczem, Cloudflare zapas (bez wołania AI)', async () => {
+  const { status, body } = await get('/health');
+  expect(status === 200 && body.aiConfigured === true, `status ${status} aiConfigured=${body.aiConfigured}`);
+  // Decyzja Michała 2026-12-25: Gemini główne, Cloudflare zapas.
+  // Bez klucza Gemini głównym zostaje Cloudflare, jak przed zmianą.
+  if (body.geminiConfigured) {
+    expect(body.primaryProvider === 'gemini', `primaryProvider=${body.primaryProvider}`);
+    if (body.cloudflareConfigured)
+      expect(body.fallbackProvider === 'cloudflare', `fallbackProvider=${body.fallbackProvider}`);
+  } else {
+    expect(body.primaryProvider === 'cloudflare',
+      `brak klucza Gemini, a primaryProvider=${body.primaryProvider}`);
+  }
+  const ping = await post('/v1/ping', {});
+  expect(ping.status === 200 && ping.body.tokenOk === true, `ping status ${ping.status}`);
+  expect(ping.body.primaryProvider === body.primaryProvider, 'ping/health: inny główny dostawca AI');
+  return `główne=${body.primaryProvider}, zapas=${body.fallbackProvider || 'brak'}, ` +
+    `geminiConfigured=${body.geminiConfigured}`;
+});
 await check('Koszty podróży: ceny paliw', async () => {
   const { status, body } = await get('/v1/fuel-prices');
   expect(status === 200, `status ${status}`);
