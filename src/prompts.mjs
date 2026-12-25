@@ -92,6 +92,19 @@ export const SCAN_TYPES = {
     fields: 'averageConsumption (średnie spalanie w l/100 km, liczba), mileageKm (przebieg całkowity, jeśli widoczny)',
     extra: 'Średnie spalanie to wartość z jednostką l/100km (albo L/100), nie spalanie chwilowe i nie zasięg w km. Jeśli widać tylko chwilowe albo nie da się odróżnić, averageConsumption = null i uncertain. Przebieg dzienny (trip) to nie przebieg całkowity.',
   },
+  'vehicle-history': {
+    label: 'Strona raportu Historii pojazdu z historiapojazdu.gov.pl (dane CEPiK)',
+    fields: 'found (true, gdy strona jest raportem Historii pojazdu), registrationPlate (numer rejestracyjny), vin, firstRegistrationDate (data pierwszej rejestracji, YYYY-MM-DD), reportDate (data wygenerowania raportu, YYYY-MM-DD), inspectionValidUntil (ważność badania technicznego SKP, YYYY-MM-DD), ocValidUntil (koniec ważności OC, YYYY-MM-DD), ownersCount (liczba właścicieli podana wprost jako liczba), registrationsCount (liczba rejestracji pojazdu podana wprost jako liczba), ownerChangesCount (liczba zmian właściciela podana wprost jako liczba), ownerType (jedna z: osoba-prywatna, firma, organizacja, albo puste), stolen (jedna z: tak, nie, nie-widac), deregistered (jedna z: tak, nie, nie-widac), significantDamage (jedna z: tak, nie, nie-widac), significantDamages: [{date (YYYY-MM-DD albo null), description}], registrationDates: [daty zdarzeń rejestracji pojazdu widoczne na tej stronie, YYYY-MM-DD], disposalDates: [daty zbycia pojazdu widoczne na tej stronie, YYYY-MM-DD], withdrawnPeriods: [{from (YYYY-MM-DD), to (YYYY-MM-DD albo null)}], readings: [{date (YYYY-MM-DD), mileage (stan licznika w km, liczba), source (np. badanie techniczne, kontrola drogowa, wymiana licznika)}]',
+    extra: [
+      'Czytaj CAŁĄ stronę raportu, nie tylko nagłówek: dane pojazdu, właściciele, zdarzenia (rejestracje, zbycia, zmiany właściciela), badania techniczne i wszystkie stany licznika, szkoda istotna, wycofanie z ruchu, kradzież i wyrejestrowanie. Aplikacja wysyła każdą stronę raportu osobno i łączy wyniki ze wszystkich stron, więc zwracaj wyłącznie to, co widać na TEJ stronie — list nie uzupełniaj z innych stron ani z wiedzy o aucie.',
+      'Liczby właścicieli, rejestracji i zmian właściciela zwracaj tylko, gdy raport podaje je wprost jako liczby. Nie licz ich sam z listy zdarzeń — daty zdarzeń rejestracji i zbycia zwróć w registrationDates i disposalDates, a aplikacja policzy je po połączeniu wszystkich stron.',
+      'readings: WSZYSTKIE stany licznika widoczne na stronie — z badań technicznych, kontroli drogowej, po wymianie licznika i przy innych zdarzeniach; nie pomijaj i nie poprawiaj odczytów, nawet gdy przebieg maleje.',
+      'significantDamage: "tak" tylko przy wpisie o szkodzie istotnej zgłoszonej przez ubezpieczyciela (dane CEPiK od 1.03.2020), wtedy significantDamages to wszystkie takie wpisy ze strony; "nie" tylko, gdy raport wprost informuje o braku wpisu; inaczej "nie-widac". Brak wpisu o szkodzie istotnej NIGDY nie znaczy „bezwypadkowy”.',
+      'stolen/deregistered: "tak" albo "nie" tylko przy wyraźnej informacji w raporcie, inaczej "nie-widac" (nie znalazłem w raporcie — to nie jest odpowiedź „nie”). Wycofanie z ruchu to nie wyrejestrowanie.',
+      'Ignoruj dane osobowe właścicieli i współwłaścicieli: imiona, nazwiska, adresy, PESEL — z właścicieli zwracasz tylko liczby i typ. Dat ważności badania i OC nie wyliczaj z innych dat.',
+      'Jeśli strona nie jest raportem Historii pojazdu, found=false, pola null, flagi "nie-widac", listy puste i uwaga w notes, co widać.',
+    ].join(' '),
+  },
   form: {
     label: 'Zdjęcie do formularza',
     fields: 'fields: [{label, value}]',

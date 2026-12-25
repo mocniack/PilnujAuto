@@ -149,6 +149,74 @@ export function validateResult(type, raw) {
     }
     if (typeof out.fuelType === 'string') out.fuelType = out.fuelType.slice(0, 40);
   }
+  if (type === 'vehicle-history') {
+    // Raport Historii pojazdu (Michał 2026-12-25: asystent ma czytać
+    // CAŁY raport, wszystkie strony — aplikacja łączy strony, serwer
+    // waliduje każdą stronę osobno). Błędna wartość = null/„nie-widac”
+    // + uncertain, nigdy zgadywanie; dane osobowe właścicieli nie
+    // wychodzą z serwera (kasowane wyżej i w opisach szkód).
+    out.found = out.found === true;
+    if (typeof out.registrationPlate === 'string') {
+      const plate = out.registrationPlate.toUpperCase().replace(/[\s-]/g, '');
+      if (/^[A-Z0-9]{4,10}$/.test(plate) && /\d/.test(plate)) out.registrationPlate = plate;
+      else flag('registrationPlate');
+    } else if ('registrationPlate' in out) flag('registrationPlate');
+    for (const f of ['reportDate', 'ocValidUntil']) {
+      if (f in out && out[f] != null) {
+        const d = cleanDate(out[f]);
+        if (d) out[f] = d; else flag(f);
+      }
+    }
+    for (const f of ['ownersCount', 'registrationsCount', 'ownerChangesCount']) {
+      if (f in out && out[f] != null) {
+        const n = cleanNumber(out[f], 0, 100);
+        if (n == null) flag(f); else out[f] = Math.round(n);
+      }
+    }
+    for (const f of ['stolen', 'deregistered', 'significantDamage']) {
+      if (!['tak', 'nie', 'nie-widac'].includes(out[f])) out[f] = 'nie-widac';
+    }
+    if (!['osoba-prywatna', 'firma', 'organizacja', ''].includes(out.ownerType)) {
+      out.ownerType = '';
+    }
+    const cleanDates = (v, max) => [...new Set(
+      (Array.isArray(v) ? v : []).map(cleanDate).filter(Boolean),
+    )].sort().slice(0, max);
+    out.registrationDates = cleanDates(out.registrationDates, 30);
+    out.disposalDates = cleanDates(out.disposalDates, 30);
+    out.significantDamages = (Array.isArray(out.significantDamages)
+      ? out.significantDamages : [])
+      .filter((d) => d && typeof d === 'object')
+      .map((d) => ({
+        date: cleanDate(d.date),
+        description: String(d.description || '').trim().slice(0, 500),
+      }))
+      .filter((d) => d.date || d.description)
+      .slice(0, 20);
+    if (out.significantDamage !== 'tak') out.significantDamages = [];
+    out.withdrawnPeriods = (Array.isArray(out.withdrawnPeriods)
+      ? out.withdrawnPeriods : [])
+      .filter((p) => p && typeof p === 'object' && cleanDate(p.from))
+      .map((p) => ({ from: cleanDate(p.from), to: cleanDate(p.to) }))
+      .slice(0, 20);
+    const seenReadings = new Set();
+    out.readings = (Array.isArray(out.readings) ? out.readings : [])
+      .filter((r) => r && typeof r === 'object' && cleanDate(r.date)
+        && cleanNumber(r.mileage, 0, 3000000) != null)
+      .map((r) => ({
+        date: cleanDate(r.date),
+        mileage: Math.round(cleanNumber(r.mileage, 0, 3000000)),
+        source: String(r.source || 'badanie techniczne').trim().slice(0, 80),
+      }))
+      .filter((r) => {
+        const key = `${r.date}:${r.mileage}:${r.source}`;
+        if (seenReadings.has(key)) return false;
+        seenReadings.add(key);
+        return true;
+      })
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .slice(0, 60);
+  }
   out.uncertain = [...uncertain];
   if (!Array.isArray(out.notes)) out.notes = [];
   return out;

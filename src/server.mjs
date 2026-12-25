@@ -44,7 +44,7 @@ const GEMINI_MODEL = resolveModel(process.env.GEMINI_MODEL, 'gemini-3.5-flash-li
 // lekki model gubił VIN/tablicę z obróconego zdjęcia dowodu i zwracał je
 // jako niepewne/null, mimo poprawnego tokenu i połączenia.
 const GEMINI_MODEL_STRONG = resolveModel(process.env.GEMINI_MODEL_STRONG, 'gemini-3.8-flash');
-const STRONG_TYPES = new Set(['registration', 'policy', 'culprit-policy', 'policy-terms']);
+const STRONG_TYPES = new Set(['registration', 'policy', 'culprit-policy', 'policy-terms', 'vehicle-history']);
 const modelFor = (type) => (STRONG_TYPES.has(type) ? GEMINI_MODEL_STRONG : GEMINI_MODEL);
 // Główne AI: Google Gemini (decyzja Michała 2026-12-25 „To zmien na
 // Gemini”) — darmowa pula Cloudflare 10 000 neuronów/dobę dla całej
@@ -921,6 +921,14 @@ export function sanitizeDiagnosisChatInput(payload) {
     panel: cleanIn(payload?.panel, 40),
     panelLabel: cleanIn(payload?.panelLabel, 80),
     panelTask: cleanIn(payload?.panelTask, 300),
+    // Dane panelu z telefonu (Michał 2026-12-25: asystent Historii
+    // pojazdu ma analizować CAŁY zapisany raport — liczbę rejestracji,
+    // zmiany właścicieli, odczyty licznika — a nie twierdzić, że ich
+    // nie ma, bo wcześniej dostawał tylko nazwę panelu). Bez VIN
+    // i tablicy: aplikacja ich tu nie wkłada, a serwer wycina ciągi
+    // wyglądające na VIN, gdyby trafiły do kontekstu.
+    panelContext: cleanIn(payload?.panelContext, 4000)
+      .replace(/\b[A-HJ-NPR-Z0-9]{17}\b/g, '[VIN]'),
     symptom: cleanIn(payload?.symptom, 600),
     make: cleanIn(payload?.make, 40), model: cleanIn(payload?.model, 60),
     year: Number.isFinite(Number(payload?.year)) && payload?.year ? Number(payload.year) : '',
@@ -1009,7 +1017,11 @@ export function diagnosisChatPrompt(input) {
   const panelContext = input.panel
     ? `Jesteś asystentem AI PRO w panelu „${input.panelLabel || input.panel}” aplikacji PilnujAuto. ` +
       `Zadanie w tym panelu: ${input.panelTask || 'pomóż właścicielowi auta w zakresie tego panelu.'} ` +
-      'Odpowiadaj tylko w zakresie tego panelu i tego auta; liczb, cen, ofert ani danych, których nie podano, nie zgaduj — powiedz wprost, czego brakuje. '
+      'Odpowiadaj tylko w zakresie tego panelu i tego auta; liczb, cen, ofert ani danych, których nie podano, nie zgaduj — powiedz wprost, czego brakuje. ' +
+      (input.panelContext
+        ? `Dane z tego panelu zapisane przy aucie (pełny zapis, analizuj całość, nie tylko początek): ${input.panelContext} ` +
+          'Jeśli odpowiedź jest w tych danych (np. liczba rejestracji, zmiany właścicieli, odczyty licznika), podaj ją wprost z liczbami — nie twierdź, że danych brakuje. '
+        : 'Aplikacja nie przekazała danych z tego panelu — jeśli pytanie dotyczy konkretnych danych auta, powiedz wprost, że ich tu nie widzisz, zamiast zgadywać. ')
     : 'Jesteś botem DIAGNOZA AI w PilnujAuto — mechanikiem i doradcą właściciela auta. ';
   return panelContext +
     `Auto: ${car || 'nieznane'}. Kategoria: ${input.category || 'brak'}. Objawy: „${(input.symptom || 'brak').slice(0, 300)}”. ` +
@@ -1026,11 +1038,13 @@ export function diagnosisChatPrompt(input) {
     '„Czy mogę jeździć”: według oceny canDrive. „Ile kosztuje”: nie zgaduj kwoty, skieruj do kosztorysu z opisu usterki. ' +
     '„Co powiedzieć w warsztacie”: gotowe zdania. Czerwona kontrolka, brak hamulców, dym, ranni = stop i 112. ' +
     'Bez numerów części OEM. Zwróć WYŁĄCZNIE JSON: {"reply":string,"action":"none"|"kosztorys"|"warsztat"|"czesci"|"zdjecia","question":string|null}. ' +
-    'reply po polsku, na „Ty”, konkretnie, maksymalnie 600 znaków (2-4 zdania). question tylko gdy naprawdę trzeba.';
+    (input.panel
+      ? 'reply po polsku, na „Ty”, konkretnie, maksymalnie 1200 znaków; przy analizie raportu/danych wymień kluczowe liczby i wnioski punkt po punkcie. question tylko gdy naprawdę trzeba.'
+      : 'reply po polsku, na „Ty”, konkretnie, maksymalnie 600 znaków (2-4 zdania). question tylko gdy naprawdę trzeba.');
 }
 export function validateDiagnosisChatResult(raw, input) {
   const clean = (v, max) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
-  let reply = clean(raw?.reply, 600);
+  let reply = clean(raw?.reply, input.panel ? 1200 : 600);
   let action = DIAGNOSIS_CHAT_ACTIONS.has(raw?.action) ? raw.action : 'none';
   const lastUser = [...input.history].reverse().find((t) => t.role === 'user')?.text || '';
   const intent = diagnosisChatIntent(lastUser);
