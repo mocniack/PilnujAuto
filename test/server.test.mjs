@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 process.env.MOCK_AI = '1';
+process.env.PILNUJAUTO_KNOWLEDGE_PATH = `/tmp/pilnujauto-test-knowledge-${process.pid}.json`;
 process.env.APP_TOKEN = 'test-token';
 // Fikcyjne dane Cloudflare tylko do testów ze stubowanym fetch —
 // prawdziwy token nigdy nie trafia do repozytorium.
@@ -651,3 +652,152 @@ test('fuel-receipt i trip-computer: typy spalania znane, walidacja liczb', async
 });
 
 test.after(() => server.close());
+
+// Koszty podróży 5.28: obwieszczenia CPN i ceny ładowania (Michał 2026-12-25).
+const fuelPrices = await import('../src/fuelPrices.mjs');
+
+test('5.28 obwieszczenie gov.pl 24-28 grudnia 2026 (zapisany przykład)', () => {
+  const html = `<html><body><p>23.12.2026</p>
+    <p>Benzyna 95 – 5,93 zł/l, benzyna 98 – 6,57 zł/l, olej napędowy – 6,97 zł/l.
+    Maksymalne ceny detaliczne paliw obowiązujące w dniach 24-28 grudnia 2026 r.</p>
+    <p>Minister Energii podał maksymalne ceny paliw, które będą obowiązywać w dniach 24-28 grudnia 2026 r.:</p>
+    <ul><li>benzyna 95 – 5,93 zł/l</li><li>benzyna 98 – 6,57 zł/l</li>
+    <li>olej napędowy – 6,97 zł/l</li></ul></body></html>`;
+  const parsed = fuelPrices.parseGovCpnArticle(html);
+  assert.deepEqual(parsed, {
+    from: '2026-12-24', to: '2026-12-28',
+    prices: { pb95: 5.93, pb98: 6.57, diesel: 6.97 }, source: 'gov.pl',
+  });
+});
+
+test('5.28 tekst Monitora Polskiego poz. 1257: ceny brutto po VAT', () => {
+  const text = `dla benzyny silnikowej bezołowiowej 95 (CN 2710 12 45):
+    a) wynosi 5,48 zł za 1 dm3, b) powiększona o podatek od towarów i usług wynosi 5,92 zł za 1 l;
+    dla benzyny silnikowej bezołowiowej 98 (CN 2710 12 49):
+    a) wynosi 6,07 zł za 1 dm3, b) powiększona o podatek od towarów i usług wynosi 6,55 zł za 1 l;
+    dla oleju napędowego (CN 2710 19 42): a) wynosi 6,39 zł za 1 dm3,
+    b) powiększona o podatek od towarów i usług wynosi 6,91 zł za 1 l.`;
+  assert.deepEqual(fuelPrices.parseMonitorPolskiText(text),
+    { pb95: 5.92, pb98: 6.55, diesel: 6.91 });
+});
+
+test('5.28 lista REFLEX: limity CPN i link prognozy', () => {
+  const html = `<a href="/wiadomosci/reflex-olej-napedowy-ponownie-podrozeje">REFLEX: Olej napędowy ponownie podrożeje</a>
+    <p>Maksymalne ceny paliw ciekłych na stacjach paliw od czwartku 24 do poniedziałku 28 grudnia br.:
+    Pb95 - 5,93 zł za 1 l; Pb98 - 6,57 zł za 1 l; ON - 6,97 zł za 1 l. 23 gru 2026</p>
+    <p>Maksymalne ceny paliw ciekłych na stacjach paliw od środy 23 br.:
+    Pb95 - 5,92 zł za 1 l; Pb98 - 6,55 zł za 1 l; ON - 6,91 zł za 1 l. 22 gru 2026</p>`;
+  const parsed = fuelPrices.parseReflexNews(html, 2026);
+  assert.equal(parsed.announcements.length, 1);
+  assert.deepEqual(parsed.announcements[0], {
+    from: '2026-12-24', to: '2026-12-28',
+    prices: { pb95: 5.93, pb98: 6.57, diesel: 6.97 }, source: 'reflex.com.pl',
+  });
+  assert.match(parsed.forecastLink, /reflex-olej/);
+});
+
+test('5.28 prognoza tygodniowa REFLEX oznaczona jako prognoza', () => {
+  const html = `<p>Prognoza średnich cen detalicznych na tydzień 52 (21 - 25.12.2026)
+    • Benzyna bezołowiowa 95: 5,76 zł/l ( -5 gr/l)
+    • Benzyna bezołowiowa 98: 6,40 zł/l ( -5 gr/l)
+    • Olej napędowy: 6,87 zł/l (+13 gr/l)
+    • Autogaz: 3,78 zł/l (-7 gr/l)</p>`;
+  const forecast = fuelPrices.parseReflexForecast(html);
+  assert.equal(forecast.forecast, true);
+  assert.equal(forecast.from, '2026-12-21');
+  assert.equal(forecast.to, '2026-12-25');
+  assert.deepEqual(forecast.prices, { pb95: 5.76, pb98: 6.4, diesel: 6.87, lpg: 3.78 });
+});
+
+test('5.28 ceny ładowania EIPA z historią do wykresu', () => {
+  const html = `<p>Według rejestru EIPA prowadzonego przez UDT na 24 grudnia 2026
+    mediana ceny ładowania bez abonamentu i umowy z operatorem wynosi w Polsce
+    1,95 zł/kWh na ładowarkach AC, 2,40 zł/kWh na stacjach DC do 149 kW
+    i 2,99 zł/kWh na stacjach HPC od 150 kW.</p>
+    <p>Mediany dzień po dniu (31 ostatnich zestawień) Dzień AC DC do 149 kW HPC od 150 kW
+    24.12.2026 1,95 zł 2,40 zł 2,99 zł 23.12.2026 1,95 zł 2,40 zł 2,99 zł</p>`;
+  const charging = fuelPrices.parseChargingPrices(html);
+  assert.equal(charging.date, '2026-12-24');
+  assert.deepEqual([charging.ac, charging.dc, charging.hpc], [1.95, 2.4, 2.99]);
+  assert.equal(charging.history.length, 2);
+});
+
+test('5.28 raport: dziś, jutro, różnica, historia, koniec CPN = prognoza', () => {
+  const announcements = [
+    { from: '2026-12-24', to: '2026-12-28', prices: { pb95: 5.93, pb98: 6.57, diesel: 6.97 }, source: 'gov.pl' },
+    { from: '2026-12-29', to: '2026-12-29', prices: { pb95: 5.99, pb98: 6.63, diesel: 7.05 }, source: 'gov.pl' },
+  ];
+  const report = fuelPrices.buildFuelPriceReport({ announcements, today: '2026-12-28' });
+  assert.equal(report.today.prices.diesel, 6.97);
+  assert.equal(report.tomorrow.prices.diesel, 7.05);
+  assert.equal(report.diffTomorrow.diesel, 0.08);
+  assert.equal(report.cpnActive, true);
+  assert.ok(report.history.length >= 5);
+  const ended = fuelPrices.buildFuelPriceReport({
+    announcements,
+    forecast: { from: '2027-01-04', to: '2027-01-10', prices: { diesel: 7.2 }, source: 'REFLEX', forecast: true },
+    today: '2027-01-05',
+  });
+  assert.equal(ended.cpnActive, false);
+  assert.equal(ended.forecast.prices.diesel, 7.2);
+});
+
+test('5.28 endpoint /v1/fuel-prices wymaga autoryzacji instalacji', async () => {
+  const r = await fetch(base + '/v1/fuel-prices');
+  assert.equal(r.status, 401);
+});
+
+const knowledge = await import('../src/knowledgeBase.mjs');
+const kbHeaders = { 'X-PilnujAuto-Install': 'test-install-123456', 'Content-Type': 'application/json' };
+
+test('5.29 baza wiedzy: seed Freemonta i Vectry, szukanie po kodzie silnika', () => {
+  const kb = new knowledge.KnowledgeBase({ dataPath: `/tmp/pilnujauto-test-knowledge-none-${process.pid}.json` });
+  const freemont = kb.find({ make: 'Fiat', model: 'Freemont', year: 2012, engineCode: '939B5.000' });
+  assert.equal(freemont.facts.oil.viscosity, '5W-30');
+  assert.match(freemont.facts.oil.spec, /9\.55535-S1/);
+  assert.equal(kb.find({ make: 'Opel', model: 'Vectra C', year: 2006, engineCode: 'Z19DT' }).facts.oil.capacity, '4,3 l z wymianą filtra');
+  assert.equal(kb.find({ make: 'Fiat', model: 'Freemont', year: 2020, engineCode: '939B5.000' }), null);
+  assert.equal(kb.find({ make: 'Seat', model: 'Ibiza', year: 2018, engineCode: '' }), null);
+});
+
+test('5.29 baza wiedzy: dopisanie faktow, laczenie bez nadpisywania, odrzucanie VIN i dlugich tekstow', () => {
+  const kb = new knowledge.KnowledgeBase({ seedPath: '/tmp/brak-seeda.json', dataPath: `/tmp/pilnujauto-test-knowledge-none-${process.pid}.json` });
+  const saved = kb.contribute({
+    make: 'Seat', model: 'Ibiza', year: 2018, engineCode: 'CHZL', engine: '1.0 TSI 95 KM',
+    facts: { oil: { viscosity: '0W-20', spec: 'VW 508.00', capacity: '4,0 l z wymianą filtra' } },
+    source: 'instrukcja obsługi Seat Ibiza 2018',
+  });
+  assert.equal(saved.facts.oil.spec, 'VW 508.00');
+  const merged = kb.contribute({
+    make: 'Seat', model: 'Ibiza', year: 2018, engineCode: 'CHZL',
+    facts: { oil: { viscosity: '5W-30', spec: '', capacity: '' }, intervals: { 'Filtr powietrza': 'wymiana co 60000 km' } },
+    source: 'instrukcja obsługi Seat Ibiza 2018',
+  });
+  assert.equal(merged.facts.oil.viscosity, '0W-20');
+  assert.equal(merged.facts.intervals['Filtr powietrza'], 'wymiana co 60000 km');
+  assert.equal(merged.contributions, 2);
+  assert.equal(kb.contribute({ make: 'Seat', model: 'Ibiza', facts: { oil: { viscosity: 'WVWZZZ1KZAW000001', spec: '', capacity: '' } } }), null);
+  assert.equal(kb.contribute({ make: 'Seat', model: 'Ibiza', facts: { intervals: { X: 'a'.repeat(300) } } }), null);
+  assert.equal(kb.contribute({ make: '', model: 'Ibiza', facts: { oil: { viscosity: '0W-20' } } }), null);
+});
+
+test('5.29 endpointy /v1/knowledge: autoryzacja, odczyt, dopisanie, eksport JSON i CSV', async () => {
+  assert.equal((await fetch(base + '/v1/knowledge?make=Fiat&model=Freemont')).status, 401);
+  const found = await (await fetch(base + '/v1/knowledge?make=Fiat&model=Freemont&year=2012&engineCode=939B5.000', { headers: kbHeaders })).json();
+  assert.equal(found.found, true);
+  assert.equal(found.entry.facts.oil.viscosity, '5W-30');
+  const missing = await (await fetch(base + '/v1/knowledge?make=Seat&model=Arona&year=2019', { headers: kbHeaders })).json();
+  assert.equal(missing.found, false);
+  const post = await fetch(base + '/v1/knowledge', {
+    method: 'POST', headers: kbHeaders,
+    body: JSON.stringify({ make: 'Seat', model: 'Arona', year: 2019, engineCode: 'DKJA', facts: { oil: { viscosity: '0W-20', spec: 'VW 508.00', capacity: '' } }, source: 'instrukcja obsługi Seat Arona 2019' }),
+  });
+  assert.equal(post.status, 200);
+  const bad = await fetch(base + '/v1/knowledge', { method: 'POST', headers: kbHeaders, body: JSON.stringify({ make: 'Seat' }) });
+  assert.equal(bad.status, 400);
+  const exported = await (await fetch(base + '/v1/knowledge/export', { headers: kbHeaders })).json();
+  assert.ok(exported.entries.some((e) => e.model === 'Arona'));
+  const csv = await (await fetch(base + '/v1/knowledge/export?format=csv', { headers: kbHeaders })).text();
+  assert.match(csv, /marka;model;rocznik_od/);
+  assert.match(csv, /Freemont/);
+});
