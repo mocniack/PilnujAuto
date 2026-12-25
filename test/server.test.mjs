@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 process.env.MOCK_AI = '1';
 process.env.PILNUJAUTO_KNOWLEDGE_PATH = `/tmp/pilnujauto-test-knowledge-${process.pid}.json`;
+process.env.PILNUJAUTO_AUTHOR_PATH = `/tmp/pilnujauto-test-author-${process.pid}.json`;
 process.env.APP_TOKEN = 'test-token';
 // Fikcyjne dane Cloudflare tylko do testów ze stubowanym fetch —
 // prawdziwy token nigdy nie trafia do repozytorium.
@@ -961,4 +962,78 @@ test('5.36 endpoint /v1/pro-guides/engine: autoryzacja, generowanie, pierwszeńs
   assert.equal(bad.status, 400);
   const health = await (await fetch(base + '/health')).json();
   assert.equal(health.engineGuides, true);
+});
+
+// 5.38 tryb autora: hasło administratora sprawdza serwer (Michał
+// 2026-12-25). Pierwsze ustawienie przez autora, limit błędnych prób,
+// token autora i unieważnienie od razu bez nowej APK. Hasła testowe
+// poniżej są fikcyjne i nie mają związku z hasłem autora.
+const authorHeaders = { 'Content-Type': 'application/json', 'X-PilnujAuto-Install': 'test-install-author-538' };
+const authorPost = (path, body, headers = authorHeaders) =>
+  fetch(base + path, { method: 'POST', headers, body: JSON.stringify(body) });
+
+test('5.38 autor: status, pierwsze ustawienie hasła, token i zamknięcie ustawiania', async () => {
+  assert.equal((await fetch(base + '/v1/author/status')).status, 401);
+  const before = await (await fetch(base + '/v1/author/status', { headers: authorHeaders })).json();
+  assert.equal(before.configured, false);
+  assert.equal(before.setupOpen, true);
+  const weak = await authorPost('/v1/author/setup', { password: 'krotkie' });
+  assert.equal(weak.status, 400);
+  const setup = await authorPost('/v1/author/setup', { password: 'fikcyjne-haslo-testowe-538' });
+  const setupJson = await setup.json();
+  assert.equal(setup.status, 200);
+  assert.ok(setupJson.token && setupJson.expiresAt);
+  assert.match(setupJson.record, /^scrypt:[0-9a-f]{32}:[0-9a-f]{64}$/);
+  const again = await authorPost('/v1/author/setup', { password: 'inne-fikcyjne-haslo-538' });
+  assert.equal(again.status, 409);
+  const after = await (await fetch(base + '/v1/author/status', { headers: authorHeaders })).json();
+  assert.equal(after.configured, true);
+  assert.equal(after.setupOpen, false);
+  const health = await (await fetch(base + '/health')).json();
+  assert.equal(health.authorAuth, true);
+});
+
+test('5.38 autor: błędne hasło nie odblokowuje, poprawne zwraca ważny token', async () => {
+  const bad = await authorPost('/v1/author/unlock', { password: 'zle-fikcyjne-haslo' });
+  assert.equal(bad.status, 401);
+  const ok = await authorPost('/v1/author/unlock', { password: 'fikcyjne-haslo-testowe-538' });
+  const okJson = await ok.json();
+  assert.equal(ok.status, 200);
+  const verify = await (await authorPost('/v1/author/verify', { token: okJson.token })).json();
+  assert.equal(verify.valid, true);
+  const forged = await (await authorPost('/v1/author/verify', { token: okJson.token + 'x' })).json();
+  assert.equal(forged.valid, false);
+});
+
+test('5.38 autor: limit błędnych prób blokuje dalsze zgadywanie', async () => {
+  const headers = { 'Content-Type': 'application/json', 'X-PilnujAuto-Install': 'test-install-author-lock' };
+  let last;
+  for (let i = 0; i < 5; i++) {
+    last = await authorPost('/v1/author/unlock', { password: 'zgadywane-haslo-' + i }, headers);
+  }
+  assert.equal(last.status, 429);
+  const lockedJson = await last.json();
+  assert.equal(lockedJson.error, 'locked');
+  assert.ok(lockedJson.retryAfterSeconds > 0);
+  // Nawet poprawne hasło czeka do końca blokady dla tej instalacji.
+  const during = await authorPost('/v1/author/unlock', { password: 'fikcyjne-haslo-testowe-538' }, headers);
+  assert.equal(during.status, 429);
+});
+
+test('5.38 autor: unieważnienie hasła działa od razu i kasuje tokeny', async () => {
+  const ok = await (await authorPost('/v1/author/unlock', { password: 'fikcyjne-haslo-testowe-538' })).json();
+  const badRevoke = await authorPost('/v1/author/revoke', { password: 'zle-fikcyjne-haslo' });
+  assert.equal(badRevoke.status, 401);
+  const revoke = await authorPost('/v1/author/revoke', { password: 'fikcyjne-haslo-testowe-538' });
+  assert.equal(revoke.status, 200);
+  const verify = await (await authorPost('/v1/author/verify', { token: ok.token })).json();
+  assert.equal(verify.valid, false);
+  assert.equal(verify.configured, false);
+  const unlock = await authorPost('/v1/author/unlock', { password: 'fikcyjne-haslo-testowe-538' });
+  assert.equal(unlock.status, 409);
+  // Po unieważnieniu autor ustawia nowe hasło; stare nie działa.
+  const setup = await authorPost('/v1/author/setup', { password: 'nowe-fikcyjne-haslo-538' });
+  assert.equal(setup.status, 200);
+  const oldPassword = await authorPost('/v1/author/unlock', { password: 'fikcyjne-haslo-testowe-538' });
+  assert.equal(oldPassword.status, 401);
 });
