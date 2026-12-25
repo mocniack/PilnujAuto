@@ -56,12 +56,16 @@ const CLOUDFLARE_MODEL_STRONG = String(process.env.CLOUDFLARE_MODEL_STRONG || '@
 // żywe testy /v1/diagnosis-chat 2026-12-24, APK spadała do offline.
 // Llama 3.1 8B Instruct to model tekstowy Cloudflare do dialogu.
 const CLOUDFLARE_MODEL_CHAT = String(process.env.CLOUDFLARE_MODEL_CHAT || '@cf/meta/llama-3.1-8b-instruct').trim();
-// Lżejszy model wizyjny na wypadek limitu 429: kosztorys estimate już
+// Model wizyjny zapasowy na wypadek limitu 429: kosztorys estimate już
 // idzie na lekkiej Llamie 11B (nie jest w STRONG_TYPES), ale przy
 // wyczerpanej dziennej puli neuronów / rate limicie ponawiamy na
-// jeszcze lżejszym modelu wizyjnym zamiast od razu zwracać 502
-// (zgłoszenie Michała 2026-12-24: kosztorys AI błąd 502 ai_http_429).
-const CLOUDFLARE_MODEL_LIGHT = String(process.env.CLOUDFLARE_MODEL_LIGHT || '@cf/llava-hf/llava-1.5-7b-hf').trim();
+// innym aktualnym modelu wizyjnym zamiast od razu zwracać 502.
+// Poprzedni model zapasowy Cloudflare wycofał 2026-11-20 (410
+// deprecated, żywy test 2026-12-25). Llama 4 Scout przyjmuje ten sam
+// format messages z image_url co Llama 3.2 Vision, więc zapas działa
+// bez osobnego formatu zapytania.
+const resolveCfModel = (value, fallback) => String(value || '').trim() || fallback;
+const CLOUDFLARE_MODEL_LIGHT = resolveCfModel(process.env.CLOUDFLARE_MODEL_LIGHT, '@cf/meta/llama-4-scout-17b-16e-instruct');
 const cloudflareConfigured = () => Boolean(CLOUDFLARE_ACCOUNT_ID && CLOUDFLARE_API_TOKEN);
 const cloudflareModelFor = (type) => (STRONG_TYPES.has(type) ? CLOUDFLARE_MODEL_STRONG : CLOUDFLARE_MODEL);
 const primaryProvider = () => (cloudflareConfigured() ? 'cloudflare' : 'gemini');
@@ -394,20 +398,26 @@ export async function callCloudflare(type, mimeType, imageBase64, deps = {}) {
   // po backoffie na lżejszym modelu wizyjnym (tańsze neurony), a dla
   // typów mocnych najpierw lekka Llama 11B. Dopiero wyczerpanie prób
   // zwraca błąd — APK pokazuje wtedy prosty komunikat o przeciążeniu.
-  const models = [...new Set([primaryModel, CLOUDFLARE_MODEL, CLOUDFLARE_MODEL_LIGHT])];
-  let lastError;
+  const models = [...new Set([primaryModel, CLOUDFLARE_MODEL, CLOUDFLARE_MODEL_LIGHT]
+    .map((m) => resolveCfModel(m, m)))];
+  let firstError;
   for (let i = 0; i < models.length; i += 1) {
     const model = models[i];
     try {
       return await callCloudflareModel(model, type, mimeType, imageBase64);
     } catch (e) {
-      lastError = e;
+      if (!firstError) firstError = e;
       const status = e?.status || Number(String(e?.message || '').replace('ai_http_', '')) || 0;
-      if (status !== 429 && status !== 503) throw e;
+      // 429/503 = limit/przeciążenie, 404/410 = model niedostępny albo
+      // wycofany: w obu wypadkach próbujemy kolejny model. Inne błędy
+      // (400, token, sieć) zwracamy od razu.
+      if (![429, 503, 404, 410].includes(status)) throw e;
       if (i < models.length - 1) await sleep(2000 * (i + 1));
     }
   }
-  throw lastError;
+  // Wszystkie modele padły: pokazujemy pierwotną przyczynę (np. 429
+  // limitu), nie błąd modelu zapasowego, który ją maskował (410 wycofanego modelu).
+  throw firstError;
 }
 
 async function callCloudflareModel(model, type, mimeType, imageBase64) {
