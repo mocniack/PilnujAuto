@@ -11,6 +11,7 @@ import { getFuelPrices } from './fuelPrices.mjs';
 import { knowledgeBase } from './knowledgeBase.mjs';
 import { loadProGuides } from './proGuides.mjs';
 import { generateEngineGuide, generateEngineGuides } from './engineGuides.mjs';
+import { authorAuth, AUTHOR_PASSWORD_MIN } from './authorAuth.mjs';
 
 const PORT = Number(process.env.PORT || 8080);
 const MAX_BODY = Number(process.env.MAX_BODY_BYTES || 8 * 1024 * 1024);
@@ -1180,9 +1181,69 @@ export const server = http.createServer(async (req, res) => {
         message: 'Nie udało się wygenerować instrukcji pod silnik. Aplikacja użyje zapisanej kopii.' });
     }
   }
+
+  // Tryb autora (Michał 2026-12-25): hasło administratora sprawdza
+  // serwer, nie telefon — w APK nie ma soli ani skrótu hasła. Hasło
+  // ustawia sam autor przy pierwszym włączeniu (aplikacja każe wpisać
+  // je dwa razy); błędne próby mają limit i blokadę czasową, poprawne
+  // hasło zwraca token autora zapisywany na telefonie, a unieważnienie
+  // hasła na serwerze działa od razu, bez nowej APK. Hasło nigdy nie
+  // trafia do logów (log ma tylko ścieżkę, status i rozmiar).
+  if (path.startsWith('/v1/author/')) {
+    if (!scanAuthorized(req)) return done(401, { error: 'unauthorized' });
+    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+    const install = String(req.headers['x-pilnujauto-install'] || '');
+    const attemptKey = crypto.createHash('sha256').update(`${ip}:${install}`).digest('hex').slice(0, 16);
+    if (req.method === 'GET' && path === '/v1/author/status') {
+      return done(200, { ok: true, configured: authorAuth.configured, setupOpen: authorAuth.setupOpen });
+    }
+    if (req.method !== 'POST') return done(404, { error: 'not_found' });
+    if (rateLimited(req)) return done(429, { error: 'rate_limited' });
+    const chunks = [];
+    for await (const chunk of req) { bytes += chunk.length; if (bytes <= 4096) chunks.push(chunk); }
+    if (bytes > 4096) return done(413, { error: 'too_large' });
+    let payload;
+    try { payload = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+    catch { return done(400, { error: 'bad_json' }); }
+    const password = typeof payload.password === 'string' ? payload.password : '';
+    if (path === '/v1/author/setup') {
+      const result = authorAuth.setup(password);
+      if (result.error === 'already_configured')
+        return done(409, { error: result.error, message: 'Hasło autora jest już ustawione. Wpisz je, aby odblokować tryb autora.' });
+      if (result.error)
+        return done(400, { error: result.error, message: `Hasło autora musi mieć co najmniej ${AUTHOR_PASSWORD_MIN} znaków.` });
+      return done(200, { ok: true, ...result });
+    }
+    if (path === '/v1/author/unlock') {
+      const result = authorAuth.unlock(password, attemptKey);
+      if (result.error === 'not_configured')
+        return done(409, { error: result.error, setupOpen: authorAuth.setupOpen,
+          message: 'Hasło autora nie jest jeszcze ustawione na serwerze.' });
+      if (result.error === 'locked')
+        return done(429, { error: result.error, retryAfterSeconds: result.retryAfterSeconds,
+          message: 'Za dużo błędnych prób. Spróbuj ponownie za kilka minut.' });
+      if (result.error)
+        return done(401, { error: result.error, message: 'Nieprawidłowe hasło administratora.' });
+      return done(200, { ok: true, ...result });
+    }
+    if (path === '/v1/author/verify') {
+      const token = typeof payload.token === 'string' ? payload.token : '';
+      return done(200, { ok: true, valid: authorAuth.verifyToken(token), configured: authorAuth.configured });
+    }
+    if (path === '/v1/author/revoke') {
+      const result = authorAuth.revoke(password, attemptKey);
+      if (result.error === 'locked')
+        return done(429, { error: result.error, retryAfterSeconds: result.retryAfterSeconds,
+          message: 'Za dużo błędnych prób. Spróbuj ponownie za kilka minut.' });
+      if (result.error)
+        return done(401, { error: result.error, message: 'Nieprawidłowe hasło administratora.' });
+      return done(200, result);
+    }
+    return done(404, { error: 'not_found' });
+  }
   if (req.method === 'GET' && path === '/health') {
     return done(200, { ok: true, service: 'pilnujauto-scan', storage: 'none', consentVersion: CONSENT_VERSION,
-      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, diagnosisChat: true, fuelPrices: true, knowledgeBase: true, proGuides: true, engineGuides: true, ...aiStatus() });
+      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, diagnosisChat: true, fuelPrices: true, knowledgeBase: true, proGuides: true, engineGuides: true, authorAuth: true, ...aiStatus() });
   }
   // Diagnostyka tokenu bez zdjęcia: APK sprawdza, czy wpisany token
   // zgadza się z APP_TOKEN na Renderze i czy klucz Gemini jest ustawiony.
