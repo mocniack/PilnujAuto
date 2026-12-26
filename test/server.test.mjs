@@ -1789,3 +1789,21 @@ test('VIN: sam VIN Opla daje poprawny model bez dowodu', async () => {
   assert.equal(out.model, 'Vectra');
   assert.deepEqual(out.engineVariants.map((v) => v.engine), ['1.9 CDTI 120 KM']);
 });
+
+test('VIN: serwer rozpoznaje auto ze struktury VIN bez AI', async () => {
+  const { vinStructureDecode, validateVinResult } = await import('../src/server.mjs');
+  // Zgloszenie Michala 2026-12-26 16:54: Opel 2006 bez modelu, gdy
+  // AI padlo — rozpoznanie nie moze zalezec od AI.
+  assert.deepEqual(vinStructureDecode('W0L0ZCF3561084492'),
+    { make: 'Opel', model: 'Vectra', year: 2006 });
+  assert.deepEqual(vinStructureDecode('VSSZZZKLZMR000001'),
+    { make: 'Seat', model: 'Leon', year: 2021 });
+  assert.equal(vinStructureDecode('VF1RJA00000000001').model, 'Clio');
+  // Pusta odpowiedz AI (fallback endpointu po bledzie AI) nadal daje auto.
+  const fallback = validateVinResult(
+    { make: null, model: null, year: null, engineVariants: [], uncertain: [] },
+    'W0L0ZCF3561084492');
+  assert.equal(fallback.make, 'Opel');
+  assert.equal(fallback.model, 'Vectra');
+  assert.equal(fallback.year, 2006);
+});
