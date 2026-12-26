@@ -27,6 +27,7 @@ section{margin:40px 0}h2.big{font-size:30px}
 ul{color:var(--muted)}li{margin:6px 0}
 footer{border-top:1px solid #22304d;padding:24px 0;color:var(--muted)}
 a{color:#ffb27a}
+form{display:grid;gap:12px;max-width:640px}label{font-weight:700}input,select,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid #33415e;background:#0f1729;color:var(--text);font:inherit}button.cta{border:0;cursor:pointer;font:inherit}.hint{color:var(--muted);font-size:14px}
 </style>
 </head>
 <body>
@@ -38,6 +39,7 @@ a{color:#ffb27a}
 <p>PilnujAuto przypomina o najważniejszych terminach pojazdu i prowadzi Cię krok po kroku — zarówno pod kątem ubezpieczeń, jak i mechaniki oraz blacharki, a także zgłaszania szkód komunikacyjnych.</p>
 <a class="cta" href="#testy">Dołącz do testów</a>
 <a class="cta alt" href="#jak-dziala">Zobacz, jak działa</a>
+<a class="cta alt" href="#kontakt">Formularz kontaktowy</a>
 <p class="badge">Aplikacja jest w fazie testów z pierwszymi użytkownikami.</p>
 </div>
 
@@ -60,14 +62,55 @@ a{color:#ffb27a}
 </ul>
 </section>
 
+<section id="kontakt">
+<h2 class="big">Formularz kontaktowy</h2>
+<p>Masz pytanie, opinię albo znalazłeś błąd? Wypełnij formularz — otworzy się Twoja poczta z gotową wiadomością na oficjalny adres <a href="mailto:pilnujauto@gmail.com">pilnujauto@gmail.com</a>. Wystarczy nacisnąć „Wyślij” w poczcie. Możesz też napisać do nas na <a href="https://www.facebook.com/profile.php?id=61597580201778" rel="noopener">Facebooku PilnujAuto</a>.</p>
+<form id="kontakt-form">
+<label>Imię (opcjonalnie)<input name="imie" autocomplete="name" placeholder="Np. Jan"></label>
+<label>Twój e-mail do odpowiedzi (opcjonalnie)<input name="email" type="email" autocomplete="email" placeholder="Np. jan.kowalski@poczta.pl"></label>
+<label>Rodzaj wiadomości
+<select name="rodzaj">
+<option>Kontakt / pytanie</option>
+<option>Opinia o aplikacji</option>
+<option>Zgłoszenie błędu</option>
+<option>Pomysł na funkcję</option>
+<option>Testy aplikacji</option>
+</select></label>
+<label>Wiadomość<textarea name="wiadomosc" rows="6" required minlength="5" placeholder="Napisz, o co chodzi. Przy błędzie podaj ekran i co poszło nie tak. Nie wpisuj numeru VIN ani danych polisy, jeśli nie są potrzebne."></textarea></label>
+<p class="hint">Zrzut ekranu dołączysz jako załącznik w swojej poczcie po otwarciu gotowej wiadomości.</p>
+<button class="cta" type="submit">Wyślij wiadomość e-mailem</button>
+<p class="hint" id="kontakt-status" role="status"></p>
+</form>
+<script>
+document.getElementById('kontakt-form').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var f = new FormData(e.target);
+  var rodzaj = String(f.get('rodzaj') || 'Kontakt / pytanie');
+  var subject = 'PilnujAuto — ' + rodzaj.toLowerCase() + ' ze strony';
+  var body = [
+    'Wiadomość z formularza kontaktowego strony PilnujAuto:',
+    '',
+    String(f.get('wiadomosc') || '').trim(),
+    '',
+    'Imię: ' + (String(f.get('imie') || '').trim() || 'nie podano'),
+    'E-mail do odpowiedzi: ' + (String(f.get('email') || '').trim() || 'nie podano'),
+    'Źródło: formularz kontaktowy na stronie PilnujAuto'
+  ].join('\n');
+  document.getElementById('kontakt-status').textContent = 'Otwieram Twoją pocztę z gotową wiadomością do pilnujauto@gmail.com — naciśnij „Wyślij” w poczcie.';
+  window.location.href = 'mailto:pilnujauto@gmail.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+});
+</script>
+</section>
+
 <section id="testy">
 <h2 class="big">Testy aplikacji</h2>
-<p>Szukamy ochotników do testów PilnujAuto. Napisz do nas przez stronę PilnujAuto na Facebooku.</p>
+<p>Szukamy ochotników do testów PilnujAuto. Napisz do nas przez <a href="#kontakt">formularz kontaktowy</a>, e-mailem na <a href="mailto:pilnujauto@gmail.com">pilnujauto@gmail.com</a> albo przez stronę PilnujAuto na Facebooku.</p>
 <a class="cta" href="https://www.facebook.com/profile.php?id=61597580201778" rel="noopener">PilnujAuto na Facebooku</a>
 </section>
 
 <footer>
 <p>PilnujAuto. Kompleksowa obsługa auta w jednej aplikacji.</p>
+<p>Kontakt: <a href="mailto:pilnujauto@gmail.com">pilnujauto@gmail.com</a> · <a href="#kontakt">Formularz kontaktowy</a> · <a href="https://www.facebook.com/profile.php?id=61597580201778" rel="noopener">Facebook</a></p>
 <p><a href="prywatnosc.html">Polityka prywatności</a></p>
 </footer>
 </div>
