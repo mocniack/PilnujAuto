@@ -10,6 +10,7 @@ import { validateResult } from './validate.mjs';
 import { getFuelPrices } from './fuelPrices.mjs';
 import { getGermanStations, tankerkoenigConfigured } from './tankerkoenig.mjs';
 import { planRoute, tomtomConfigured } from './tomtomRoute.mjs';
+import { fetchGoogleWorkshops, googlePlacesConfigured } from './googleWorkshops.mjs';
 import { knowledgeBase } from './knowledgeBase.mjs';
 import { loadProGuides } from './proGuides.mjs';
 import { generateEngineGuide, generateEngineGuides } from './engineGuides.mjs';
@@ -1456,6 +1457,39 @@ export const server = http.createServer(async (req, res) => {
         message: 'Nie udało się obliczyć trasy. Sprawdź internet i spróbuj jeszcze raz — dystansu nie zgadujemy.' });
     }
   }
+  // Warsztaty z ocenami Google Maps, funkcja EXPERT (Michał 2026-12-26):
+  // Places API (New) Nearby Search, pola rating/userRatingCount to SKU
+  // Enterprise (1000 darmowych zapytań miesięcznie, potem 35 USD/1000),
+  // klucz wyłącznie ze zmiennej GOOGLE_PLACES_API_KEY. Bez klucza
+  // configured:false i darmowe warsztaty OSM działają jak dotad.
+  // Treści Google nie cache'ujemy ani nie zapisujemy (warunki Google);
+  // miesięczny limit ochronny w googleWorkshops.mjs pilnuje darmowej puli.
+  if (req.method === 'POST' && path === '/v1/google-workshops') {
+    const denied = authError(req, 'ai');
+    if (denied) return done(denied.status, { error: denied.error });
+    const chunks = [];
+    for await (const chunk of req) { bytes += chunk.length; if (bytes <= 4096) chunks.push(chunk); }
+    if (bytes > 4096) return done(413, { error: 'too_large' });
+    let payload;
+    try { payload = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+    catch { return done(400, { error: 'bad_json' }); }
+    try {
+      return done(200, await fetchGoogleWorkshops({
+        lat: payload.lat, lon: payload.lon, radiusKm: payload.radiusKm,
+      }));
+    } catch (e) {
+      if (e.code === 'bad_coords') {
+        return done(400, { error: 'bad_coords',
+          message: 'Podaj przybliżoną lokalizację i promień 1-50 km.' });
+      }
+      if (e.code === 'rate_limited') {
+        return done(429, { error: 'rate_limited',
+          message: 'Miesięczna pula ocen Google jest wyczerpana. Darmowe warsztaty w okolicy działają dalej.' });
+      }
+      return done(502, { error: 'google_workshops_unavailable',
+        message: 'Nie udało się pobrać ocen warsztatów z Google. Darmowe warsztaty w okolicy działają dalej - ocen nie zgadujemy.' });
+    }
+  }
   // Baza wiedzy o pojazdach (Michał 2026-12-25): fakty z instrukcji
   // obsługi per model auta. Aplikacja pyta bazę przed instrukcją i AI;
   // brak modelu = dotychczasowa ścieżka, a odczytane fakty dopisują się
@@ -1613,7 +1647,7 @@ export const server = http.createServer(async (req, res) => {
   }
   if (req.method === 'GET' && path === '/health') {
     return done(200, { ok: true, service: 'pilnujauto-scan', storage: 'none', consentVersion: CONSENT_VERSION,
-      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, diagnosisChat: true, estimateText: true, fuelPrices: true, germanFuelPrices: tankerkoenigConfigured(), routePlanner: true, tomtomConfigured: tomtomConfigured(), knowledgeBase: true, proGuides: true, engineGuides: true, authorAuth: true, ...aiStatus() });
+      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, diagnosisChat: true, estimateText: true, fuelPrices: true, germanFuelPrices: tankerkoenigConfigured(), routePlanner: true, tomtomConfigured: tomtomConfigured(), googleWorkshops: true, googlePlacesConfigured: googlePlacesConfigured(), knowledgeBase: true, proGuides: true, engineGuides: true, authorAuth: true, ...aiStatus() });
   }
   // Diagnostyka tokenu bez zdjęcia: APK sprawdza, czy wpisany token
   // zgadza się z APP_TOKEN na Renderze i czy klucz Gemini jest ustawiony.
