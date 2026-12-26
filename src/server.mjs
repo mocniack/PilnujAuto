@@ -9,6 +9,7 @@ import { SCAN_TYPES, buildPrompt } from './prompts.mjs';
 import { validateResult } from './validate.mjs';
 import { getFuelPrices } from './fuelPrices.mjs';
 import { getGermanStations, tankerkoenigConfigured } from './tankerkoenig.mjs';
+import { planRoute, tomtomConfigured } from './tomtomRoute.mjs';
 import { knowledgeBase } from './knowledgeBase.mjs';
 import { loadProGuides } from './proGuides.mjs';
 import { generateEngineGuide, generateEngineGuides } from './engineGuides.mjs';
@@ -1431,6 +1432,30 @@ export const server = http.createServer(async (req, res) => {
         message: 'Nie udało się pobrać cen stacji w Niemczech. Spróbuj później — cen nie zgadujemy.' });
     }
   }
+  // Trasa A-B TomTom z ruchem drogowym (Michał 2026-12-26): klucz
+  // tylko ze zmiennej TOMTOM_API_KEY, zapas OSRM/OpenStreetMap przy
+  // braku klucza, limicie albo błędzie. Współrzędne tylko na czas
+  // zapytania i w cache RAM 10 minut, bez zapisu na dysk.
+  if (req.method === 'POST' && path === '/v1/route') {
+    const denied = authError(req, 'ai');
+    if (denied) return done(denied.status, { error: denied.error });
+    const chunks = [];
+    for await (const chunk of req) { bytes += chunk.length; if (bytes <= 4096) chunks.push(chunk); }
+    if (bytes > 4096) return done(413, { error: 'too_large' });
+    let payload;
+    try { payload = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+    catch { return done(400, { error: 'bad_json' }); }
+    try {
+      return done(200, await planRoute({ from: payload.from, to: payload.to }));
+    } catch (e) {
+      if (e.code === 'bad_coords') {
+        return done(400, { error: 'bad_coords',
+          message: 'Podaj współrzędne miejsca A i miejsca B.' });
+      }
+      return done(502, { error: 'route_unavailable',
+        message: 'Nie udało się obliczyć trasy. Sprawdź internet i spróbuj jeszcze raz — dystansu nie zgadujemy.' });
+    }
+  }
   // Baza wiedzy o pojazdach (Michał 2026-12-25): fakty z instrukcji
   // obsługi per model auta. Aplikacja pyta bazę przed instrukcją i AI;
   // brak modelu = dotychczasowa ścieżka, a odczytane fakty dopisują się
@@ -1588,7 +1613,7 @@ export const server = http.createServer(async (req, res) => {
   }
   if (req.method === 'GET' && path === '/health') {
     return done(200, { ok: true, service: 'pilnujauto-scan', storage: 'none', consentVersion: CONSENT_VERSION,
-      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, diagnosisChat: true, estimateText: true, fuelPrices: true, germanFuelPrices: tankerkoenigConfigured(), knowledgeBase: true, proGuides: true, engineGuides: true, authorAuth: true, ...aiStatus() });
+      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, diagnosisChat: true, estimateText: true, fuelPrices: true, germanFuelPrices: tankerkoenigConfigured(), routePlanner: true, tomtomConfigured: tomtomConfigured(), knowledgeBase: true, proGuides: true, engineGuides: true, authorAuth: true, ...aiStatus() });
   }
   // Diagnostyka tokenu bez zdjęcia: APK sprawdza, czy wpisany token
   // zgadza się z APP_TOKEN na Renderze i czy klucz Gemini jest ustawiony.
