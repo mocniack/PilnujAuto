@@ -77,6 +77,14 @@ export function parseGoogleWorkshops(payload, center) {
       lat,
       lon,
       distanceKm: center ? distanceKm(center, { lat, lon }) : null,
+      // Godziny pracy i „otwarte teraz” (Michał 2026-12-26 13:28).
+      openingHours: (Array.isArray(place?.regularOpeningHours?.weekdayDescriptions)
+        ? place.regularOpeningHours.weekdayDescriptions : [])
+        .map((d) => clean(d, 120)).filter(Boolean).join('; ').slice(0, 900),
+      openNow: typeof place?.currentOpeningHours?.openNow === 'boolean'
+        ? place.currentOpeningHours.openNow
+        : typeof place?.regularOpeningHours?.openNow === 'boolean'
+          ? place.regularOpeningHours.openNow : null,
       rating: Number.isFinite(rating) && rating > 0 ? round1(rating) : null,
       userRatingCount:
         Number.isFinite(userRatingCount) && userRatingCount > 0
@@ -107,6 +115,8 @@ const FIELD_MASK = [
   'places.googleMapsUri',
   'places.businessStatus',
   'places.primaryType',
+  'places.regularOpeningHours',
+  'places.currentOpeningHours',
 ].join(',');
 
 /**
