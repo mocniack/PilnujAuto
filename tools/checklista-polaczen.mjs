@@ -145,6 +145,17 @@ await check('Warsztaty EXPERT: oceny Google walidacja bez zużywania puli', asyn
   expect(h.body.googleWorkshopMap === true, 'flaga googleWorkshopMap wyłączona');
   return `googlePlacesConfigured=${h.body.googlePlacesConfigured}`;
 });
+await check('Ulubiony warsztat/ASO: wyszukiwanie po wpisanych danych walidacja bez zużywania puli Places', async () => {
+  // Michał 2026-12-26 10:46: „Dodaj do checklisty sprawdzanie tego”.
+  // Pusta nazwa = bad_query przed wołaniem Google, pula Places nietknięta.
+  const bad = await post('/v1/workshop-contact', { name: '', city: 'Warszawa', kind: 'warsztat' });
+  expect(bad.status === 400 && bad.body.error === 'bad_query',
+    `workshop-contact walidacja status ${bad.status} ${bad.body.error}`);
+  const h = await get('/health');
+  expect(h.body.workshopContact === true, 'flaga workshopContact wyłączona');
+  expect(typeof h.body.googlePlacesConfigured === 'boolean', 'brak flagi googlePlacesConfigured');
+  return `googlePlacesConfigured=${h.body.googlePlacesConfigured}`;
+});
 await check('Limity: 40 odczytów bazy wiedzy bez odcięcia', async () => {
   for (let i = 0; i < 40; i += 1) {
     const { status } = await get('/v1/knowledge?make=Opel&model=Vectra&year=2006&engineCode=Z19DT');
