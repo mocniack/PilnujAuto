@@ -1518,8 +1518,11 @@ export const server = http.createServer(async (req, res) => {
           message: 'Podaj przybliżoną lokalizację i promień 1-50 km.' });
       }
       if (e.code === 'rate_limited') {
-        return done(429, { error: 'rate_limited',
-          message: 'Miesięczna pula ocen Google jest wyczerpana. Darmowe warsztaty w okolicy działają dalej.' });
+        // Michał 2026-12-26 12:36: po darmowym limicie aplikacja
+        // sama wyłącza Google i przełącza na OpenStreetMap.
+        return done(429, { error: 'google_free_limit_exceeded',
+          limitExceeded: true, googleDisabled: true, fallbackSource: 'osm',
+          message: 'Darmowy limit Google Maps w tym miesiącu wyczerpany — aplikacja sama wyłączyła Google i przełączyła na OpenStreetMap.' });
       }
       return done(502, { error: 'google_workshops_unavailable',
         message: 'Nie udało się pobrać ocen warsztatów z Google. Darmowe warsztaty w okolicy działają dalej - ocen nie zgadujemy.' });
@@ -1554,8 +1557,9 @@ export const server = http.createServer(async (req, res) => {
           message: 'Wpisz nazwę warsztatu — telefon, strona www i miejscowość pomogą znaleźć właściwy.' });
       }
       if (e.code === 'rate_limited') {
-        return done(429, { error: 'rate_limited',
-          message: 'Miesięczna pula wyszukiwania warsztatów w Google jest wyczerpana. Dane możesz wpisać ręcznie.' });
+        return done(429, { error: 'google_free_limit_exceeded',
+          limitExceeded: true, googleDisabled: true, fallbackSource: 'osm',
+          message: 'Darmowy limit Google Maps w tym miesiącu wyczerpany — Google wyłączone, dane możesz wpisać ręcznie.' });
       }
       return done(502, { error: 'workshop_contact_unavailable',
         message: 'Nie udało się wyszukać warsztatu w Google Maps. Sprawdź internet i spróbuj jeszcze raz — danych nie zgadujemy.' });
@@ -1595,8 +1599,9 @@ export const server = http.createServer(async (req, res) => {
           message: 'Podaj przybliżoną lokalizację i widok mapy.' });
       }
       if (e.code === 'rate_limited') {
-        return done(429, { error: 'rate_limited',
-          message: 'Miesięczna pula mapy Google jest wyczerpana. Przełącz źródło na OpenStreetMap.' });
+        return done(429, { error: 'google_free_limit_exceeded',
+          limitExceeded: true, googleDisabled: true, fallbackSource: 'osm',
+          message: 'Darmowy limit mapy Google w tym miesiącu wyczerpany — aplikacja sama wyłączyła Google i przełączyła na OpenStreetMap.' });
       }
       return done(502, { error: 'google_map_unavailable',
         message: 'Mapa Google nie jest jeszcze aktywna albo chwilowo nie odpowiada. Przełącz źródło na OpenStreetMap.' });
