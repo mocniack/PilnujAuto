@@ -25,16 +25,21 @@ test('strona główna pokazuje wizytówkę PilnujAuto', async () => {
   assert.match(r.headers.get('content-type'), /text\/html/);
   assert.match(html, /Kompleksowa obsługa auta w jednej aplikacji/);
   assert.match(html, /assets\/logo\.png/);
+  assert.match(html, /Prostota to nasza renoma/);
+  assert.match(html, /--navy:#132c5b/);
+  assert.match(html, /--orange:#e87010/);
 });
 test('polityka prywatności i logo są dostępne', async () => {
   const privacy = await fetch(base + '/prywatnosc.html');
   assert.equal(privacy.status, 200);
   assert.match(await privacy.text(), /Polityka prywatności PilnujAuto/);
 
-  const logo = await fetch(base + '/assets/logo.png');
-  assert.equal(logo.status, 200);
-  assert.equal(logo.headers.get('content-type'), 'image/png');
-  assert.ok((await logo.arrayBuffer()).byteLength > 1000);
+  for (const path of ['/assets/logo.png', '/assets/logo-jasne.png', '/assets/ikona.png', '/favicon.ico']) {
+    const logo = await fetch(base + path);
+    assert.equal(logo.status, 200, path);
+    assert.equal(logo.headers.get('content-type'), 'image/png', path);
+    assert.ok((await logo.arrayBuffer()).byteLength > 1000, path);
+  }
 });
 test('serwer nie udostępnia plików spoza wizytówki', async () => {
   for (const path of ['/../src/server.mjs', '/src/server.mjs', '/.env.example', '/site/index.html']) {
