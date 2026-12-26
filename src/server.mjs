@@ -624,11 +624,97 @@ export async function callAi(type, mimeType, imageBase64, context = '', deps = {
 // po decyzji Michała): ta sama ścieżka co prototyp — marka, model, rok
 // i warianty silnika dla aut europejskich, których NHTSA nie zna.
 // VIN tylko w RAM tego zapytania, nie logujemy go ani nie przechowujemy.
-export function vinPrompt(vin) {
+const VIN_WMI_MAKES = {
+  WVW: 'Volkswagen', WV1: 'Volkswagen', WV2: 'Volkswagen', WVG: 'Volkswagen',
+  WAU: 'Audi', WA1: 'Audi', TMB: 'Škoda', TMP: 'Škoda', VSS: 'Seat', VSX: 'Seat',
+  VF1: 'Renault', VF3: 'Peugeot', VF7: 'Citroën', VF6: 'Renault', VF8: 'Renault',
+  VR7: 'Peugeot', VR3: 'Peugeot', W0L: 'Opel', W0V: 'Opel', WOL: 'Opel',
+  ZFA: 'Fiat', ZAR: 'Alfa Romeo', ZLA: 'Lancia', WBA: 'BMW', WBS: 'BMW',
+  WDB: 'Mercedes-Benz', WDD: 'Mercedes-Benz', WDC: 'Mercedes-Benz', YV1: 'Volvo',
+  WF0: 'Ford', WF1: 'Ford', SB1: 'Toyota', JTD: 'Toyota', JHM: 'Honda',
+  JN1: 'Nissan', SJN: 'Nissan', KMH: 'Hyundai', KNA: 'Kia', U5Y: 'Kia',
+  TMA: 'Hyundai', WP0: 'Porsche', SAJ: 'Jaguar', SAL: 'Land Rover',
+  UU1: 'Dacia', VNE: 'Dacia', KL1: 'Chevrolet',
+};
+// Modele o jednoznacznej marce: AI potrafiło zwrócić Opel Leon
+// (zgłoszenie Michała 2026-12-26) — model innej marki odrzucamy
+// deterministycznie, razem z wariantami silnika dla tego modelu.
+const VIN_MODEL_MAKES = {
+  leon: ['Seat', 'Cupra'], ibiza: ['Seat'], arona: ['Seat'], ateca: ['Seat', 'Cupra'],
+  tarraco: ['Seat'], toledo: ['Seat'], exeo: ['Seat'], alhambra: ['Seat'],
+  mii: ['Seat'], formentor: ['Cupra'], born: ['Cupra'], tavascan: ['Cupra'],
+  terramar: ['Cupra'], golf: ['Volkswagen'], polo: ['Volkswagen'],
+  passat: ['Volkswagen'], tiguan: ['Volkswagen'], touran: ['Volkswagen'],
+  sharan: ['Volkswagen'], arteon: ['Volkswagen'], jetta: ['Volkswagen'],
+  caddy: ['Volkswagen'], transporter: ['Volkswagen'],
+  fabia: ['Škoda'], octavia: ['Škoda'], superb: ['Škoda'], kodiaq: ['Škoda'],
+  karoq: ['Škoda'], scala: ['Škoda'], kamiq: ['Škoda'], enyaq: ['Škoda'],
+  rapid: ['Škoda'], yeti: ['Škoda'], citigo: ['Škoda'],
+  a1: ['Audi'], a3: ['Audi'], a4: ['Audi'], a5: ['Audi'], a6: ['Audi'],
+  a8: ['Audi'], q2: ['Audi'], q3: ['Audi'], q5: ['Audi'], q7: ['Audi'], tt: ['Audi'],
+  vectra: ['Opel'], astra: ['Opel'], corsa: ['Opel'], insignia: ['Opel'],
+  zafira: ['Opel'], mokka: ['Opel'], meriva: ['Opel'], antara: ['Opel'],
+  adam: ['Opel'], karl: ['Opel'], crossland: ['Opel'], grandland: ['Opel'],
+  combo: ['Opel'], vivaro: ['Opel'], movano: ['Opel'], agila: ['Opel'],
+  signum: ['Opel'], omega: ['Opel'], tigra: ['Opel'], frontera: ['Opel'],
+  freemont: ['Fiat'], panda: ['Fiat'], punto: ['Fiat'], tipo: ['Fiat'],
+  doblo: ['Fiat'], ducato: ['Fiat'], '500': ['Fiat'],
+  clio: ['Renault'], captur: ['Renault'], megane: ['Renault'],
+  kadjar: ['Renault'], arkana: ['Renault'], austral: ['Renault'],
+  espace: ['Renault'], koleos: ['Renault'], scenic: ['Renault'],
+  corolla: ['Toyota'], yaris: ['Toyota'], avensis: ['Toyota'],
+  auris: ['Toyota'], rav4: ['Toyota'], camry: ['Toyota'],
+  focus: ['Ford'], fiesta: ['Ford'], mondeo: ['Ford'], kuga: ['Ford'],
+  '308': ['Peugeot'], '208': ['Peugeot'], '508': ['Peugeot'],
+  c3: ['Citroën'], c4: ['Citroën'], c5: ['Citroën'],
+  duster: ['Dacia'], sandero: ['Dacia'], logan: ['Dacia'],
+  civic: ['Honda'], accord: ['Honda'], qashqai: ['Nissan'],
+  i30: ['Hyundai'], tucson: ['Hyundai'], ceed: ['Kia'], sportage: ['Kia'],
+};
+const VIN_VAG_MAKES = new Set(['Volkswagen', 'Audi', 'Škoda', 'Seat', 'Cupra']);
+function vinNormMake(v) {
+  const t = String(v ?? '').trim().toLowerCase();
+  if (t === 'skoda') return 'Škoda';
+  if (t === 'citroen') return 'Citroën';
+  if (t === 'seat') return 'Seat';
+  return String(v ?? '').trim();
+}
+const VIN_OPEL_MODEL_CODES = {
+  AHL: 'Astra', AHM: 'Zafira', JBF: 'Vectra', MAF: 'Agila', SCL: 'Corsa',
+  SDL: 'Corsa', TGF: 'Astra', TGM: 'Zafira', VBF: 'Omega', XCE: 'Meriva',
+  XCF: 'Combo', XCR: 'Tigra', ZCF: 'Vectra', SBL: 'Corsa',
+};
+const VIN_OPEL_NEWER_CODES = {
+  F: 'Agila', G: 'Insignia', J: 'Mokka', L: 'Antara', M: 'Movano',
+  R: 'Astra', S: 'Meriva', V: 'Combo', W: 'Cascada',
+};
+export function vinOpelModel(vin) {
+  const clean = String(vin ?? '').trim().toUpperCase();
+  if (!/^(W0L|W0V|WOL)/.test(clean) || clean.length !== 17) return null;
+  return clean[3] === '0'
+    ? VIN_OPEL_MODEL_CODES[clean.slice(4, 7)] || null
+    : VIN_OPEL_NEWER_CODES[clean[3]] || null;
+}
+export function vinPrompt(vin, known = {}) {
+  const wmiMake = VIN_WMI_MAKES[String(vin).slice(0, 3).toUpperCase()] || null;
+  const knownMake = vinNormMake(known.make) || null;
+  const knownModel = String(known.model ?? '').trim().slice(0, 60) || null;
+  const opelModel = vinOpelModel(vin);
   return `Zdekoduj numer VIN europejskiego auta: ${vin}. ` +
+    (wmiMake ? `Pierwsze 3 znaki VIN (WMI) oznaczają markę ${wmiMake} — marka jest pewna, nie zmieniaj jej. ` : '') +
+    (opelModel && !knownModel
+      ? `Znaki modelu w VIN Opla oznaczają model ${opelModel} — to jest pewne, zwróć dokładnie ten model. `
+      : '') +
+    (knownModel
+      ? `Dane z dowodu rejestracyjnego (kod Aztec) są pewniejsze niż dekodowanie VIN: marka ${knownMake || wmiMake || 'nieznana'}, model ${knownModel}. ` +
+        'NIE zmieniaj marki ani modelu — zwróć je dokładnie tak, a jedynie uzupełnij rok i warianty silnika tego modelu. '
+      : 'Model musi należeć do tej marki (np. Leon to Seat/Cupra, nigdy Opel; Vectra to Opel). ' +
+        'Jeśli modelu nie da się pewnie ustalić z VIN, daj model null zamiast zgadywać. ') +
     'Grupa VW (VW/Audi/Skoda/SEAT/Cupra): znaki 7-8 to kod typu/modelu ' +
     '(np. KM=Cupra Formentor, KN=SEAT Tarraco, KL=Leon, PJ=Fabia, NX=Octavia, CD=Golf), ' +
     'znak 10 to rok modelowy (T=2026, S=2025, R=2024). Renault: model w znakach 4-6, rok niekodowany. ' +
+    'Warianty silnika muszą pasować do marki, modelu i rocznika; oznaczenia TSI/TDI/eTSI występują tylko w grupie VW, CDTI tylko w Oplu. ' +
+    'Podaj tylko warianty, które na pewno występowały w tym modelu — niepewny wariant pomiń, lista ma być bez pomyłek. ' +
     'Zwróć WYŁĄCZNIE JSON: {"make":string|null,"model":string|null,"year":number|null,' +
     '"engineVariants":[{"engine":string,"fuel":string}],"uncertain":[string]}. ' +
     'Warianty silnika to lista możliwości tego modelu i rocznika do wyboru przez użytkownika. ' +
@@ -787,21 +873,59 @@ export async function callAiText(prompt, strong = false, deps = {}) {
   }
   throw primaryError.error;
 }
-export function validateVinResult(raw) {
+export function validateVinResult(raw, vin = '', known = {}) {
   const clean = (v, max) => {
     const t = String(v ?? '').trim().slice(0, max);
     return t && !/^(null|unknown|brak)$/i.test(t) ? t : null;
   };
   const year = Number(raw?.year);
-  const variants = Array.isArray(raw?.engineVariants) ? raw.engineVariants.slice(0, 12)
+  const uncertain = Array.isArray(raw?.uncertain)
+    ? raw.uncertain.map((x) => String(x).slice(0, 40)) : [];
+  // Kod Aztec / dowód rejestracyjny jest pewniejszy niż serwer VIN
+  // (Michał 2026-12-26): znana marka/model z dowodu wygrywają zawsze.
+  const knownMake = vinNormMake(known.make) || null;
+  const knownModel = clean(known.model, 60);
+  const wmiMake = VIN_WMI_MAKES[String(vin).slice(0, 3).toUpperCase()] || null;
+  let make = knownMake || wmiMake || vinNormMake(clean(raw?.make, 40)) || null;
+  // Sam VIN Opla koduje model (ZCF = Vectra) — deterministyczny kod
+  // wygrywa z AI, dowód/Aztec wygrywa ze wszystkim.
+  let model = knownModel || vinOpelModel(vin) || clean(raw?.model, 60);
+  let variants = Array.isArray(raw?.engineVariants) ? raw.engineVariants.slice(0, 12)
     .map((v) => ({ engine: clean(v?.engine, 60), fuel: clean(v?.fuel, 30) }))
     .filter((v) => v.engine) : [];
+  // Model znany jako model innej marki (Opel Leon) = zgadywanie AI:
+  // odrzucamy model i warianty silnika policzone dla tego modelu.
+  if (model && !knownModel && make) {
+    const allowed = VIN_MODEL_MAKES[model.toLowerCase().split(/[\s/]/)[0]];
+    if (allowed && !allowed.includes(make)) {
+      model = null;
+      variants = [];
+      if (!uncertain.includes('model')) uncertain.push('model');
+    }
+  }
+  // Oznaczenia silników jednoznacznej marki (TSI/TDI grupa VW,
+  // CDTI Opel, dCi/TCe Renault...) — wariant z cudzym oznaczeniem
+  // to silnik innego auta, odrzucamy (Michał 2026-12-26: wersje
+  // silnika do wyboru tak jak teraz, tylko bez pomyłek).
+  const designationMakes = [
+    [/\b(e?TSI|TDI)\b/i, [...VIN_VAG_MAKES]],
+    [/\bCDTI\b/i, ['Opel']],
+    [/\b(dCi|TCe)\b/i, ['Renault', 'Dacia']],
+    [/\b(HDi|BlueHDi|PureTech)\b/i, ['Peugeot', 'Citroën']],
+    [/\bMultiJet\b/i, ['Fiat', 'Alfa Romeo', 'Lancia']],
+    [/\bEcoBoost\b/i, ['Ford']],
+    [/\bCRDi\b/i, ['Hyundai', 'Kia']],
+  ];
+  if (make)
+    variants = variants.filter((v) => designationMakes.every(
+      ([re, makes]) => !re.test(v.engine) || makes.includes(make)));
+  if (!model) variants = knownModel ? variants : [];
   return {
-    make: clean(raw?.make, 40),
-    model: clean(raw?.model, 60),
+    make,
+    model,
     year: Number.isFinite(year) && year >= 1980 && year <= new Date().getFullYear() + 1 ? year : null,
     engineVariants: variants,
-    uncertain: Array.isArray(raw?.uncertain) ? raw.uncertain.map((x) => String(x).slice(0, 40)) : [],
+    uncertain,
   };
 }
 
@@ -1793,11 +1917,17 @@ export const server = http.createServer(async (req, res) => {
     catch { return done(400, { error: 'bad_json' }); }
     const vin = String(payload.vin || '').trim().toUpperCase().replace(/\s/g, '');
     if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)) return done(400, { error: 'bad_vin' });
+    // Marka/model z dowodu (Aztec) są pewniejsze niż dekodowanie VIN:
+    // serwer ich nie zmienia, tylko uzupełnia rok i warianty silnika.
+    const known = {
+      make: String(payload.make || '').trim().slice(0, 40),
+      model: String(payload.model || '').trim().slice(0, 60),
+    };
     try {
       const { result: raw, model, provider } = MOCK
         ? { result: { make: null, model: null, year: null, engineVariants: [], uncertain: ['make', 'model', 'year'] }, model: 'mock', provider: 'mock' }
-        : await callAiText(vinPrompt(vin));
-      return done(200, { ok: true, result: validateVinResult(raw), stored: false, model, provider });
+        : await callAiText(vinPrompt(vin, known));
+      return done(200, { ok: true, result: validateVinResult(raw, vin, known), stored: false, model, provider });
     } catch (e) {
       const aiError = String(e?.message || 'ai_error').replace(/[^a-z0-9_]/gi, '').slice(0, 40);
       console.error(JSON.stringify({ t: new Date().toISOString(), path, aiError,
