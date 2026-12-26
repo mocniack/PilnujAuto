@@ -222,8 +222,51 @@ const hostOf = (v) => {
 };
 const NAME_STOP = new Set(['warsztat','samochodowy','serwis','auto','aso',
   'autoryzowany','mechanika','pojazdowa','sp','z','oo','s','a','i','oraz']);
-const nameTokens = (v) => foldPl(v).split(' ')
-  .filter((t) => t.length >= 3 && !NAME_STOP.has(t));
+// Nazwa zlozona z samych slow generycznych („Auto Serwis") tez musi
+// dac sie dopasowac — wtedy zostawiamy wszystkie tokeny.
+const nameTokens = (v) => {
+  const all = foldPl(v).split(' ').filter((t) => t.length >= 2);
+  const specific = all.filter((t) => t.length >= 3 && !NAME_STOP.has(t));
+  return specific.length ? specific : all;
+};
+// Domena glowna strony: subdomena oddzialu (np. farbiarska.auto-blak.pl)
+// i strona glowna (auto-blak.pl) to ten sam warsztat/siec. Portale
+// spolecznosciowe nie licza sie jako zgodnosc strony.
+const GENERIC_HOSTS = new Set(['facebook.com','instagram.com','google.com',
+  'youtube.com','tiktok.com','otomoto.pl','olx.pl','allegro.pl']);
+const mainDomain = (host) => {
+  const labels = String(host || '').split('.').filter(Boolean);
+  if (labels.length < 2) return '';
+  const tail = labels.slice(-2).join('.');
+  if (['com.pl','co.uk','org.pl','net.pl'].includes(tail) && labels.length >= 3)
+    return labels.slice(-3).join('.');
+  return tail;
+};
+const websiteHostsMatch = (a, b) => {
+  if (!a || !b) return false;
+  const da = mainDomain(a); const db = mainDomain(b);
+  if (!da || GENERIC_HOSTS.has(da)) return false;
+  return a === b || da === db;
+};
+// Literowka w dlugim tokenie (np. fsrbiarska zamiast farbiarska)
+// nie moze zerwac dopasowania: odleglosc edycyjna <= 1 dla tokenow 6+.
+const editDistanceAtMost1 = (a, b) => {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0; let j = 0; let edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i += 1; j += 1; continue; }
+    edits += 1;
+    if (edits > 1) return false;
+    if (a.length > b.length) i += 1;
+    else if (b.length > a.length) j += 1;
+    else { i += 1; j += 1; }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+};
+const tokenMatches = (t, got) => got.has(t) ||
+  [...got].some((g) => (t.length >= 4 && g.startsWith(t)) ||
+    (g.length >= 4 && t.startsWith(g)) ||
+    (t.length >= 6 && g.length >= 6 && editDistanceAtMost1(t, g)));
 
 function placeContact(place) {
   const comps = Array.isArray(place?.addressComponents)
@@ -263,20 +306,34 @@ function placeContact(place) {
 export function scoreWorkshopContact(candidate, entered) {
   const wanted = nameTokens(entered.name);
   const got = new Set(nameTokens(candidate.name));
-  const nameHits = wanted.filter((t) => got.has(t) ||
-    [...got].some((g) => g.startsWith(t) || t.startsWith(g))).length;
+  const nameHits = wanted.filter((t) => tokenMatches(t, got)).length;
   const nameScore = wanted.length ? nameHits / wanted.length : 0;
   const phoneMatch = Boolean(digits(entered.phone)) &&
     digits(entered.phone) === digits(candidate.phone);
-  const websiteMatch = Boolean(hostOf(entered.website)) &&
-    hostOf(entered.website) === hostOf(candidate.website);
-  const cityMatch = Boolean(foldPl(entered.city)) &&
-    foldPl(entered.city) === foldPl(candidate.city);
+  const websiteMatch = websiteHostsMatch(
+    hostOf(entered.website), hostOf(candidate.website));
+  const enteredCity = foldPl(entered.city);
+  const candidateCity = foldPl(candidate.city);
+  const cityMatch = Boolean(enteredCity) && Boolean(candidateCity) &&
+    (enteredCity === candidateCity ||
+      candidateCity.includes(enteredCity) || enteredCity.includes(candidateCity));
+  // Subdomena strony oddzialu zwykle nazywa ulice/dzielnice
+  // (farbiarska.auto-blak.pl) — zgodnosc z adresem rozroznia oddzialy.
+  const enteredHost = hostOf(entered.website);
+  const subdomainTokens = enteredHost
+    ? enteredHost.split('.').slice(0, -mainDomain(enteredHost).split('.').length)
+      .flatMap((part) => foldPl(part).split(' '))
+      .filter((t) => t.length >= 5 && t !== 'www')
+    : [];
+  const addressTokens = new Set(
+    foldPl(`${candidate.address || ''} ${candidate.name || ''}`).split(' '));
+  const branchMatch = subdomainTokens.some((t) => tokenMatches(t, addressTokens));
   let score = nameScore * 60 + (cityMatch ? 15 : 0) +
-    (phoneMatch ? 40 : 0) + (websiteMatch ? 40 : 0);
+    (phoneMatch ? 40 : 0) + (websiteMatch ? 40 : 0) +
+    (branchMatch ? 20 : 0);
   if (entered.city && candidate.city && !cityMatch && !phoneMatch && !websiteMatch)
     score -= 25;
-  return { score, nameScore, phoneMatch, websiteMatch, cityMatch };
+  return { score, nameScore, phoneMatch, websiteMatch, cityMatch, branchMatch };
 }
 
 const CONTACT_FIELD_MASK = [
@@ -315,83 +372,117 @@ export async function searchWorkshopContact({
   if (!apiKey) {
     return {
       ok: true, configured: false, found: false,
+      ambiguous: false, candidates: [],
       asoName: null, asoPhone: entered.phone || null,
       asoWebsite: entered.website || null, asoAddress: null,
       city: entered.city || null, postalCode: null, sourceUrl: null,
       note: `Wyszukiwanie ${label} w sieci nie jest jeszcze aktywne — brakuje klucza Google Places na serwerze. Dane możesz wpisać ręcznie.`,
     };
   }
+  // Michal 2026-12-26 11:11-11:12: „Musi wyszukiwac po nazwie
+  // w google”, „Jak nie jest pewna daje liste znalezionych podobnych
+  // nazw do wyboru jak bylo to juz w poprzednich wersjach”.
+  // Zapytanie idzie po nazwie (i miejscowosci), telefon/strona tylko
+  // wzmacniaja dopasowanie; przy kilku oddzialach tej samej sieci
+  // zwracamy liste kandydatow do wyboru zamiast zgadywac oddzial.
   const month = `${now.getUTCFullYear()}-${now.getUTCMonth() + 1}`;
   if (usage.month !== month) usage = { month, count: 0 };
-  if (usage.count >= MONTHLY_CAP()) {
-    const e = new Error('rate_limited');
-    e.code = 'rate_limited';
-    throw e;
-  }
-  usage.count += 1;
-  const query = [
+  const searchText = async (query) => {
+    if (usage.count >= MONTHLY_CAP()) {
+      const e = new Error('rate_limited');
+      e.code = 'rate_limited';
+      throw e;
+    }
+    usage.count += 1;
+    let res;
+    try {
+      res = await fetchImpl('https://places.googleapis.com/v1/places:searchText', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': apiKey,
+          'X-Goog-FieldMask': CONTACT_FIELD_MASK,
+        },
+        body: JSON.stringify({
+          textQuery: query,
+          languageCode: 'pl',
+          regionCode: 'PL',
+          pageSize: 10,
+        }),
+        signal: AbortSignal.timeout(20000),
+      });
+    } catch {
+      const e = new Error('upstream');
+      e.code = 'upstream';
+      throw e;
+    }
+    if (!res.ok) {
+      const e = new Error(res.status === 429 ? 'rate_limited' : 'upstream');
+      e.code = e.message;
+      e.status = res.status;
+      throw e;
+    }
+    const payload = await res.json().catch(() => null);
+    return (Array.isArray(payload?.places) ? payload.places : [])
+      .map(placeContact)
+      .filter((c) => c.name && c.businessStatus !== 'CLOSED_PERMANENTLY')
+      .map((c) => ({ ...c, match: scoreWorkshopContact(c, entered) }))
+      .sort((a, b) => b.match.score - a.match.score);
+  };
+  const plausible = (c) => c.match.score >= 35 &&
+    (c.match.nameScore >= 0.5 || c.match.phoneMatch || c.match.websiteMatch);
+  const nameQuery = [
     entered.name,
     entered.city,
-    entered.phone,
-    hostOf(entered.website),
     entered.kind === 'aso'
       ? `autoryzowany serwis ${entered.make}`.trim()
       : 'warsztat samochodowy',
   ].filter(Boolean).join(' ');
-  let res;
-  try {
-    res = await fetchImpl('https://places.googleapis.com/v1/places:searchText', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Goog-Api-Key': apiKey,
-        'X-Goog-FieldMask': CONTACT_FIELD_MASK,
-      },
-      body: JSON.stringify({
-        textQuery: query,
-        languageCode: 'pl',
-        regionCode: 'PL',
-        pageSize: 8,
-      }),
-      signal: AbortSignal.timeout(20000),
-    });
-  } catch {
-    const e = new Error('upstream');
-    e.code = 'upstream';
-    throw e;
+  let candidates = await searchText(nameQuery);
+  // Nazwa w Google nic pewnego nie dala, a uzytkownik wpisal telefon
+  // albo strone: drugie zapytanie po tych danych (kazdy warsztat,
+  // nie tylko sieci). Bez telefonu/strony nie palimy puli Places.
+  if (!candidates.some(plausible) && (entered.phone || hostOf(entered.website))) {
+    const extra = await searchText([
+      entered.name, entered.city, entered.phone, hostOf(entered.website),
+    ].filter(Boolean).join(' '));
+    const seen = new Set(candidates.map((c) =>
+      `${foldPl(c.name)}|${foldPl(c.address)}|${digits(c.phone)}`));
+    candidates = [...candidates,
+      ...extra.filter((c) => !seen.has(
+        `${foldPl(c.name)}|${foldPl(c.address)}|${digits(c.phone)}`))]
+      .sort((a, b) => b.match.score - a.match.score);
   }
-  if (!res.ok) {
-    const e = new Error(res.status === 429 ? 'rate_limited' : 'upstream');
-    e.code = e.message;
-    e.status = res.status;
-    throw e;
-  }
-  const payload = await res.json().catch(() => null);
-  const candidates = (Array.isArray(payload?.places) ? payload.places : [])
-    .map(placeContact)
-    .filter((c) => c.name && c.businessStatus !== 'CLOSED_PERMANENTLY')
-    .map((c) => ({ ...c, match: scoreWorkshopContact(c, entered) }))
-    .sort((a, b) => b.match.score - a.match.score);
   const best = candidates[0];
   const second = candidates[1];
-  const confident = best && best.match.score >= 45 &&
-    (best.match.nameScore >= 0.5 || best.match.phoneMatch || best.match.websiteMatch) &&
-    (!second || best.match.score - second.match.score >= 10 ||
-      best.match.phoneMatch || best.match.websiteMatch);
+  const confident = best && plausible(best) && best.match.score >= 45 &&
+    (!second || !plausible(second) || best.match.score - second.match.score >= 10);
+  const candidateList = candidates.filter(plausible).slice(0, 6).map((c) => ({
+    asoName: c.name,
+    asoPhone: c.phone || null,
+    asoWebsite: c.website || null,
+    asoAddress: c.address || null,
+    city: c.city || null,
+    postalCode: c.postalCode || null,
+    sourceUrl: c.sourceUrl || null,
+  }));
   if (!confident) {
     return {
       ok: true, configured: true, found: false,
+      ambiguous: candidateList.length > 0,
+      candidates: candidateList,
       asoName: null, asoPhone: entered.phone || null,
       asoWebsite: entered.website || null, asoAddress: null,
       city: entered.city || null, postalCode: null, sourceUrl: null,
       attribution: 'Dane warsztatów: Google Maps',
-      note: candidates.length
-        ? `Nie mamy pewności, który wynik to Twój ${entered.kind === 'aso' ? 'serwis ASO' : 'warsztat'} — dopisz miejscowość, telefon albo stronę www i spróbuj jeszcze raz. Danych nie zgadujemy.`
+      note: candidateList.length
+        ? `Znaleźliśmy w Google podobne nazwy — wybierz z listy swój ${entered.kind === 'aso' ? 'serwis ASO' : 'warsztat'}. Danych nie zgadujemy.`
         : `Nie znaleźliśmy ${label} „${entered.name}”${entered.city ? ` w miejscowości ${entered.city}` : ''} w Google Maps. Sprawdź nazwę albo dopisz telefon lub stronę www.`,
     };
   }
   return {
     ok: true, configured: true, found: true,
+    ambiguous: false, candidates: [],
     asoName: best.name,
     asoPhone: best.phone || entered.phone || null,
     asoWebsite: best.website || entered.website || null,
@@ -400,7 +491,7 @@ export async function searchWorkshopContact({
     postalCode: best.postalCode || null,
     sourceUrl: best.sourceUrl || null,
     attribution: 'Dane warsztatów: Google Maps',
-    note: `Znaleźliśmy ${label} w Google Maps po wpisanych danych. Sprawdź adres i telefon przed zapisem.`,
+    note: `Znaleźliśmy ${entered.kind === 'aso' ? 'serwis ASO' : 'warsztat'} w Google po nazwie. Sprawdź adres i telefon przed zapisem.`,
   };
 }
 
