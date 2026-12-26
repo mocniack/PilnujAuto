@@ -8,34 +8,44 @@
 <meta property="og:title" content="PilnujAuto. Kompleksowa obsługa auta w jednej aplikacji.">
 <meta property="og:description" content="Terminy, polisa OC/AC, mechanika, blacharka i zgłaszanie szkód — w jednej aplikacji.">
 <meta property="og:type" content="website">
-<link rel="icon" href="assets/logo.png">
+<link rel="icon" type="image/png" href="assets/ikona.png?v=20261226">
+<meta name="theme-color" content="#132c5b">
+<meta property="og:image" content="assets/ikona.png?v=20261226">
 <style>
-:root{--bg:#0b1220;--card:#131c2e;--text:#f4f6fb;--muted:#aeb9cc;--orange:#ff7a1a;--green:#2fbf71}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
+:root{--navy:#132c5b;--navy-dark:#0d2147;--orange:#e87010;--orange-dark:#c95d08;--bg:#f7f9fc;--card:#fff;--text:#132c5b;--muted:#52627d;--line:#dbe3ef;--soft:#eef3fa}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
 .wrap{max-width:1040px;margin:0 auto;padding:24px}
-header{display:flex;align-items:center;gap:14px}header img{width:56px;height:56px;border-radius:14px}
-.brand{font-weight:800;font-size:24px}.brand span{color:var(--orange)}
-.hero{padding:56px 0 32px}.hero h1{font-size:clamp(32px,6vw,56px);line-height:1.08;margin:0 0 16px}
-.hero p{font-size:20px;color:var(--muted);max-width:760px}
-.cta{display:inline-block;background:var(--orange);color:#111;font-weight:800;padding:14px 22px;border-radius:14px;text-decoration:none;margin:12px 12px 0 0}
-.cta.alt{background:transparent;color:var(--text);border:1px solid #33415e}
+header{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:8px 0 20px;border-bottom:3px solid var(--orange)}
+header .logo{display:block;width:min(300px,68vw);height:auto}
+.slogan{font-weight:700;color:var(--muted);text-align:right}
+.hero{position:relative;overflow:hidden;margin-top:28px;padding:48px 42px 38px;background:var(--card);border:1px solid var(--line);border-radius:26px;box-shadow:0 18px 45px rgba(19,44,91,.10)}
+.hero:before{content:"";position:absolute;width:360px;height:360px;right:-150px;top:-235px;border:34px solid rgba(232,112,16,.16);border-bottom-color:transparent;border-left-color:transparent;border-radius:50%;transform:rotate(-18deg)}
+.hero>*{position:relative}.hero h1{font-size:clamp(34px,6vw,58px);line-height:1.06;margin:0 0 16px;letter-spacing:-.025em}
+.hero h1 span{color:var(--orange)}.hero p{font-size:20px;color:var(--muted);max-width:760px}
+.cta{display:inline-block;background:var(--orange);color:#fff;font-weight:800;padding:14px 22px;border-radius:14px;text-decoration:none;margin:12px 12px 0 0;box-shadow:0 8px 20px rgba(232,112,16,.25)}
+.cta:hover{background:var(--orange-dark)}.cta.alt{background:#fff;color:var(--navy);border:2px solid var(--navy);box-shadow:none}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:32px 0}
-.card{background:var(--card);border:1px solid #22304d;border-radius:18px;padding:20px}
+.card{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--orange);border-radius:18px;padding:20px;box-shadow:0 8px 24px rgba(19,44,91,.06)}
 .card h2{margin:0 0 8px;font-size:20px}.card p{margin:0;color:var(--muted)}
-.badge{color:var(--green);font-weight:700}
-section{margin:40px 0}h2.big{font-size:30px}
-ul{color:var(--muted)}li{margin:6px 0}
-footer{border-top:1px solid #22304d;padding:24px 0;color:var(--muted)}
-a{color:#ffb27a}
-form{display:grid;gap:12px;max-width:640px}label{font-weight:700}input,select,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid #33415e;background:#0f1729;color:var(--text);font:inherit}button.cta{border:0;cursor:pointer;font:inherit}.hint{color:var(--muted);font-size:14px}
+.badge{display:inline-block;background:var(--soft);color:var(--navy);font-weight:800;border-radius:999px;padding:7px 12px}
+section{margin:44px 0}h2.big{font-size:32px;margin-bottom:14px}h2.big:after{content:"";display:block;width:64px;height:5px;margin-top:8px;border-radius:99px;background:var(--orange)}
+ul{color:var(--muted)}li{margin:7px 0}li::marker{color:var(--orange)}
+footer{margin:48px calc(50% - 50vw) -24px;padding:34px max(24px,calc(50vw - 496px));background:var(--navy-dark);color:#dbe5f5}
+footer .logo{display:block;width:min(280px,72vw);height:auto;margin-bottom:14px}footer a{color:#ffb27a}
+a{color:var(--orange-dark);font-weight:700}
+form{display:grid;gap:12px;max-width:640px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 8px 24px rgba(19,44,91,.06)}
+label{font-weight:800}input,select,textarea{width:100%;margin-top:6px;padding:12px;border-radius:12px;border:1px solid #b9c6da;background:#fff;color:var(--text);font:inherit}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(232,112,16,.28);border-color:var(--orange)}
+button.cta{border:0;cursor:pointer;font:inherit;justify-self:start}.hint{color:var(--muted);font-size:14px}
+@media(max-width:640px){.wrap{padding:18px}header{align-items:flex-start;flex-direction:column}.slogan{text-align:left}.hero{padding:34px 24px 30px}.cta{display:block;text-align:center;margin-right:0}form{padding:18px}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<header><img src="assets/logo.png" alt="Logo PilnujAuto"><div class="brand">Pilnuj<span>Auto</span></div></header>
+<header><a href="./" aria-label="PilnujAuto — strona główna"><img class="logo" src="assets/logo.png?v=20261226" alt="PilnujAuto"></a><div class="slogan">Prostota to nasza renoma</div></header>
 
 <div class="hero">
-<h1>Brak czasu? Auto ogarnięte.</h1>
+<h1>Brak czasu? <span>Auto ogarnięte.</span></h1>
 <p>PilnujAuto przypomina o najważniejszych terminach pojazdu i prowadzi Cię krok po kroku — zarówno pod kątem ubezpieczeń, jak i mechaniki oraz blacharki, a także zgłaszania szkód komunikacyjnych.</p>
 <a class="cta" href="https://drive.google.com/uc?id=1Hm4JbNzNsAwsNFmeijH1ocSu6fWDWsHL&amp;export=download">Pobierz wersję testową APK 7.0</a>
 <a class="cta alt" href="#jak-dziala">Zobacz, jak działa</a>
@@ -111,7 +121,8 @@ document.getElementById('kontakt-form').addEventListener('submit', function (e) 
 </section>
 
 <footer>
-<p>PilnujAuto. Kompleksowa obsługa auta w jednej aplikacji.</p>
+<img class="logo" src="assets/logo-jasne.png?v=20261226" alt="PilnujAuto">
+<p>Kompleksowa obsługa auta w jednej aplikacji. Prostota to nasza renoma.</p>
 <p>Kontakt: <a href="mailto:pilnujauto@gmail.com">pilnujauto@gmail.com</a> · <a href="#kontakt">Formularz kontaktowy</a> · <a href="https://www.facebook.com/profile.php?id=61597580201778" rel="noopener">Facebook</a></p>
 <p><a href="prywatnosc.html">Polityka prywatności</a></p>
 </footer>
