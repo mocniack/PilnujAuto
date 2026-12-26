@@ -132,6 +132,15 @@ await check('Koszty podróży DE: Tankerkönig walidacja bez zużywania limitu 1
   expect(typeof h.body.germanFuelPrices === 'boolean', 'brak flagi germanFuelPrices');
   return `germanFuelPrices=${h.body.germanFuelPrices}`;
 });
+await check('Warsztaty EXPERT: oceny Google walidacja bez zużywania puli', async () => {
+  const bad = await post('/v1/google-workshops', { lat: 'x', lon: 'y' });
+  expect(bad.status === 400 && bad.body.error === 'bad_coords',
+    `google-workshops walidacja status ${bad.status} ${bad.body.error}`);
+  const h = await get('/health');
+  expect(h.body.googleWorkshops === true, 'flaga googleWorkshops wyłączona');
+  expect(typeof h.body.googlePlacesConfigured === 'boolean', 'brak flagi googlePlacesConfigured');
+  return `googlePlacesConfigured=${h.body.googlePlacesConfigured}`;
+});
 await check('Limity: 40 odczytów bazy wiedzy bez odcięcia', async () => {
   for (let i = 0; i < 40; i += 1) {
     const { status } = await get('/v1/knowledge?make=Opel&model=Vectra&year=2006&engineCode=Z19DT');
