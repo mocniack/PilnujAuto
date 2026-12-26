@@ -695,6 +695,77 @@ export function vinOpelModel(vin) {
     ? VIN_OPEL_MODEL_CODES[clean.slice(4, 7)] || null
     : VIN_OPEL_NEWER_CODES[clean[3]] || null;
 }
+// Deterministyczne dekodowanie struktury VIN (bez AI): marka z WMI,
+// model z kodu typu (Opel/VAG/Renault), rok z 10. znaku. Rozpoznanie
+// auta NIE moze zalezec od AI — gdy AI padnie (limit/timeout), serwer
+// wczesniej zwracal 502 i APK pokazywala tylko marke i rok, bez modelu
+// (zgloszenie Michala 2026-12-26 16:54: Opel 2006, brak modelu).
+const VIN_VAG_MODEL_CODES = {
+  Seat: { '6J': 'Ibiza', '6F': 'Ibiza', KJ: 'Ibiza/Arona', KL: 'Leon',
+    '1P': 'Leon', KH: 'Ateca', KN: 'Tarraco', '7N': 'Alhambra',
+    AA: 'Mii', '5F': 'Leon', NH: 'Toledo', KG: 'Toledo', '3R': 'Exeo' },
+  Cupra: { KM: 'Formentor', KL: 'Leon', KH: 'Ateca', K1: 'Born',
+    KR: 'Tavascan', '57': 'Terramar' },
+  'Škoda': { PJ: 'Fabia', NJ: 'Fabia', '5J': 'Fabia', '6Y': 'Fabia',
+    NX: 'Octavia', '5E': 'Octavia', NE: 'Octavia', '1Z': 'Octavia',
+    '1U': 'Octavia', NS: 'Kodiaq', PS: 'Kodiaq', NU: 'Karoq',
+    NW: 'Scala/Kamiq', NN: 'Scala', NY: 'Enyaq/Elroq',
+    '3V': 'Superb', '3T': 'Superb', '3U': 'Superb', NZ: 'Superb',
+    NH: 'Rapid', NG: 'Rapid', '5L': 'Yeti', AA: 'Citigo' },
+  Volkswagen: { CD: 'Golf', AU: 'Golf', '5K': 'Golf', '1K': 'Golf',
+    '1J': 'Golf', AW: 'Polo', '6R': 'Polo', '6C': 'Polo', '9N': 'Polo',
+    '3G': 'Passat', '3C': 'Passat', '3B': 'Passat', AD: 'Tiguan',
+    '5N': 'Tiguan', A1: 'T-Roc', C1: 'T-Cross', AA: 'Up!',
+    '2K': 'Caddy', SK: 'Caddy', SB: 'Caddy', '7H': 'Transporter',
+    '7E': 'Transporter', '7J': 'Transporter', E1: 'ID.3', E2: 'ID.4',
+    BU: 'Jetta', '5M': 'Golf Plus', '1T': 'Touran', '5T': 'Touran',
+    '7N': 'Sharan', '3H': 'Arteon', '3D': 'Phaeton' },
+  Audi: { GY: 'A3', '8V': 'A3', '8P': 'A3', '8W': 'A4', '8K': 'A4',
+    '4K': 'A6', '4G': 'A6', F3: 'Q3', '8U': 'Q3', FY: 'Q5',
+    '8R': 'Q5', '4M': 'Q7', '4L': 'Q7', GA: 'Q2', F2: 'A1',
+    '8X': 'A1', '8S': 'TT', '8J': 'TT', '4N': 'A8', '4H': 'A8',
+    F5: 'A5', '8T': 'A5' },
+};
+const VIN_RENAULT_MODEL_CODES = {
+  RJA: 'Clio', RJB: 'Captur', RJL: 'Arkana', RFB: 'Megane',
+  RCB: 'Megane E-Tech', RFE: 'Kadjar', RHN: 'Austral',
+  RFC: 'Espace', RZG: 'Koleos',
+};
+const VIN_YEAR_CODE_MAKES = new Set([
+  'Volkswagen', 'Audi', 'Škoda', 'Seat', 'Cupra', 'Opel', 'Fiat', 'BMW',
+  'Mercedes-Benz', 'Volvo', 'Toyota', 'Honda', 'Nissan', 'Hyundai',
+  'Kia', 'Porsche', 'Jaguar', 'Land Rover', 'Alfa Romeo', 'Dacia',
+]);
+export function vinStructureDecode(vin) {
+  const clean = String(vin ?? '').trim().toUpperCase();
+  if (clean.length !== 17) return { make: null, model: null, year: null };
+  let make = VIN_WMI_MAKES[clean.slice(0, 3)] || null;
+  let model = null;
+  const typeCode = clean.slice(6, 8);
+  // KL/KH nosza i Seat, i Cupra — marke zmienia tylko kod wylacznie
+  // Cupry (KM/K1/KR/57), inaczej Seat Leon robilby sie Cupra.
+  if (make === 'Seat' && ['KM', 'K1', 'KR', '57'].includes(typeCode)) {
+    make = 'Cupra';
+    model = VIN_VAG_MODEL_CODES.Cupra[typeCode];
+  } else if (make && VIN_VAG_MODEL_CODES[make]?.[typeCode]) {
+    model = VIN_VAG_MODEL_CODES[make][typeCode];
+    if (make === 'Seat' && typeCode === '5F')
+      model = /[0-9]/.test(clean[10]) ? 'Ateca' : 'Leon';
+  } else if (make === 'Renault') {
+    model = VIN_RENAULT_MODEL_CODES[clean.slice(3, 6)] || null;
+  } else if (make === 'Opel') {
+    model = vinOpelModel(clean);
+  }
+  let year = null;
+  if (make && VIN_YEAR_CODE_MAKES.has(make)) {
+    const idx = 'ABCDEFGHJKLMNPRSTVWXY123456789'.indexOf(clean[9]);
+    if (idx >= 0) {
+      year = (/[A-Z]/.test(clean[6]) ? 2010 : 1980) + idx;
+      if (year > new Date().getFullYear() + 1) year -= 30;
+    }
+  }
+  return { make, model, year };
+}
 export function vinPrompt(vin, known = {}) {
   const wmiMake = VIN_WMI_MAKES[String(vin).slice(0, 3).toUpperCase()] || null;
   const knownMake = vinNormMake(known.make) || null;
@@ -889,7 +960,8 @@ export function validateVinResult(raw, vin = '', known = {}) {
   let make = knownMake || wmiMake || vinNormMake(clean(raw?.make, 40)) || null;
   // Sam VIN Opla koduje model (ZCF = Vectra) — deterministyczny kod
   // wygrywa z AI, dowód/Aztec wygrywa ze wszystkim.
-  let model = knownModel || vinOpelModel(vin) || clean(raw?.model, 60);
+  const structure = vinStructureDecode(vin);
+  let model = knownModel || structure.model || clean(raw?.model, 60);
   let variants = Array.isArray(raw?.engineVariants) ? raw.engineVariants.slice(0, 12)
     .map((v) => ({ engine: clean(v?.engine, 60), fuel: clean(v?.fuel, 30) }))
     .filter((v) => v.engine) : [];
@@ -923,7 +995,7 @@ export function validateVinResult(raw, vin = '', known = {}) {
   return {
     make,
     model,
-    year: Number.isFinite(year) && year >= 1980 && year <= new Date().getFullYear() + 1 ? year : null,
+    year: Number.isFinite(year) && year >= 1980 && year <= new Date().getFullYear() + 1 ? year : structure.year,
     engineVariants: variants,
     uncertain,
   };
@@ -1932,6 +2004,15 @@ export const server = http.createServer(async (req, res) => {
       const aiError = String(e?.message || 'ai_error').replace(/[^a-z0-9_]/gi, '').slice(0, 40);
       console.error(JSON.stringify({ t: new Date().toISOString(), path, aiError,
         geminiError: e?.geminiError, cloudflareError: e?.cloudflareError }));
+      // AI padlo (limit/timeout), ale struktura VIN / dowod znaja auto:
+      // zwracamy rozpoznanie deterministyczne zamiast bledu — inaczej
+      // APK pokazuje tylko marke i rok (Michal 2026-12-26 16:54).
+      const fallback = validateVinResult(
+        { make: null, model: null, year: null, engineVariants: [], uncertain: [] },
+        vin, known);
+      if (fallback.make && fallback.model)
+        return done(200, { ok: true, result: fallback, stored: false,
+          model: 'vin-structure', provider: 'deterministic', aiUnavailable: true });
       return done(502, { error: 'ai_unavailable', aiError,
         ...(e?.geminiError ? { geminiError: e.geminiError } : {}),
         ...(e?.cloudflareError ? { cloudflareError: e.cloudflareError } : {}) });
