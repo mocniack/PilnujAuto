@@ -89,6 +89,17 @@ export const SCAN_TYPES = {
       'Gdy zdjęcia nie da się przypisać (ciemne, nieostre, sam fragment rdzy bez kształtu elementu), element nie-widac i confidence niska.',
     ].join(' '),
   },
+  'element-state': {
+    label: 'Ocena aktualnego stanu elementu auta ze zdjęcia',
+    fields: 'visible (true/false), verdict (jedna z: ok, wkrotce, wymien, nie-widac), summary, recommendation',
+    extra: [
+      'To zdjęcie AKTUALNEGO STANU elementu auta (np. pasek osprzętu, pasek rozrządu, opona, klocek hamulcowy, akumulator, filtr, zbiorniczek płynu), a NIE naklejka, kartka serwisowa ani dokument. Nie odczytuj dat, przebiegów ani numerów polis i nie pisz o naklejce kontrolnej na szybie ani o polisie sprawcy.',
+      'Nazwę ocenianego elementu podaje kontekst zapytania. Oceń wyłącznie to, co faktycznie widać na zdjęciu: zużycie, pęknięcia, przetarcia, nalot, wycieki, poziom płynu, stan bieżnika, korozję styków itp. — zależnie od elementu.',
+      'visible=false i verdict nie-widac tylko, gdy elementu nie widać, widać inny element albo zdjęcie jest nieostre/ciemne; wtedy w summary napisz po polsku, co widać, a w recommendation, jak zrobić dobre zdjęcie tego elementu z bliska.',
+      'Gdy element widać: verdict ok = stan dobry, element nadaje się do dalszej jazdy/użytkowania; wkrotce = widać zużycie, wymianę/kontrolę zaplanuj wkrótce; wymien = element nadaje się do wymiany teraz (np. głębokie pęknięcia paska, bieżnik na granicy, klocek prawie bez materiału, mocny wyciek).',
+      'summary 1-2 zdania poprawną polszczyzną, co konkretnie widać. recommendation konkretny następny krok prostym językiem. Nie strasz i nie bagatelizuj; nie zgaduj stanu miejsc spoza kadru ani daty ostatniej wymiany.',
+    ].join(' '),
+  },
   corrosion: {
     label: 'Ocena korozji elementu auta ze zdjęcia',
     fields: 'visible (true/false), severity (jedna z: brak, nalot, zaawansowana, dziury, nie-widac), summary, recommendation',
@@ -135,7 +146,7 @@ export const SCAN_TYPES = {
   },
 };
 
-export function buildPrompt(type) {
+export function buildPrompt(type, context = '') {
   const spec = SCAN_TYPES[type];
   return [
     'Jesteś precyzyjnym odczytem dokumentów samochodowych dla aplikacji PilnujAuto.',
@@ -143,6 +154,7 @@ export function buildPrompt(type) {
     `Zwróć wyłącznie JSON o polach: ${spec.fields}, uncertain: [nazwy pól niepewnych], notes: [krótkie uwagi po polsku].`,
     'Nigdy nie zgaduj ani nie uzupełniaj z wiedzy o aucie. Pole nieobecne albo nieczytelne = null i nazwa pola w uncertain. Pole widoczne, ale wątpliwe co do znaku: zwróć odczytaną wartość i dodaj nazwę pola do uncertain, żeby użytkownik sprawdził ją z dokumentem (wyjątek: polisa sprawcy — tam wątpliwy numer zawsze null).',
     spec.extra,
+    context ? `Kontekst zapytania: ${context}` : '',
     'Nie zwracaj żadnego tekstu poza JSON.',
   ].join('\n');
 }

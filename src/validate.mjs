@@ -217,6 +217,19 @@ export function validateResult(type, raw) {
       .sort((a, b) => a.date.localeCompare(b.date))
       .slice(0, 60);
   }
+  if (type === 'element-state') {
+    // Ocena stanu elementu: werdykt tylko z listy, teksty przycinane;
+    // brak elementu na zdjęciu = nie-widac, nigdy zgadywanie wymiany.
+    out.visible = out.visible === true;
+    if (!out.visible || !['ok', 'wkrotce', 'wymien'].includes(out.verdict)) {
+      out.verdict = 'nie-widac';
+      out.visible = false;
+    }
+    out.summary = typeof out.summary === 'string' ? out.summary.slice(0, 1000) : '';
+    out.recommendation = typeof out.recommendation === 'string'
+      ? out.recommendation.slice(0, 1000) : '';
+    delete out.policyNumber; delete out.serviceDate; delete out.nextDate;
+  }
   out.uncertain = [...uncertain];
   if (!Array.isArray(out.notes)) out.notes = [];
   return out;

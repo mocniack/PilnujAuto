@@ -325,7 +325,7 @@ export function parseAiJson(text) {
   throw new Error('ai_bad_json');
 }
 
-async function callGeminiOnce(model, type, mimeType, imageBase64) {
+async function callGeminiOnce(model, type, mimeType, imageBase64, context = '') {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 45_000);
@@ -336,7 +336,7 @@ async function callGeminiOnce(model, type, mimeType, imageBase64) {
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
       body: JSON.stringify({
         contents: [{ parts: [
-          { text: buildPrompt(type) },
+          { text: buildPrompt(type, context) },
           { inline_data: { mime_type: mimeType, data: imageBase64 } },
         ] }],
         // Bez temperature/topP/topK: modele Gemini 3.x je ignorują
@@ -368,11 +368,11 @@ async function callGeminiOnce(model, type, mimeType, imageBase64) {
 const geminiModelFallback = (e) =>
   [404, 429, 503].includes(e?.status) || e?.message === 'ai_bad_json';
 
-async function callGemini(type, mimeType, imageBase64) {
+async function callGemini(type, mimeType, imageBase64, context = '') {
   let firstError;
   for (const model of modelsFor(type)) {
     try {
-      const result = await callGeminiOnce(model, type, mimeType, imageBase64);
+      const result = await callGeminiOnce(model, type, mimeType, imageBase64, context);
       return { result, model };
     } catch (e) {
       if (!firstError) firstError = e;
@@ -459,7 +459,8 @@ function cloudflareResponseText(data) {
   return '';
 }
 
-export async function callCloudflare(type, mimeType, imageBase64, deps = {}) {
+export async function callCloudflare(type, mimeType, imageBase64, context = '', deps = {}) {
+  if (context && typeof context === 'object') { deps = context; context = ''; }
   const sleep = deps.sleep || ((ms) => new Promise((r) => setTimeout(r, ms)));
   const primaryModel = cloudflareModelFor(type);
   // Kolejność prób: model właściwy dla typu, przy 429/503 ponowienie
@@ -472,7 +473,7 @@ export async function callCloudflare(type, mimeType, imageBase64, deps = {}) {
   for (let i = 0; i < models.length; i += 1) {
     const model = models[i];
     try {
-      return await callCloudflareModel(model, type, mimeType, imageBase64);
+      return await callCloudflareModel(model, type, mimeType, imageBase64, context);
     } catch (e) {
       if (!firstError) firstError = e;
       const status = e?.status || Number(String(e?.message || '').replace('ai_http_', '')) || 0;
@@ -488,10 +489,10 @@ export async function callCloudflare(type, mimeType, imageBase64, deps = {}) {
   throw firstError;
 }
 
-async function callCloudflareModel(model, type, mimeType, imageBase64) {
+async function callCloudflareModel(model, type, mimeType, imageBase64, context = '') {
   const isQwen = /qwen/i.test(model);
   const attempt = async (strictJsonRetry) => {
-    const prompt = buildPrompt(type) + (strictJsonRetry
+    const prompt = buildPrompt(type, context) + (strictJsonRetry
       ? '\nPOPRZEDNIA ODPOWIEDŹ NIE BYŁA POPRAWNYM JSON. Zwróć WYŁĄCZNIE jeden kompletny obiekt JSON: bez <think>, bez markdown, bez komentarza przed i po. Zacznij od znaku { i skończ na znaku }. Nie zgaduj danych — pola nieczytelne nadal null i uncertain.'
       : '');
     const data = await cloudflareRequest(model, {
@@ -547,9 +548,9 @@ async function groqRequest(model, messages, timeoutMs, maxTokens) {
   } finally { clearTimeout(timer); }
 }
 
-export async function callGroq(type, mimeType, imageBase64) {
+export async function callGroq(type, mimeType, imageBase64, context = '') {
   const attempt = (strict) => groqRequest(GROQ_MODEL_VISION, [{ role: 'user', content: [
-    { type: 'text', text: buildPrompt(type) + (strict
+    { type: 'text', text: buildPrompt(type, context) + (strict
       ? '\nPOPRZEDNIA ODPOWIEDŹ NIE BYŁA POPRAWNYM JSON. Zwróć WYŁĄCZNIE jeden kompletny obiekt JSON, bez markdown i komentarza. Nie zgaduj danych — pola nieczytelne null i uncertain.'
       : '') },
     { type: 'image_url', image_url: { url: `data:${mimeType};base64,${imageBase64}` } },
@@ -568,7 +569,8 @@ export async function callGroq(type, mimeType, imageBase64) {
 // Cloudflare nie przyjmują PDF, więc dla PDF zapasu nie ma. Bez klucza
 // Gemini głównym zostaje Cloudflare, jak przed przełączeniem; bez
 // Cloudflare działa samo Gemini.
-export async function callAi(type, mimeType, imageBase64, deps = {}) {
+export async function callAi(type, mimeType, imageBase64, context = '', deps = {}) {
+  if (context && typeof context === 'object') { deps = context; context = ''; }
   const useCloudflare = deps.cloudflareConfigured ?? cloudflareConfigured();
   const geminiReady = deps.geminiConfigured ?? geminiConfigured();
   const useGroq = deps.groqConfigured ?? groqConfigured();
@@ -585,7 +587,7 @@ export async function callAi(type, mimeType, imageBase64, deps = {}) {
   let primaryError = null;
   for (const provider of order) {
     try {
-      const { result, model } = await runners[provider](type, mimeType, imageBase64);
+      const { result, model } = await runners[provider](type, mimeType, imageBase64, context);
       if (!primaryError) return { result, model, provider };
       return { result, model, provider, fallbackFrom: order[0],
         fallbackError: primaryError.code,
@@ -1838,6 +1840,11 @@ export const server = http.createServer(async (req, res) => {
     return done(400, { error: 'bad_mime' });
   }
   const imageBase64 = String(payload.imageBase64 || '');
+  // Kontekst tylko dla oceny stanu elementu: nazwa elementu z aplikacji
+  // (np. „pasek osprzętu”), bez danych klienta; czyszczony i przycinany.
+  const scanContext = type === 'element-state'
+    ? String(payload.context || '').replace(/[^\p{L}\p{N} .,:;()\/-]/gu, ' ').slice(0, 200)
+    : '';
   if (imageBase64.length < 100) return done(400, { error: 'no_image' });
 
   try {
@@ -1845,7 +1852,7 @@ export const server = http.createServer(async (req, res) => {
       ? { result: { uncertain: [], notes: ['Tryb testowy MOCK_AI — brak prawdziwego odczytu.'] },
           model: primaryProvider() === 'gemini' ? modelFor(type) : cloudflareModelFor(type),
           provider: primaryProvider() }
-      : await callAi(type, mimeType, imageBase64);
+      : await callAi(type, mimeType, imageBase64, scanContext);
     const result = validateResult(type, raw);
     return done(200, { ok: true, type, result, stored: false, model, provider,
       ...(fallbackFrom ? { fallbackFrom, fallbackError } : {}) });
