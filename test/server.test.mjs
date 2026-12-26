@@ -1378,3 +1378,414 @@ test('asystent panelu: panelContext z calym raportem trafia do promptu bez VIN',
   assert.ok(prompt.includes('nie twierdź, że danych brakuje'));
   assert.ok(prompt.includes('maksymalnie 1200 znaków'));
 });
+
+test('5.66 trasa TomTom z ruchem, zapas OSRM i health', async () => {
+  const { planRoute, parseTomTomRoute, parseOsrmRoute, _resetRouteCacheForTests } =
+    await import('../src/tomtomRoute.mjs');
+  const tt = parseTomTomRoute({ routes: [{ summary: {
+    lengthInMeters: 295432, travelTimeInSeconds: 11400, trafficDelayInSeconds: 900 },
+    legs: [{ points: [{ latitude: 52.23, longitude: 21.01 }, { latitude: 50.06, longitude: 19.94 }] }] }] });
+  assert.equal(tt.provider, 'tomtom');
+  assert.equal(tt.distanceKm, 295.4);
+  assert.equal(tt.durationMin, 190);
+  assert.equal(tt.trafficDelayMin, 15);
+  assert.equal(tt.points.length, 2);
+  const osrm = parseOsrmRoute({ routes: [{ distance: 10000, duration: 900,
+    geometry: { coordinates: [[21.01, 52.23], [19.94, 50.06]] } }] });
+  assert.equal(osrm.provider, 'osrm');
+  assert.equal(osrm.traffic, false);
+  _resetRouteCacheForTests();
+  let calls = 0;
+  const fallback = await planRoute({
+    from: { lat: 52.23, lon: 21.01 }, to: { lat: 50.06, lon: 19.94 },
+    apiKey: 'test-key',
+    fetchImpl: async (url) => {
+      calls += 1;
+      if (String(url).includes('api.tomtom.com')) return { ok: false, status: 429, json: async () => ({}) };
+      return { ok: true, status: 200, json: async () => ({ routes: [{ distance: 295432, duration: 10620,
+        geometry: { coordinates: [[21.01, 52.23], [19.94, 50.06]] } }] }) };
+    },
+  });
+  assert.equal(fallback.provider, 'osrm');
+  assert.equal(fallback.fallbackFrom, 'tomtom');
+  assert.equal(calls, 2);
+  const bad = await fetch(base + '/v1/route', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-PilnujAuto-Install': 'inst-test-1234567890' },
+    body: JSON.stringify({ from: {}, to: {} }) });
+  assert.equal(bad.status, 400);
+  const h = await (await fetch(base + '/health')).json();
+  assert.equal(h.routePlanner, true);
+  assert.equal(typeof h.tomtomConfigured, 'boolean');
+});
+
+test('5.67 ocena korozji: prog bez dziur nie oznacza auta niejezdnego', async () => {
+  const { SCAN_TYPES } = await import('../src/prompts.mjs');
+  const extra = SCAN_TYPES.corrosion.extra;
+  assert.match(extra, /jedna spróchniała część progu/);
+  assert.match(extra, /NIE oznacza auta niejezdnego/);
+  assert.match(extra, /tylko przy dziurach na wylot w elementach nośnych/);
+});
+
+test('5.70 warsztaty EXPERT z ocenami Google: parsowanie, brak klucza, walidacja, health', async () => {
+  const { fetchGoogleWorkshops, parseGoogleWorkshops, _resetGoogleUsageForTests } =
+    await import('../src/googleWorkshops.mjs');
+  const parsed = parseGoogleWorkshops({ places: [
+    { id: 'a', displayName: { text: 'Warsztat Słaby' }, formattedAddress: 'ul. A 1, Warszawa',
+      location: { latitude: 52.24, longitude: 21.02 }, rating: 3.9, userRatingCount: 40,
+      businessStatus: 'OPERATIONAL' },
+    { id: 'b', displayName: { text: 'Warsztat Dobry' }, formattedAddress: 'ul. B 2, Warszawa',
+      location: { latitude: 52.25, longitude: 21.03 }, rating: 4.8, userRatingCount: 512,
+      nationalPhoneNumber: '600 100 200', googleMapsUri: 'https://maps.google.com/?cid=1',
+      regularOpeningHours: { openNow: true, weekdayDescriptions: ['poniedziałek: 08:00–17:00'] },
+      currentOpeningHours: { openNow: true },
+      businessStatus: 'OPERATIONAL' },
+    { id: 'c', displayName: { text: 'Zamknięty' },
+      location: { latitude: 52.25, longitude: 21.03 }, rating: 5, userRatingCount: 9,
+      businessStatus: 'CLOSED_PERMANENTLY' },
+  ] }, { lat: 52.23, lon: 21.01 });
+  assert.equal(parsed.length, 2);
+  assert.equal(parsed[0].name, 'Warsztat Dobry');
+  assert.equal(parsed[0].rating, 4.8);
+  assert.equal(parsed[0].userRatingCount, 512);
+  assert.ok(parsed[0].distanceKm > 0);
+  // Bez klucza: configured:false, bez wołania Google i bez zgadywania ocen.
+  _resetGoogleUsageForTests();
+  let calls = 0;
+  const noKey = await fetchGoogleWorkshops({
+    lat: 52.23, lon: 21.01, radiusKm: 10, apiKey: '',
+    fetchImpl: async () => { calls += 1; throw new Error('nie wolno wołać'); },
+  });
+  assert.equal(noKey.configured, false);
+  assert.deepEqual(noKey.workshops, []);
+  assert.equal(calls, 0);
+  // Z kluczem testowym: jedno zapytanie Nearby Search z maską pól oceny.
+  let seenMask = '';
+  let seenBody = null;
+  const withKey = await fetchGoogleWorkshops({
+    lat: 52.23, lon: 21.01, radiusKm: 10, apiKey: 'test-key',
+    fetchImpl: async (url, opts) => {
+      seenMask = opts.headers['X-Goog-FieldMask'];
+      seenBody = JSON.parse(opts.body);
+      assert.ok(String(url).includes('places:searchNearby'));
+      return { ok: true, status: 200, json: async () => ({ places: [
+        { id: 'b', displayName: { text: 'Warsztat Dobry' },
+          location: { latitude: 52.25, longitude: 21.03 },
+          rating: 4.8, userRatingCount: 512, businessStatus: 'OPERATIONAL' },
+      ] }) };
+    },
+  });
+  assert.equal(withKey.configured, true);
+  assert.equal(withKey.workshops[0].rating, 4.8);
+  assert.match(seenMask, /places\.rating/);
+  assert.match(seenMask, /places\.userRatingCount/);
+  assert.match(seenMask, /places\.regularOpeningHours/);
+  assert.equal(parsed[0].openNow, true);
+  assert.match(parsed[0].openingHours, /08:00/);
+  assert.deepEqual(seenBody.includedTypes, ['car_repair']);
+  await assert.rejects(
+    fetchGoogleWorkshops({ lat: 'x', lon: 21, apiKey: 'test-key' }),
+    (e) => e.code === 'bad_coords');
+  const bad = await fetch(base + '/v1/google-workshops', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-PilnujAuto-Install': 'inst-test-1234567890' },
+    body: JSON.stringify({ lat: 'x', lon: 'y' }) });
+  assert.equal(bad.status, 400);
+  const h = await (await fetch(base + '/health')).json();
+  assert.equal(h.googleWorkshops, true);
+  assert.equal(typeof h.googlePlacesConfigured, 'boolean');
+});
+
+test('asystent instrukcji: polski prompt bez canDrive i fragmenty instrukcji z linka', () => {
+  const input = sanitizeDiagnosisChatInput({
+    history: [{ role: 'user', text: 'Widzisz instrukcje auta? Gdzie sprawdza się poziom oleju?' }],
+    panel: 'instrukcja-obslugi', panelLabel: 'Instrukcja obsługi',
+    panelTask: 'Odpowiadaj na podstawie instrukcji.',
+    panelContext: 'Instrukcja obsługi zapisana przy aucie: link użytkownika. Fragmenty instrukcji: bagnet oleju, olej 0W-20.',
+    make: 'Toyota', model: 'Yaris', year: 2013, photoCount: 0, expertUnlocked: true,
+  });
+  const prompt = diagnosisChatPrompt(input);
+  assert.ok(prompt.includes('poprawną polszczyzną'));
+  assert.ok(prompt.includes('powinieneś'));
+  assert.ok(prompt.includes('fragmenty instrukcji obsługi zapisanej przy aucie z linka użytkownika'));
+  assert.ok(prompt.includes('bagnet oleju'));
+  assert.ok(!prompt.includes('według oceny canDrive'));
+  assert.ok(!prompt.includes('Stwórz kosztorys z tej diagnozy'));
+  const cleaned = validateDiagnosisChatResult(
+    { reply: 'Powinnoś sprawdzić ocenę canDrive.', action: 'none', question: null }, input);
+  assert.ok(cleaned.reply.includes('powinieneś'));
+  assert.ok(!cleaned.reply.includes('canDrive'));
+  assert.ok(!/powinnoś/i.test(cleaned.reply));
+});
+
+test('ocena stanu elementu: prompt bez naklejki i walidacja werdyktu', async () => {
+  const { buildPrompt, SCAN_TYPES } = await import('../src/prompts.mjs');
+  assert.ok(SCAN_TYPES['element-state']);
+  const prompt = buildPrompt('element-state', 'Zdjęcie aktualnego stanu elementu: Wymiana paska osprzętu');
+  assert.ok(prompt.includes('AKTUALNEGO STANU'));
+  assert.ok(prompt.includes('Wymiana paska osprzętu'));
+  assert.ok(prompt.includes('nie pisz o naklejce kontrolnej na szybie ani o polisie sprawcy'));
+  const ok = validateResult('element-state', {
+    visible: true, verdict: 'wymien',
+    summary: 'Na pasku widać głębokie pęknięcia.', recommendation: 'Wymień pasek.',
+    policyNumber: '123', uncertain: [], notes: [],
+  });
+  assert.equal(ok.verdict, 'wymien');
+  assert.equal(ok.policyNumber, undefined);
+  const bad = validateResult('element-state', {
+    visible: false, verdict: 'wymien', summary: 'x', recommendation: 'y',
+    uncertain: [], notes: [],
+  });
+  assert.equal(bad.verdict, 'nie-widac');
+  assert.equal(bad.visible, false);
+});
+
+test('komunikaty skanu bez nazw pol z kodu (Michal 2026-12-26)', async () => {
+  const { buildPrompt } = await import('../src/prompts.mjs');
+  const prompt = buildPrompt('element-sticker', 'Wymiana paska osprzętu');
+  assert.ok(prompt.includes('nigdy nie wpisuj do nich nazw pól z kodu'));
+  const out = validateResult('element-sticker', {
+    serviceDate: null, mileageKm: null, nextMileageKm: null, nextDate: null,
+    detail: null,
+    uncertain: ['serviceDate', 'mileageKm', 'nextMileageKm', 'nextDate', 'detail'],
+    notes: ['Brakuje serviceDate, mileageKm, nextMileageKm, nextDate i detail.'],
+  });
+  const text = out.notes.join(' ');
+  for (const f of ['serviceDate', 'mileageKm', 'nextMileageKm', 'nextDate', 'detail']) {
+    assert.ok(!text.includes(f), f);
+  }
+  assert.ok(text.includes('data wymiany'));
+  assert.ok(text.includes('data następnej wymiany'));
+  const state = validateResult('element-state', {
+    visible: true, verdict: 'wymien',
+    summary: 'Pasek do wymiany, detail widać na zdjęciu.',
+    recommendation: 'Wymień pasek.', uncertain: [], notes: [],
+  });
+  assert.ok(!state.summary.includes('detail'));
+});
+
+test('5.79 mapa Google pod pinezki: walidacja, brak klucza, obraz, route', async () => {
+  const { fetchGoogleWorkshopMap, _resetGoogleUsageForTests } =
+    await import('../src/googleWorkshops.mjs');
+  _resetGoogleUsageForTests();
+  await assert.rejects(
+    fetchGoogleWorkshopMap({ lat: 'x', lon: 21, apiKey: 'test-key' }),
+    (e) => e.code === 'bad_coords');
+  await assert.rejects(
+    fetchGoogleWorkshopMap({ lat: 52.23, lon: 21.01, zoom: 99, apiKey: 'test-key' }),
+    (e) => e.code === 'bad_coords');
+  let calls = 0;
+  await assert.rejects(
+    fetchGoogleWorkshopMap({
+      lat: 52.23, lon: 21.01, apiKey: '',
+      fetchImpl: async () => { calls += 1; throw new Error('nie wolno wołać'); },
+    }),
+    (e) => e.code === 'not_configured');
+  assert.equal(calls, 0);
+  let seenUrl = '';
+  const img = await fetchGoogleWorkshopMap({
+    lat: 52.23, lon: 21.01, zoom: 12, width: 400, height: 400,
+    apiKey: 'test-key',
+    fetchImpl: async (url) => {
+      seenUrl = String(url);
+      return {
+        ok: true, status: 200,
+        headers: { get: () => 'image/png' },
+        arrayBuffer: async () => new Uint8Array([137, 80, 78, 71]).buffer,
+      };
+    },
+  });
+  assert.ok(seenUrl.includes('maps.googleapis.com/maps/api/staticmap'));
+  assert.ok(seenUrl.includes('center=52.23%2C21.01'));
+  assert.equal(img.contentType, 'image/png');
+  assert.equal(img.body.length, 4);
+  const bad = await fetch(base + '/v1/google-workshops-map', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-PilnujAuto-Install': 'inst-test-1234567890' },
+    body: JSON.stringify({ lat: 'x', lon: 'y' }) });
+  assert.equal(bad.status, 400);
+  const h = await (await fetch(base + '/health')).json();
+  assert.equal(h.googleWorkshopMap, true);
+});
+
+test('5.82 ulubiony warsztat: wyszukiwanie po wpisanych danych, walidacja, health', async () => {
+  const { searchWorkshopContact, scoreWorkshopContact, _resetGoogleUsageForTests } =
+    await import('../src/googleWorkshops.mjs');
+  _resetGoogleUsageForTests();
+  await assert.rejects(
+    searchWorkshopContact({ name: '', city: 'Warszawa', apiKey: 'test-key' }),
+    (e) => e.code === 'bad_query');
+  let calls = 0;
+  const noKey = await searchWorkshopContact({
+    name: 'Auto-blak', city: 'Warszawa', apiKey: '',
+    fetchImpl: async () => { calls += 1; throw new Error('nie wolno wołać'); },
+  });
+  assert.equal(noKey.configured, false);
+  assert.equal(noKey.found, false);
+  assert.equal(calls, 0);
+  // Zapytanie Text Search zawiera wszystkie wpisane dane.
+  let seenBody = null;
+  let seenMask = '';
+  const found = await searchWorkshopContact({
+    make: 'Toyota', name: 'Auto-blak', phone: '600 100 200',
+    website: 'www.auto-blak.pl', city: 'Warszawa', kind: 'warsztat',
+    apiKey: 'test-key',
+    fetchImpl: async (url, opts) => {
+      assert.ok(String(url).includes('places:searchText'));
+      seenBody = JSON.parse(opts.body);
+      seenMask = opts.headers['X-Goog-FieldMask'];
+      return { ok: true, status: 200, json: async () => ({ places: [
+        { id: 'x', displayName: { text: 'Auto-blak Serwis' },
+          formattedAddress: 'ul. Przykładowa 10, 00-001 Warszawa, Polska',
+          addressComponents: [
+            { longText: '10', types: ['street_number'] },
+            { longText: 'ul. Przykładowa', types: ['route'] },
+            { longText: 'Warszawa', types: ['locality'] },
+            { longText: '00-001', types: ['postal_code'] },
+          ],
+          nationalPhoneNumber: '600 100 200',
+          websiteUri: 'https://auto-blak.pl/',
+          googleMapsUri: 'https://maps.google.com/?cid=9',
+          businessStatus: 'OPERATIONAL' },
+        { id: 'y', displayName: { text: 'Inny Warsztat' },
+          formattedAddress: 'ul. Obca 1, Kraków',
+          addressComponents: [{ longText: 'Kraków', types: ['locality'] }],
+          businessStatus: 'OPERATIONAL' },
+      ] }) };
+    },
+  });
+  assert.match(seenBody.textQuery, /Auto-blak/);
+  assert.match(seenBody.textQuery, /Warszawa/);
+  // Michal 2026-12-26 11:11: wyszukiwanie po nazwie w Google —
+  // telefon i strona wzmacniaja dopasowanie, nie zapytanie.
+  assert.doesNotMatch(seenBody.textQuery, /600 100 200/);
+  assert.doesNotMatch(seenBody.textQuery, /auto-blak\.pl/);
+  assert.match(seenMask, /places\.addressComponents/);
+  assert.equal(found.found, true);
+  assert.equal(found.asoName, 'Auto-blak Serwis');
+  assert.equal(found.asoAddress, 'ul. Przykładowa 10');
+  assert.equal(found.city, 'Warszawa');
+  assert.equal(found.postalCode, '00-001');
+  assert.equal(found.asoPhone, '600 100 200');
+  assert.match(found.note, /po nazwie/);
+  // Słabe dopasowanie: found:false, bez zgadywania cudzego warsztatu.
+  const weak = await searchWorkshopContact({
+    name: 'Auto-blak', city: 'Warszawa', kind: 'warsztat', apiKey: 'test-key',
+    fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ places: [
+      { id: 'z', displayName: { text: 'Zupełnie Inny Serwis' },
+        formattedAddress: 'ul. Obca 2, Gdańsk',
+        addressComponents: [{ longText: 'Gdańsk', types: ['locality'] }],
+        businessStatus: 'OPERATIONAL' },
+    ] }) }),
+  });
+  assert.equal(weak.found, false);
+  assert.equal(weak.asoName, null);
+  assert.ok(scoreWorkshopContact(
+    { name: 'Auto-blak', city: 'Warszawa', phone: '', website: '' },
+    { name: 'Auto-blak', city: 'Warszawa', phone: '', website: '' }).score >= 45);
+  const bad = await fetch(base + '/v1/workshop-contact', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-PilnujAuto-Install': 'inst-test-1234567890' },
+    body: JSON.stringify({ name: '', city: 'Warszawa' }) });
+  assert.equal(bad.status, 400);
+  assert.equal((await bad.json()).error, 'bad_query');
+  const h = await (await fetch(base + '/health')).json();
+  assert.equal(h.workshopContact, true);
+});
+
+test('5.85 warsztat po nazwie w Google: lista podobnych nazw do wyboru', async () => {
+  const { searchWorkshopContact, scoreWorkshopContact, _resetGoogleUsageForTests } =
+    await import('../src/googleWorkshops.mjs');
+  _resetGoogleUsageForTests();
+  const branch = (name, route, phone) => ({
+    displayName: { text: name },
+    formattedAddress: `${route} 1, 03-808 Warszawa, Polska`,
+    addressComponents: [
+      { longText: '1', types: ['street_number'] },
+      { longText: route, types: ['route'] },
+      { longText: 'Warszawa', types: ['locality'] },
+      { longText: '03-808', types: ['postal_code'] },
+    ],
+    nationalPhoneNumber: phone,
+    websiteUri: 'https://auto-blak.pl/',
+    googleMapsUri: 'https://maps.google.com/?cid=1',
+    businessStatus: 'OPERATIONAL',
+  });
+  const branches = [
+    branch('Auto-blak Farbiarska', 'ul. Farbiarska', '22 111 22 33'),
+    branch('Auto-blak Modlińska', 'ul. Modlińska', '22 444 55 66'),
+    branch('Auto-blak Połczyńska', 'ul. Połczyńska', '22 777 88 99'),
+  ];
+  const fetchImpl = async () => ({ ok: true, status: 200,
+    json: async () => ({ places: branches }) });
+  // Kilka oddzialow tej samej nazwy: lista do wyboru, bez zgadywania.
+  const ambiguous = await searchWorkshopContact({
+    name: 'Auto-blak', city: 'Warszawa', kind: 'warsztat',
+    apiKey: 'test-key', fetchImpl,
+  });
+  assert.equal(ambiguous.found, false);
+  assert.equal(ambiguous.ambiguous, true);
+  assert.equal(ambiguous.candidates.length, 3);
+  assert.equal(ambiguous.candidates[0].asoName, 'Auto-blak Farbiarska');
+  assert.match(ambiguous.note, /wybierz z listy/);
+  // Subdomena oddzialu (z literowka) wskazuje wlasciwy oddzial.
+  const picked = await searchWorkshopContact({
+    name: 'Auto-blak', website: 'Fsrbiarska.auto-blak.pl',
+    city: 'Warszawa', kind: 'warsztat', apiKey: 'test-key', fetchImpl,
+  });
+  assert.equal(picked.found, true);
+  assert.equal(picked.asoName, 'Auto-blak Farbiarska');
+  // Kazdy warsztat, nie tylko Auto-blak: nazwa generyczna tez dziala.
+  const generic = scoreWorkshopContact(
+    { name: 'Auto Serwis', city: 'Łódź', phone: '', website: '', address: '' },
+    { name: 'Auto Serwis', city: 'Łódź', phone: '', website: '' });
+  assert.ok(generic.nameScore >= 0.5 && generic.score >= 45);
+  // Strona oddzialu i glowna to ta sama domena; portal spolecznosciowy nie.
+  assert.equal(scoreWorkshopContact(
+    { name: 'Warsztat Kowalski', city: '', phone: '', website: 'https://kowalski.pl', address: '' },
+    { name: 'Warsztat Kowalski', city: '', phone: '', website: 'oddzial.kowalski.pl' }).websiteMatch, true);
+  assert.equal(scoreWorkshopContact(
+    { name: 'Warsztat Kowalski', city: '', phone: '', website: 'https://facebook.com/inny', address: '' },
+    { name: 'Warsztat Kowalski', city: '', phone: '', website: 'facebook.com/kowalski' }).websiteMatch, false);
+});
+
+test('VIN: Opel Leon odrzucony, Aztec/dowod wygrywa z serwerem VIN', async () => {
+  const { validateVinResult, vinPrompt } = await import('../src/server.mjs');
+  // Zgloszenie Michala 2026-12-26: Vectra z dowodu, serwer zwrocil Leon + TSI/TDI.
+  const bad = validateVinResult(
+    { make: 'Opel', model: 'Leon', year: 2006, uncertain: [],
+      engineVariants: [{ engine: '1.0 TSI 110 KM', fuel: 'Benzyna' },
+        { engine: '2.0 TDI 115 KM', fuel: 'Diesel' }] },
+    'W0L0ZCF3561084492');
+  assert.equal(bad.make, 'Opel');
+  // Sam VIN koduje Vectre (ZCF) — Leon AI odrzucony deterministycznie.
+  assert.equal(bad.model, 'Vectra');
+  assert.deepEqual(bad.engineVariants, []);
+  // Dane z Aztec/dowodu: marka i model zostaja, warianty cudzego auta odpadaja.
+  const known = validateVinResult(
+    { make: 'Seat', model: 'Leon', year: 2006, uncertain: [],
+      engineVariants: [{ engine: '1.0 TSI 110 KM', fuel: 'Benzyna' },
+        { engine: '1.9 CDTI 120 KM', fuel: 'Diesel' }] },
+    'W0L0ZCF3561084492', { make: 'Opel', model: 'Vectra' });
+  assert.equal(known.make, 'Opel');
+  assert.equal(known.model, 'Vectra');
+  assert.deepEqual(known.engineVariants.map((v) => v.engine), ['1.9 CDTI 120 KM']);
+  // Poprawny Leon (Seat) przechodzi, prompt niesie dane z dowodu.
+  const seat = validateVinResult(
+    { make: 'Seat', model: 'Leon', year: 2021, uncertain: [],
+      engineVariants: [{ engine: '1.5 TSI 150 KM', fuel: 'Benzyna' }] },
+    'VSSZZZKLZMR000001');
+  assert.equal(seat.model, 'Leon');
+  assert.equal(seat.engineVariants.length, 1);
+  assert.match(vinPrompt('W0L0ZCF3561084492', { make: 'Opel', model: 'Vectra' }),
+    /Aztec.*pewniejsze|pewniejsze.*Aztec/s);
+});
+
+test('VIN: sam VIN Opla daje poprawny model bez dowodu', async () => {
+  const { validateVinResult, vinOpelModel } = await import('../src/server.mjs');
+  assert.equal(vinOpelModel('W0L0ZCF3561084492'), 'Vectra');
+  assert.equal(vinOpelModel('W0L0AHL4862000001'), 'Astra');
+  assert.equal(vinOpelModel('W0LGM57M0A1000001'), 'Insignia');
+  const out = validateVinResult(
+    { make: 'Opel', model: 'Leon', year: 2006, uncertain: [],
+      engineVariants: [{ engine: '1.9 CDTI 120 KM', fuel: 'Diesel' }] },
+    'W0L0ZCF3561084492');
+  assert.equal(out.model, 'Vectra');
+  assert.deepEqual(out.engineVariants.map((v) => v.engine), ['1.9 CDTI 120 KM']);
+});
