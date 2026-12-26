@@ -139,6 +139,10 @@ await check('Warsztaty EXPERT: oceny Google walidacja bez zużywania puli', asyn
   const h = await get('/health');
   expect(h.body.googleWorkshops === true, 'flaga googleWorkshops wyłączona');
   expect(typeof h.body.googlePlacesConfigured === 'boolean', 'brak flagi googlePlacesConfigured');
+  const badMap = await post('/v1/google-workshops-map', { lat: 'x', lon: 'y' });
+  expect(badMap.status === 400 && badMap.body.error === 'bad_coords',
+    `google-workshops-map walidacja status ${badMap.status} ${badMap.body.error}`);
+  expect(h.body.googleWorkshopMap === true, 'flaga googleWorkshopMap wyłączona');
   return `googlePlacesConfigured=${h.body.googlePlacesConfigured}`;
 });
 await check('Limity: 40 odczytów bazy wiedzy bez odcięcia', async () => {
