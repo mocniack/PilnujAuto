@@ -92,6 +92,22 @@ const GROQ_MODEL = String(process.env.GROQ_MODEL || 'openai/gpt-oss-20b').trim()
 const GROQ_MODEL_STRONG = String(process.env.GROQ_MODEL_STRONG || 'openai/gpt-oss-120b').trim();
 const GROQ_MODEL_VISION = String(process.env.GROQ_MODEL_VISION || 'qwen/qwen3.8-27b').trim();
 const groqConfigured = () => Boolean(GROQ_API_KEY);
+// Czat bot na darmowym DeepSeek (Michał 2026-12-27 00:08: „zmien
+// czat bot na darmowego deepseek”). Oficjalne API DeepSeek nie ma
+// darmowego poziomu (płatne tokeny z przedpłaconego salda), a model
+// DeepSeek na Cloudflare wymaga planu płatnego, więc darmową trasą
+// jest Vaaya: model deepseek/deepseek-v4.1-flash:free, endpoint
+// zgodny z OpenAI, 200 000 tokenów dziennie bez karty. Klucz
+// wymaga konta Vaaya połączonego z kontem GitHub Michała i jest
+// ustawiany wyłącznie jako zmienna środowiskowa na Renderze
+// (DEEPSEEK_API_KEY albo VAAYA_API_KEY) — nigdy w kodzie ani
+// w czacie. Bez klucza czat działa jak dotąd na zapasie
+// Gemini/Groq/Cloudflare; z kluczem DeepSeek odpowiada pierwszy,
+// a zapas przejmuje rozmowę przy jego limicie albo błędzie.
+const DEEPSEEK_API_KEY = String(process.env.DEEPSEEK_API_KEY || process.env.VAAYA_API_KEY || '').trim();
+const DEEPSEEK_BASE_URL = String(process.env.DEEPSEEK_BASE_URL || 'https://vaaya.ai/api/llm/v1').trim().replace(/\/+$/, '');
+const DEEPSEEK_MODEL = String(process.env.DEEPSEEK_MODEL || 'deepseek/deepseek-v4.1-flash:free').trim();
+const deepseekConfigured = () => Boolean(DEEPSEEK_API_KEY);
 const cloudflareModelFor = (type) => (STRONG_TYPES.has(type) ? CLOUDFLARE_MODEL_STRONG : CLOUDFLARE_MODEL);
 // Gemini główne tylko z ustawionym kluczem; bez klucza głównym zostaje
 // Cloudflare, jak przed przełączeniem (2026-12-25).
@@ -550,6 +566,36 @@ async function groqRequest(model, messages, timeoutMs, maxTokens) {
   } finally { clearTimeout(timer); }
 }
 
+// DeepSeek przez darmową trasę Vaaya (API zgodne z OpenAI):
+// POST {DEEPSEEK_BASE_URL}/chat/completions, Bearer klucz z Rendera.
+// Bez response_format — darmowa trasa może go nie przyjmować;
+// prompt i tak żąda wyłącznie JSON, a parseAiJson czyści odpowiedź.
+export async function callDeepSeekText(prompt, timeoutMs = 45_000, maxTokens = 2000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const r = await fetch(`${DEEPSEEK_BASE_URL}/chat/completions`, {
+      method: 'POST', signal: ctrl.signal,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${DEEPSEEK_API_KEY}` },
+      body: JSON.stringify({ model: DEEPSEEK_MODEL,
+        messages: [{ role: 'user', content: prompt }],
+        temperature: 0, max_tokens: maxTokens }),
+    });
+    if (!r.ok) {
+      const err = new Error('ai_http_' + r.status);
+      err.status = r.status;
+      err.detail = await aiErrorDetail(r);
+      throw err;
+    }
+    const data = await r.json().catch(() => null);
+    const content = data?.choices?.[0]?.message?.content;
+    const text = Array.isArray(content)
+      ? content.map((part) => part?.text || '').join('')
+      : String(content || '');
+    return { result: parseAiJson(text), model: DEEPSEEK_MODEL, provider: 'deepseek' };
+  } finally { clearTimeout(timer); }
+}
+
 export async function callGroq(type, mimeType, imageBase64, context = '') {
   const attempt = (strict) => groqRequest(GROQ_MODEL_VISION, [{ role: 'user', content: [
     { type: 'text', text: buildPrompt(type, context) + (strict
@@ -811,6 +857,10 @@ async function callAiTextOnce(prompt, strong = false, attempt = 0, opts = {}) {
   // głównym zostaje Cloudflare. opts.provider wymusza dostawcę
   // (ścieżka zapasu w callAiText).
   const provider = opts.provider || primaryProvider();
+  if (provider === 'deepseek') {
+    return callDeepSeekText(prompt + strict, timeoutMs,
+      (opts.maxTokens ?? (strong ? 3500 : 2000)) + attempt * (opts.maxTokensStep ?? 1000));
+  }
   if (provider === 'groq') {
     const models = [...new Set(strong
       ? [GROQ_MODEL_STRONG, GROQ_MODEL]
@@ -897,8 +947,9 @@ export async function callAiText(prompt, strong = false, deps = {}) {
   const geminiReady = deps.geminiConfigured ?? geminiConfigured();
   const useCloudflare = deps.cloudflareConfigured ?? cloudflareConfigured();
   const useGroq = deps.groqConfigured ?? groqConfigured();
+  const useDeepSeek = deps.deepseekConfigured ?? deepseekConfigured();
   // deps.callOnce (testy): jedna ścieżka bez zapasu, jak dotąd.
-  const configured = { gemini: geminiReady, cloudflare: useCloudflare, groq: useGroq };
+  const configured = { gemini: geminiReady, cloudflare: useCloudflare, groq: useGroq, deepseek: useDeepSeek };
   const order = deps.callOnce ? [null]
     : (opts.providerOrder
       ? opts.providerOrder.filter((provider) => configured[provider])
@@ -908,6 +959,7 @@ export async function callAiText(prompt, strong = false, deps = {}) {
   const onceFor = (provider) => (provider === 'gemini' && deps.callGeminiText)
     || (provider === 'cloudflare' && deps.callCloudflareText)
     || (provider === 'groq' && deps.callGroqText)
+    || (provider === 'deepseek' && deps.callDeepSeekText)
     || deps.callOnce || callAiTextOnce;
   let primaryError = null;
   for (const provider of order) {
@@ -1199,14 +1251,21 @@ export function sanitizeDiagnosisChatInput(payload) {
     // panelu (Terminy, Koszty podróży, Warsztat, Szkoda…).
     panel: cleanIn(payload?.panel, 40),
     panelLabel: cleanIn(payload?.panelLabel, 80),
-    panelTask: cleanIn(payload?.panelTask, 300),
+    panelTask: cleanIn(payload?.panelTask, 800),
     // Dane panelu z telefonu (Michał 2026-12-25: asystent Historii
     // pojazdu ma analizować CAŁY zapisany raport — liczbę rejestracji,
     // zmiany właścicieli, odczyty licznika — a nie twierdzić, że ich
     // nie ma, bo wcześniej dostawał tylko nazwę panelu). Bez VIN
     // i tablicy: aplikacja ich tu nie wkłada, a serwer wycina ciągi
     // wyglądające na VIN, gdyby trafiły do kontekstu.
-    panelContext: cleanIn(payload?.panelContext, 12000)
+    // Kontekst zachowuje podziały linii (fragmenty instrukcji,
+    // raport historii): sklejanie białych znaków robiło z niego
+    // jeden ciąg i asystent odpowiadał ścianą tekstu (zrzuty
+    // Michała 2026-12-27 00:11 po naciśnięciu instrukcji).
+    panelContext: String(payload?.panelContext ?? '')
+      .replace(/\r\n?/g, '\n')
+      .split('\n').map((line) => line.replace(/[ \t]+/g, ' ').trim()).join('\n')
+      .replace(/\n{3,}/g, '\n\n').trim().slice(0, 12000)
       .replace(/\b[A-HJ-NPR-Z0-9]{17}\b/g, '[VIN]'),
     symptom: cleanIn(payload?.symptom, 600),
     make: cleanIn(payload?.make, 40), model: cleanIn(payload?.model, 60),
@@ -1300,7 +1359,7 @@ export function diagnosisChatPrompt(input) {
     // instrukcji, łamaną polszczyzną (zrzut Michała 2026-12-26).
     const manualNote = input.panel === 'instrukcja-obslugi'
       ? 'W danych panelu masz fragmenty instrukcji obsługi zapisanej przy aucie z linka użytkownika — odpowiadaj NA ICH PODSTAWIE i powołaj się na instrukcję (np. „Według instrukcji obsługi…”). ' +
-        'Na pytanie o poziom oleju podaj z instrukcji: gdzie jest bagnet/miarka, jak sprawdzić poziom krok po kroku i jaki olej (lepkość i norma) jest właściwy dla tego silnika. ' +
+        'Na pytanie o poziom oleju odpowiedz w sekcjach: „Gdzie sprawdzić:”, „Jak sprawdzić krok po kroku:” (ponumerowane kroki, każdy w osobnej linii), „Właściwy olej:” (lepkość i norma z instrukcji) i na końcu „Źródło: instrukcja obsługi zapisana przy aucie”. ' +
         'Jeśli fragmentów instrukcji brakuje albo nie zawierają odpowiedzi, powiedz to wprost po polsku i nie zgaduj danych. '
       : '';
     return `Jesteś asystentem AI PRO w panelu „${input.panelLabel || input.panel}” aplikacji PilnujAuto. ` +
@@ -1310,6 +1369,7 @@ export function diagnosisChatPrompt(input) {
       'poprawne formy: „powinieneś”, „możesz”, „sprawdź” — nigdy „powinnoś”. ' +
       'Odpowiadaj tylko w zakresie tego panelu i tego auta; nie pisz o kosztorysie, zdjęciach uszkodzeń ani diagnozie usterki, chyba że użytkownik o to wprost pyta. ' +
       'Liczb, cen, ofert ani danych, których nie podano, nie zgaduj — powiedz wprost, czego brakuje. ' +
+      'Format odpowiedzi ma być czytelny jak w nowoczesnym czacie: krótki wstęp, potem kroki albo punkty, każdy w osobnej linii zaczynającej się od „•” albo numeru, pusta linia między sekcjami, nagłówek sekcji w osobnej linii zakończonej dwukropkiem. Nigdy jeden długi akapit ani ciąg zdań bez podziału. ' +
       manualNote +
       (input.panelContext
         ? `Dane z tego panelu zapisane przy aucie (analizuj całość): ${input.panelContext} ` +
@@ -1360,7 +1420,14 @@ export function validateDiagnosisChatResult(raw, input) {
     return degradedDiagnosisChatReply(input);
   }
   const clean = (v, max) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
-  let reply = clean(raw?.reply, input.panel ? 1200 : 600)
+  // Odpowiedź panelu zachowuje akapity i kroki w osobnych liniach
+  // (Michał 2026-12-27 00:11: asystent po naciśnięciu instrukcji
+  // tworzył jeden ciąg znaków). Diagnoza zostaje krótka, jak dotąd.
+  const cleanPanelReply = (v, max) => String(v ?? '')
+    .replace(/\r\n?/g, '\n')
+    .split('\n').map((line) => line.replace(/[ \t]+/g, ' ').trim()).join('\n')
+    .replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
+  let reply = (input.panel ? cleanPanelReply(raw?.reply, 1200) : clean(raw?.reply, 600))
     // Strażnik polszczyzny (zrzut Michała 2026-12-26: „powinnoś”,
     // „ocenę canDrive” w panelu instrukcji).
     .replace(/powinnoś/gi, 'powinieneś')
@@ -1417,19 +1484,23 @@ export async function handleDiagnosisChat(input, deps = {}) {
     return { result: fallbackDiagnosisChatReply(input), model: 'mock', provider: 'mock' };
   }
   const runAiText = deps.callAiText || callAiText;
-  // Sprzedaż PRO (Michał 2026-12-26 23:49: „zmien model na inny bo
-  // ten nie dosc ze slaby to limit po jednym pytaniu przekracza”,
-  // „Najlepiej gemini”): mocny Gemini 3.8 Flash jako pierwszy model
-  // (strong=true), przy jego limicie lekki Gemini 3.5 Flash-Lite
-  // z większą pulą dzienną, potem Groq GPT-OSS 120B i mocny
-  // Cloudflare Qwen — słaby Llama 3.1 8B nie pisze już opisu.
+  // Czat bot na darmowym DeepSeek (Michał 2026-12-27 00:08):
+  // DeepSeek V4.1 Flash odpowiada pierwszy w rozmowie diagnozy
+  // i paneli, w tym w panelu sprzedaży. Działający zapas zostaje:
+  // mocny/lekki Gemini, Groq i Cloudflare przejmują rozmowę przy
+  // limicie albo błędzie DeepSeeka, a bez klucza DeepSeek na
+  // Renderze kolejność jest jak dotąd (sprzedaż: mocny Gemini
+  // strong=true, lekki Gemini, Groq GPT-OSS 120B, mocny
+  // Cloudflare Qwen — słaby Llama 3.1 8B nie pisze już opisu).
   const salePanel = input.panel === 'sprzedaz';
   try {
     const { result: raw, model, provider } = await runAiText(
       diagnosisChatPrompt(input), salePanel, {
         opts: {
           cloudflareModel: salePanel ? CLOUDFLARE_MODEL_STRONG : CLOUDFLARE_MODEL_CHAT,
-          ...(salePanel ? { providerOrder: ['gemini', 'groq', 'cloudflare'] } : {}),
+          providerOrder: salePanel
+            ? ['deepseek', 'gemini', 'groq', 'cloudflare']
+            : ['deepseek', 'gemini', 'cloudflare', 'groq'],
           timeoutMs: 60_000,
           deadlineMs: 75_000,
           maxTokens: salePanel ? 3500 : 2000,
@@ -1589,7 +1660,10 @@ export async function pingAi(deps = {}) {
 }
 
 const aiStatus = () => ({
-  aiConfigured: MOCK || cloudflareConfigured() || geminiConfigured() || groqConfigured(),
+  aiConfigured: MOCK || cloudflareConfigured() || geminiConfigured() || groqConfigured() || deepseekConfigured(),
+  deepseekConfigured: deepseekConfigured(),
+  deepseekModel: DEEPSEEK_MODEL,
+  chatProvider: deepseekConfigured() ? 'deepseek' : primaryProvider(),
   primaryProvider: primaryProvider(),
   fallbackProvider: fallbackProvider(),
   cloudflareConfigured: cloudflareConfigured(),

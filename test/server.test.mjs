@@ -11,7 +11,9 @@ process.env.CLOUDFLARE_API_TOKEN = 'test-cf-token';
 // Fikcyjny klucz Gemini tylko do testów ze stubowanym fetch —
 // prawdziwy klucz nigdy nie trafia do repozytorium.
 process.env.GEMINI_API_KEY = 'test-gemini-key';
-const { server, callAi, pingAi, callCloudflare, pingCloudflare, parseAiJson, validatePartsResult, partsPrompt, isSymptomPartName, callAiText, diagnosisChatPrompt, validateDiagnosisChatResult, sanitizeDiagnosisChatInput, fallbackDiagnosisChatReply, degradedDiagnosisChatReply, handleDiagnosisChat, sanitizeEstimateTextInput, estimateTextPrompt, handleEstimateText } = await import('../src/server.mjs');
+// Fikcyjny klucz darmowej trasy DeepSeek (Vaaya) tylko do testów.
+process.env.DEEPSEEK_API_KEY = 'test-deepseek-key';
+const { server, callAi, pingAi, callCloudflare, pingCloudflare, parseAiJson, validatePartsResult, partsPrompt, isSymptomPartName, callAiText, diagnosisChatPrompt, validateDiagnosisChatResult, sanitizeDiagnosisChatInput, fallbackDiagnosisChatReply, degradedDiagnosisChatReply, handleDiagnosisChat, callDeepSeekText, sanitizeEstimateTextInput, estimateTextPrompt, handleEstimateText } = await import('../src/server.mjs');
 const { validateResult } = await import('../src/validate.mjs');
 await new Promise((r) => server.listen(0, r));
 const base = `http://127.0.0.1:${server.address().port}`;
@@ -692,7 +694,7 @@ test('sprzedaz PRO: mocny Gemini, opis HTML bez ucinania do 1200 znakow', async 
     },
   });
   assert.equal(seenStrong, true);
-  assert.deepEqual(seenOpts.providerOrder, ['gemini', 'groq', 'cloudflare']);
+  assert.deepEqual(seenOpts.providerOrder, ['deepseek', 'gemini', 'groq', 'cloudflare']);
   assert.match(seenOpts.cloudflareModel, /qwen/i);
   assert.equal(out.provider, 'gemini');
   assert.equal(out.result.reply, longHtml);
@@ -700,6 +702,71 @@ test('sprzedaz PRO: mocny Gemini, opis HTML bez ucinania do 1200 znakow', async 
 test('diagnosis-chat: health ogłasza rozmowę bota', async () => {
   const j = await (await fetch(base + '/health')).json();
   assert.equal(j.diagnosisChat, true);
+  assert.equal(j.deepseekConfigured, true);
+  assert.equal(j.deepseekModel, 'deepseek/deepseek-v4.1-flash:free');
+  assert.equal(j.chatProvider, 'deepseek');
+});
+
+test('czat bot: darmowy DeepSeek pierwszy, zapas przy limicie', async () => {
+  const ok = await callAiText('prompt', false, {
+    deepseekConfigured: true, geminiConfigured: true,
+    cloudflareConfigured: false, groqConfigured: false,
+    opts: { providerOrder: ['deepseek', 'gemini', 'cloudflare', 'groq'] },
+    callDeepSeekText: async () => ({ result: { reply: 'DeepSeek odpowiada.' },
+      model: 'deepseek/deepseek-v4.1-flash:free', provider: 'deepseek' }),
+    callGeminiText: async () => { throw new Error('nie wolac gemini'); },
+  });
+  assert.equal(ok.provider, 'deepseek');
+  const limit = new Error('ai_http_429'); limit.status = 429;
+  const fallback = await callAiText('prompt', false, {
+    deepseekConfigured: true, geminiConfigured: true,
+    cloudflareConfigured: false, groqConfigured: false,
+    opts: { providerOrder: ['deepseek', 'gemini', 'cloudflare', 'groq'] },
+    callDeepSeekText: async () => { throw limit; },
+    callGeminiText: async () => ({ result: { reply: 'Zapas odpowiada.' },
+      model: 'gemini-3.5-flash-lite', provider: 'gemini' }),
+  });
+  assert.equal(fallback.provider, 'gemini');
+  assert.equal(fallback.fallbackFrom, 'deepseek');
+  assert.equal(fallback.deepseekError, 'ai_http_429');
+});
+
+test('deepseek: darmowa trasa Vaaya, model free, JSON z odpowiedzi', async () => {
+  const realFetch = globalThis.fetch;
+  let seenUrl; let seenBody;
+  globalThis.fetch = async (url, init) => {
+    seenUrl = String(url); seenBody = JSON.parse(init.body);
+    return { ok: true, json: async () => ({ choices: [{ message: {
+      content: '{"reply":"Gdzie sprawdzić:\\n• bagnet oleju","action":"none","question":null}' } }] }) };
+  };
+  try {
+    const out = await callDeepSeekText('prompt', 5000, 1000);
+    assert.equal(seenUrl, 'https://vaaya.ai/api/llm/v1/chat/completions');
+    assert.equal(seenBody.model, 'deepseek/deepseek-v4.1-flash:free');
+    assert.equal(out.provider, 'deepseek');
+    assert.match(out.result.reply, /bagnet oleju/);
+  } finally { globalThis.fetch = realFetch; }
+});
+
+test('asystent instrukcji: sekcje i kroki, nie jeden ciag znakow', () => {
+  const input = sanitizeDiagnosisChatInput({
+    history: [{ role: 'user', text: 'Gdzie w tym aucie sprawdza się poziom oleju i jaki olej jest właściwy?' }],
+    panel: 'instrukcja-obslugi', panelLabel: 'Instrukcja obsługi',
+    panelTask: 'Odpowiadaj na podstawie fragmentów instrukcji obsługi zapisanej przy aucie.',
+    panelContext: 'Instrukcja obsługi zapisana przy aucie.\nPoziom oleju:\nbagnet w komorze silnika.\nOlej: 5W-30, norma producenta.',
+    make: 'Fiat', model: 'Freemont', year: 2012, engineCode: '939B5.000',
+  });
+  assert.match(input.panelContext, /Poziom oleju:\nbagnet/);
+  const prompt = diagnosisChatPrompt(input);
+  assert.match(prompt, /Gdzie sprawdzić:/);
+  assert.match(prompt, /Jak sprawdzić krok po kroku:/);
+  assert.match(prompt, /Nigdy jeden długi akapit/);
+  const validated = validateDiagnosisChatResult({
+    reply: 'Według instrukcji obsługi:\n\nGdzie sprawdzić:\n• bagnet oleju w komorze silnika\n\nJak sprawdzić krok po kroku:\n1. Wyłącz silnik.\n2. Wyjmij bagnet i wytrzyj go.\n\nWłaściwy olej:\n• 5W-30 według instrukcji',
+    action: 'none', question: null }, input);
+  assert.match(validated.reply, /Gdzie sprawdzić:\n• bagnet/);
+  assert.match(validated.reply, /1\. Wyłącz silnik\.\n2\. Wyjmij bagnet/);
+  assert.ok(validated.reply.split('\n').length >= 8);
 });
 
 test('estimate: typ kosztorysu EXPERT znany, walidacja operacji', async () => {
