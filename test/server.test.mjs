@@ -668,6 +668,35 @@ test('diagnosis-chat: normalna odpowiedź AI bez degraded, prompt krótki', asyn
   assert.equal(calls, 2);
   assert.equal(retried.result.ok, true);
 });
+test('sprzedaz PRO: mocny Gemini, opis HTML bez ucinania do 1200 znakow', async () => {
+  const input = sanitizeDiagnosisChatInput({
+    history: [{ role: 'user', text: 'Auto ma wyłączoną ekologię i podniesione osiągi programowo' }],
+    panel: 'sprzedaz', panelLabel: 'Sprzedaż pojazdu',
+    panelTask: 'Ułóż opis auta w HTML.',
+    panelContext: 'OBECNY OPIS OGŁOSZENIA W HTML: <p>Opel Vectra</p>',
+    make: 'Opel', model: 'Vectra', year: 2006, expertUnlocked: true });
+  const prompt = diagnosisChatPrompt(input);
+  assert.match(prompt, /CAŁY opis ogłoszenia w bezpiecznym HTML/);
+  assert.match(prompt, /maksymalnie 7000 znaków/);
+  const longHtml = '<p>' + 'Opis auta w akapitach. '.repeat(120) + '</p>\n<h3>Wyposażenie</h3>\n<ul><li>klimatyzacja</li></ul>';
+  const validated = validateDiagnosisChatResult({ reply: longHtml, action: 'none', question: null }, input);
+  assert.equal(validated.reply, longHtml);
+  assert.ok(validated.reply.length > 1200);
+  let seenStrong; let seenOpts;
+  const out = await handleDiagnosisChat(input, {
+    mock: false,
+    callAiText: async (promptArg, strong, deps) => {
+      seenStrong = strong; seenOpts = deps.opts;
+      return { result: { reply: longHtml, action: 'none', question: null },
+        model: 'gemini-3.8-flash', provider: 'gemini' };
+    },
+  });
+  assert.equal(seenStrong, true);
+  assert.deepEqual(seenOpts.providerOrder, ['gemini', 'groq', 'cloudflare']);
+  assert.match(seenOpts.cloudflareModel, /qwen/i);
+  assert.equal(out.provider, 'gemini');
+  assert.equal(out.result.reply, longHtml);
+});
 test('diagnosis-chat: health ogłasza rozmowę bota', async () => {
   const j = await (await fetch(base + '/health')).json();
   assert.equal(j.diagnosisChat, true);
