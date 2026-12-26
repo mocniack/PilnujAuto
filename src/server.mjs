@@ -898,9 +898,12 @@ export async function callAiText(prompt, strong = false, deps = {}) {
   const useCloudflare = deps.cloudflareConfigured ?? cloudflareConfigured();
   const useGroq = deps.groqConfigured ?? groqConfigured();
   // deps.callOnce (testy): jedna ścieżka bez zapasu, jak dotąd.
+  const configured = { gemini: geminiReady, cloudflare: useCloudflare, groq: useGroq };
   const order = deps.callOnce ? [null]
-    : [...(geminiReady ? ['gemini'] : []), ...(useCloudflare ? ['cloudflare'] : []),
-      ...(useGroq ? ['groq'] : [])];
+    : (opts.providerOrder
+      ? opts.providerOrder.filter((provider) => configured[provider])
+      : [...(geminiReady ? ['gemini'] : []), ...(useCloudflare ? ['cloudflare'] : []),
+        ...(useGroq ? ['groq'] : [])]);
   if (!order.length) order.push('gemini'); // brak konfiguracji: błąd jak dotąd
   const onceFor = (provider) => (provider === 'gemini' && deps.callGeminiText)
     || (provider === 'cloudflare' && deps.callCloudflareText)
@@ -1315,7 +1318,9 @@ export function diagnosisChatPrompt(input) {
       `Auto: ${car || 'nieznane'}.\nRozmowa:\n${history}\n` +
       'Odpowiedz na OSTATNIĄ wiadomość użytkownika. Nie powtarzaj poprzednich odpowiedzi. ' +
       'Zwróć WYŁĄCZNIE JSON: {"reply":string,"action":"none","question":string|null}. ' +
-      'reply wyłącznie po polsku, poprawną polszczyzną, maksymalnie 1200 znaków; kluczowe liczby i kroki wymień punkt po punkcie. question tylko gdy naprawdę trzeba.';
+      (input.panel === 'sprzedaz'
+        ? 'reply to CAŁY opis ogłoszenia w bezpiecznym HTML (akapity <p>, nagłówki <h3>, listy <ul><li>), wyłącznie po polsku, maksymalnie 7000 znaków — nie ucinaj opisu do krótkiej odpowiedzi. question: null.'
+        : 'reply wyłącznie po polsku, poprawną polszczyzną, maksymalnie 1200 znaków; kluczowe liczby i kroki wymień punkt po punkcie. question tylko gdy naprawdę trzeba.');
   }
   const panelContext = input.panel
     ? `Jesteś asystentem AI PRO w panelu „${input.panelLabel || input.panel}” aplikacji PilnujAuto. ` +
@@ -1346,6 +1351,14 @@ export function diagnosisChatPrompt(input) {
       : 'reply po polsku, na „Ty”, konkretnie, maksymalnie 600 znaków (2-4 zdania). question tylko gdy naprawdę trzeba.');
 }
 export function validateDiagnosisChatResult(raw, input) {
+  // Sprzedaż PRO: reply to cały opis HTML, nie krótka odpowiedź czatu.
+  // Ucinanie do 1200 znaków i sklejanie białych znaków niszczyło opis
+  // (Michał 2026-12-26 23:48: agent niedostępny po jednej uwadze).
+  if (input.panel === 'sprzedaz') {
+    const reply = String(raw?.reply ?? '').trim().slice(0, 7000);
+    if (reply) return { reply, action: 'none', question: null };
+    return degradedDiagnosisChatReply(input);
+  }
   const clean = (v, max) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
   let reply = clean(raw?.reply, input.panel ? 1200 : 600)
     // Strażnik polszczyzny (zrzut Michała 2026-12-26: „powinnoś”,
@@ -1404,14 +1417,22 @@ export async function handleDiagnosisChat(input, deps = {}) {
     return { result: fallbackDiagnosisChatReply(input), model: 'mock', provider: 'mock' };
   }
   const runAiText = deps.callAiText || callAiText;
+  // Sprzedaż PRO (Michał 2026-12-26 23:49: „zmien model na inny bo
+  // ten nie dosc ze slaby to limit po jednym pytaniu przekracza”,
+  // „Najlepiej gemini”): mocny Gemini 3.8 Flash jako pierwszy model
+  // (strong=true), przy jego limicie lekki Gemini 3.5 Flash-Lite
+  // z większą pulą dzienną, potem Groq GPT-OSS 120B i mocny
+  // Cloudflare Qwen — słaby Llama 3.1 8B nie pisze już opisu.
+  const salePanel = input.panel === 'sprzedaz';
   try {
     const { result: raw, model, provider } = await runAiText(
-      diagnosisChatPrompt(input), false, {
+      diagnosisChatPrompt(input), salePanel, {
         opts: {
-          cloudflareModel: CLOUDFLARE_MODEL_CHAT,
+          cloudflareModel: salePanel ? CLOUDFLARE_MODEL_STRONG : CLOUDFLARE_MODEL_CHAT,
+          ...(salePanel ? { providerOrder: ['gemini', 'groq', 'cloudflare'] } : {}),
           timeoutMs: 60_000,
           deadlineMs: 75_000,
-          maxTokens: 2000,
+          maxTokens: salePanel ? 3500 : 2000,
           maxTokensStep: 1000,
         },
       });
