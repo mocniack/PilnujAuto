@@ -10,7 +10,7 @@ import { validateResult } from './validate.mjs';
 import { getFuelPrices } from './fuelPrices.mjs';
 import { getGermanStations, tankerkoenigConfigured } from './tankerkoenig.mjs';
 import { planRoute, tomtomConfigured } from './tomtomRoute.mjs';
-import { fetchGoogleWorkshops, googlePlacesConfigured } from './googleWorkshops.mjs';
+import { fetchGoogleWorkshops, fetchGoogleWorkshopMap, googlePlacesConfigured } from './googleWorkshops.mjs';
 import { knowledgeBase } from './knowledgeBase.mjs';
 import { loadProGuides } from './proGuides.mjs';
 import { generateEngineGuide, generateEngineGuides } from './engineGuides.mjs';
@@ -1525,6 +1525,47 @@ export const server = http.createServer(async (req, res) => {
         message: 'Nie udało się pobrać ocen warsztatów z Google. Darmowe warsztaty w okolicy działają dalej - ocen nie zgadujemy.' });
     }
   }
+
+  // Obraz mapy Google pod pinezki warsztatów (Michał 2026-12-26
+  // 10:06: warsztaty tylko na mapie). Maps Static API przez serwer,
+  // klucz wyłącznie ze zmiennej środowiskowej; wyników Places nie
+  // wolno pokazywać na mapie OpenStreetMap. Limit ochronny
+  // 9 000 obrazów/mies. w googleWorkshops.mjs (darmowa pula 10 000).
+  if (req.method === 'POST' && path === '/v1/google-workshops-map') {
+    const denied = authError(req, 'read');
+    if (denied) return done(denied.status, { error: denied.error });
+    const chunks = [];
+    for await (const chunk of req) { bytes += chunk.length; if (bytes <= 4096) chunks.push(chunk); }
+    if (bytes > 4096) return done(413, { error: 'too_large' });
+    let payload;
+    try { payload = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+    catch { return done(400, { error: 'bad_json' }); }
+    try {
+      const map = await fetchGoogleWorkshopMap({
+        lat: payload.lat, lon: payload.lon, zoom: payload.zoom,
+        width: payload.width, height: payload.height,
+      });
+      log(200);
+      res.writeHead(200, {
+        ...CORS_HEADERS,
+        'Content-Type': map.contentType,
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      return res.end(map.body);
+    } catch (e) {
+      if (e.code === 'bad_coords') {
+        return done(400, { error: 'bad_coords',
+          message: 'Podaj przybliżoną lokalizację i widok mapy.' });
+      }
+      if (e.code === 'rate_limited') {
+        return done(429, { error: 'rate_limited',
+          message: 'Miesięczna pula mapy Google jest wyczerpana. Przełącz źródło na OpenStreetMap.' });
+      }
+      return done(502, { error: 'google_map_unavailable',
+        message: 'Mapa Google nie jest jeszcze aktywna albo chwilowo nie odpowiada. Przełącz źródło na OpenStreetMap.' });
+    }
+  }
   // Baza wiedzy o pojazdach (Michał 2026-12-25): fakty z instrukcji
   // obsługi per model auta. Aplikacja pyta bazę przed instrukcją i AI;
   // brak modelu = dotychczasowa ścieżka, a odczytane fakty dopisują się
@@ -1682,7 +1723,7 @@ export const server = http.createServer(async (req, res) => {
   }
   if (req.method === 'GET' && path === '/health') {
     return done(200, { ok: true, service: 'pilnujauto-scan', storage: 'none', consentVersion: CONSENT_VERSION,
-      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, diagnosisChat: true, estimateText: true, fuelPrices: true, germanFuelPrices: tankerkoenigConfigured(), routePlanner: true, tomtomConfigured: tomtomConfigured(), googleWorkshops: true, googlePlacesConfigured: googlePlacesConfigured(), knowledgeBase: true, proGuides: true, engineGuides: true, authorAuth: true, ...aiStatus() });
+      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, diagnosisChat: true, estimateText: true, fuelPrices: true, germanFuelPrices: tankerkoenigConfigured(), routePlanner: true, tomtomConfigured: tomtomConfigured(), googleWorkshops: true, googleWorkshopMap: true, googlePlacesConfigured: googlePlacesConfigured(), knowledgeBase: true, proGuides: true, engineGuides: true, authorAuth: true, ...aiStatus() });
   }
   // Diagnostyka tokenu bez zdjęcia: APK sprawdza, czy wpisany token
   // zgadza się z APP_TOKEN na Renderze i czy klucz Gemini jest ustawiony.

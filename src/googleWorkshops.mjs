@@ -10,8 +10,11 @@
 // Warunki Google: treści Places nie wolno cache'ować ani zapisywać
 // (wyjątek: place_id), wyników na mapie nie wolno pokazywać na cudzej
 // mapie, a przy danych bez mapy Google trzeba pokazać atrybucję
-// Google Maps. Dlatego: brak cache, brak zapisu, lista w aplikacji
-// z atrybucją, bez pinezek na mapie OpenStreetMap.
+// Google Maps. Dlatego: brak cache, brak zapisu, pinezki Google
+// tylko na obrazie mapy Google z Maps Static API (fetchGoogleWorkshopMap
+// niżej, klucz zostaje na serwerze), nigdy na kafelkach OpenStreetMap.
+// Michał 2026-12-26 10:06: źródło do wyboru Google albo
+// OpenStreetMap, warsztaty tylko na mapie, dane po dotknięciu pinezki.
 //
 // Ochrona przed rachunkiem: miesięczny licznik w RAM z twardym
 // limitem (domyślnie 950, poniżej darmowych 1 000) — po limicie
@@ -28,8 +31,10 @@ const MONTHLY_CAP = () => {
 };
 
 let usage = { month: '', count: 0 };
+let staticUsage = { month: '', count: 0 };
 export function _resetGoogleUsageForTests() {
   usage = { month: '', count: 0 };
+  staticUsage = { month: '', count: 0 };
 }
 export function googleUsage(now = new Date()) {
   const month = `${now.getUTCFullYear()}-${now.getUTCMonth() + 1}`;
@@ -189,5 +194,100 @@ export async function fetchGoogleWorkshops({
     source: 'Google Maps',
     attribution: 'Oceny i dane warsztatów: Google Maps',
     workshops: parseGoogleWorkshops(payload, center),
+  };
+}
+
+// Mapa Google pod pinezki warsztatów (Maps Static API): Essentials,
+// 10 000 darmowych obrazów miesięcznie, potem 2 USD/1000 (cennik
+// Google sprawdzony 2026-12-26). Limit ochronny w RAM domyślnie
+// 9 000/mies. poniżej darmowej puli — po nim serwer nie woła Google
+// i aplikacja mówi wprost, żeby przełączyć źródło na OpenStreetMap.
+// Klucz: GOOGLE_MAPS_STATIC_API_KEY albo ten sam
+// GOOGLE_PLACES_API_KEY (w Google Cloud trzeba włączyć Maps Static
+// API i dodać je do ograniczeń klucza). Obrazu nie cache'ujemy ani
+// nie zapisujemy; atrybucja Google jest w samym obrazie.
+const STATIC_MONTHLY_CAP = () => {
+  const n = Number(process.env.GOOGLE_STATIC_MAP_MONTHLY_CAP);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 9000;
+};
+
+/**
+ * Obraz mapy Google dla widoku aplikacji. Rzuca code='bad_coords'
+ * przy złych danych, 'not_configured' bez klucza, 'rate_limited'
+ * po miesięcznym limicie ochronnym, 'upstream' przy błędzie Google
+ * (np. Maps Static API niewłączone albo poza ograniczeniami klucza).
+ */
+export async function fetchGoogleWorkshopMap({
+  lat,
+  lon,
+  zoom = 12,
+  width = 640,
+  height = 640,
+  apiKey = String(
+    process.env.GOOGLE_MAPS_STATIC_API_KEY ||
+      process.env.GOOGLE_PLACES_API_KEY ||
+      '',
+  ).trim(),
+  fetchImpl = fetch,
+  now = new Date(),
+} = {}) {
+  const center = { lat: Number(lat), lon: Number(lon) };
+  const z = Math.round(Number(zoom));
+  const w = Math.round(Number(width));
+  const h = Math.round(Number(height));
+  if (
+    !Number.isFinite(center.lat) || center.lat < -90 || center.lat > 90 ||
+    !Number.isFinite(center.lon) || center.lon < -180 || center.lon > 180 ||
+    !Number.isFinite(z) || z < 3 || z > 18 ||
+    !Number.isFinite(w) || w < 200 || w > 640 ||
+    !Number.isFinite(h) || h < 200 || h > 640
+  ) {
+    const e = new Error('bad_coords');
+    e.code = 'bad_coords';
+    throw e;
+  }
+  if (!apiKey) {
+    const e = new Error('not_configured');
+    e.code = 'not_configured';
+    throw e;
+  }
+  const month = `${now.getUTCFullYear()}-${now.getUTCMonth() + 1}`;
+  if (staticUsage.month !== month) staticUsage = { month, count: 0 };
+  if (staticUsage.count >= STATIC_MONTHLY_CAP()) {
+    const e = new Error('rate_limited');
+    e.code = 'rate_limited';
+    throw e;
+  }
+  staticUsage.count += 1;
+  const params = new URLSearchParams({
+    center: `${center.lat},${center.lon}`,
+    zoom: String(z),
+    size: `${w}x${h}`,
+    scale: '2',
+    maptype: 'roadmap',
+    language: 'pl',
+    key: apiKey,
+  });
+  let res;
+  try {
+    res = await fetchImpl(
+      `https://maps.googleapis.com/maps/api/staticmap?${params}`,
+      { signal: AbortSignal.timeout(20000) },
+    );
+  } catch {
+    const e = new Error('upstream');
+    e.code = 'upstream';
+    throw e;
+  }
+  const contentType = String(res.headers?.get?.('content-type') || '');
+  if (!res.ok || !contentType.startsWith('image/')) {
+    const e = new Error('upstream');
+    e.code = 'upstream';
+    e.status = res.status;
+    throw e;
+  }
+  return {
+    contentType,
+    body: Buffer.from(await res.arrayBuffer()),
   };
 }
