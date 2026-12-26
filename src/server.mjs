@@ -10,7 +10,7 @@ import { validateResult } from './validate.mjs';
 import { getFuelPrices } from './fuelPrices.mjs';
 import { getGermanStations, tankerkoenigConfigured } from './tankerkoenig.mjs';
 import { planRoute, tomtomConfigured } from './tomtomRoute.mjs';
-import { fetchGoogleWorkshops, fetchGoogleWorkshopMap, googlePlacesConfigured } from './googleWorkshops.mjs';
+import { fetchGoogleWorkshops, fetchGoogleWorkshopMap, searchWorkshopContact, googlePlacesConfigured } from './googleWorkshops.mjs';
 import { knowledgeBase } from './knowledgeBase.mjs';
 import { loadProGuides } from './proGuides.mjs';
 import { generateEngineGuide, generateEngineGuides } from './engineGuides.mjs';
@@ -1526,6 +1526,42 @@ export const server = http.createServer(async (req, res) => {
     }
   }
 
+  // Wyszukiwanie ulubionego warsztatu / ASO po wpisanych danych
+  // (Michał 2026-12-26 10:46): Places Text Search po nazwie,
+  // miejscowości, telefonie i stronie www. Wcześniej w APK
+  // web_search rzucał „offline”, więc przycisk nigdy nie szukał.
+  // Wynik tylko przy pewnym dopasowaniu; treści Google nie
+  // zapisujemy, wspólny limit ochronny puli Places.
+  if (req.method === 'POST' && path === '/v1/workshop-contact') {
+    const denied = authError(req, 'ai');
+    if (denied) return done(denied.status, { error: denied.error });
+    const chunks = [];
+    for await (const chunk of req) { bytes += chunk.length; if (bytes <= 4096) chunks.push(chunk); }
+    if (bytes > 4096) return done(413, { error: 'too_large' });
+    let payload;
+    try { payload = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+    catch { return done(400, { error: 'bad_json' }); }
+    try {
+      return done(200, await searchWorkshopContact({
+        make: payload.make, name: payload.name || payload.asoName,
+        phone: payload.phone || payload.asoPhone,
+        website: payload.website || payload.asoWebsite,
+        city: payload.city, kind: payload.kind,
+      }));
+    } catch (e) {
+      if (e.code === 'bad_query') {
+        return done(400, { error: 'bad_query',
+          message: 'Wpisz nazwę warsztatu — telefon, strona www i miejscowość pomogą znaleźć właściwy.' });
+      }
+      if (e.code === 'rate_limited') {
+        return done(429, { error: 'rate_limited',
+          message: 'Miesięczna pula wyszukiwania warsztatów w Google jest wyczerpana. Dane możesz wpisać ręcznie.' });
+      }
+      return done(502, { error: 'workshop_contact_unavailable',
+        message: 'Nie udało się wyszukać warsztatu w Google Maps. Sprawdź internet i spróbuj jeszcze raz — danych nie zgadujemy.' });
+    }
+  }
+
   // Obraz mapy Google pod pinezki warsztatów (Michał 2026-12-26
   // 10:06: warsztaty tylko na mapie). Maps Static API przez serwer,
   // klucz wyłącznie ze zmiennej środowiskowej; wyników Places nie
@@ -1723,7 +1759,7 @@ export const server = http.createServer(async (req, res) => {
   }
   if (req.method === 'GET' && path === '/health') {
     return done(200, { ok: true, service: 'pilnujauto-scan', storage: 'none', consentVersion: CONSENT_VERSION,
-      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, diagnosisChat: true, estimateText: true, fuelPrices: true, germanFuelPrices: tankerkoenigConfigured(), routePlanner: true, tomtomConfigured: tomtomConfigured(), googleWorkshops: true, googleWorkshopMap: true, googlePlacesConfigured: googlePlacesConfigured(), knowledgeBase: true, proGuides: true, engineGuides: true, authorAuth: true, ...aiStatus() });
+      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, diagnosisChat: true, estimateText: true, fuelPrices: true, germanFuelPrices: tankerkoenigConfigured(), routePlanner: true, tomtomConfigured: tomtomConfigured(), googleWorkshops: true, googleWorkshopMap: true, workshopContact: true, googlePlacesConfigured: googlePlacesConfigured(), knowledgeBase: true, proGuides: true, engineGuides: true, authorAuth: true, ...aiStatus() });
   }
   // Diagnostyka tokenu bez zdjęcia: APK sprawdza, czy wpisany token
   // zgadza się z APP_TOKEN na Renderze i czy klucz Gemini jest ustawiony.

@@ -197,6 +197,213 @@ export async function fetchGoogleWorkshops({
   };
 }
 
+
+// Wyszukiwanie ulubionego warsztatu / ASO po danych wpisanych przez
+// użytkownika (Michał 2026-12-26 10:46: „Wyszukiwanie ulubionego
+// warsztatu nie szuka po wpisanych danych”). Przyczyna błędu: w APK
+// ctx.tool.web_search rzucał „offline”, a serwer nie miał endpointu,
+// więc przycisk zawsze kończył się komunikatem o danych ASO.
+// Places API (New) Text Search szuka po nazwie, miejscowości,
+// telefonie i stronie www; wynik przyjmujemy tylko przy pewnym
+// dopasowaniu do wpisanych danych (nazwa albo telefon/strona),
+// inaczej found:false — danych nie zgadujemy. Ten sam miesięczny
+// limit ochronny co oceny warsztatów (wspólna darmowa pula Places).
+const foldPl = (v) => clean(v, 300).toLowerCase()
+  .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/ł/g, 'l').replace(/[^a-z0-9]+/g, ' ').trim();
+const digits = (v) => String(v ?? '').replace(/\D/g, '').replace(/^48(?=\d{9}$)/, '');
+const hostOf = (v) => {
+  try {
+    const raw = clean(v, 300);
+    if (!raw) return '';
+    return new URL(raw.startsWith('http') ? raw : `https://${raw}`)
+      .hostname.replace(/^www\./, '').toLowerCase();
+  } catch { return ''; }
+};
+const NAME_STOP = new Set(['warsztat','samochodowy','serwis','auto','aso',
+  'autoryzowany','mechanika','pojazdowa','sp','z','oo','s','a','i','oraz']);
+const nameTokens = (v) => foldPl(v).split(' ')
+  .filter((t) => t.length >= 3 && !NAME_STOP.has(t));
+
+function placeContact(place) {
+  const comps = Array.isArray(place?.addressComponents)
+    ? place.addressComponents : [];
+  const comp = (...types) => {
+    const hit = comps.find((c) =>
+      Array.isArray(c?.types) && types.some((t) => c.types.includes(t)));
+    return clean(hit?.longText || hit?.shortText, 120);
+  };
+  const route = comp('route');
+  const number = comp('street_number');
+  const formatted = clean(place?.formattedAddress, 240);
+  const postal = comp('postal_code') ||
+    (formatted.match(/\b\d{2}-\d{3}\b/)?.[0] ?? '');
+  const city = comp('locality', 'postal_town', 'administrative_area_level_2');
+  let address = [route, number].filter(Boolean).join(' ');
+  if (!address && formatted) {
+    address = formatted
+      .replace(postal, '').replace(city, '')
+      .replace(/,\s*,/g, ',').replace(/^[\s,]+|[\s,]+$/g, '')
+      .replace(/,\s*Polska$/i, '').trim();
+    if (address === formatted) address = formatted.split(',')[0].trim();
+  }
+  return {
+    name: clean(place?.displayName?.text, 160),
+    phone: clean(place?.nationalPhoneNumber || place?.internationalPhoneNumber, 40),
+    website: clean(place?.websiteUri, 300),
+    address: clean(address, 200),
+    city,
+    postalCode: /^\d{2}-\d{3}$/.test(postal) ? postal : '',
+    sourceUrl: clean(place?.googleMapsUri, 500),
+    businessStatus: clean(place?.businessStatus, 40),
+  };
+}
+
+/** Dopasowanie kandydata Google do danych wpisanych przez użytkownika. */
+export function scoreWorkshopContact(candidate, entered) {
+  const wanted = nameTokens(entered.name);
+  const got = new Set(nameTokens(candidate.name));
+  const nameHits = wanted.filter((t) => got.has(t) ||
+    [...got].some((g) => g.startsWith(t) || t.startsWith(g))).length;
+  const nameScore = wanted.length ? nameHits / wanted.length : 0;
+  const phoneMatch = Boolean(digits(entered.phone)) &&
+    digits(entered.phone) === digits(candidate.phone);
+  const websiteMatch = Boolean(hostOf(entered.website)) &&
+    hostOf(entered.website) === hostOf(candidate.website);
+  const cityMatch = Boolean(foldPl(entered.city)) &&
+    foldPl(entered.city) === foldPl(candidate.city);
+  let score = nameScore * 60 + (cityMatch ? 15 : 0) +
+    (phoneMatch ? 40 : 0) + (websiteMatch ? 40 : 0);
+  if (entered.city && candidate.city && !cityMatch && !phoneMatch && !websiteMatch)
+    score -= 25;
+  return { score, nameScore, phoneMatch, websiteMatch, cityMatch };
+}
+
+const CONTACT_FIELD_MASK = [
+  'places.id', 'places.displayName', 'places.formattedAddress',
+  'places.addressComponents', 'places.nationalPhoneNumber',
+  'places.internationalPhoneNumber', 'places.websiteUri',
+  'places.googleMapsUri', 'places.businessStatus',
+  'places.primaryType', 'places.types',
+].join(',');
+
+/**
+ * Szuka warsztatu/ASO po wpisanej nazwie, telefonie, stronie
+ * i miejscowości. Rzuca code='bad_query' bez nazwy,
+ * 'rate_limited' po limicie, 'upstream' przy błędzie Google.
+ * Bez klucza configured:false. apiKey/fetchImpl/now do testów.
+ */
+export async function searchWorkshopContact({
+  make = '', name = '', phone = '', website = '', city = '',
+  kind = 'warsztat',
+  apiKey = String(process.env.GOOGLE_PLACES_API_KEY || '').trim(),
+  fetchImpl = fetch,
+  now = new Date(),
+} = {}) {
+  const entered = {
+    make: clean(make, 60), name: clean(name, 120),
+    phone: clean(phone, 30), website: clean(website, 200),
+    city: clean(city, 80),
+    kind: kind === 'aso' ? 'aso' : 'warsztat',
+  };
+  if (!entered.name) {
+    const e = new Error('bad_query');
+    e.code = 'bad_query';
+    throw e;
+  }
+  const label = entered.kind === 'aso' ? 'serwisu ASO' : 'warsztatu';
+  if (!apiKey) {
+    return {
+      ok: true, configured: false, found: false,
+      asoName: null, asoPhone: entered.phone || null,
+      asoWebsite: entered.website || null, asoAddress: null,
+      city: entered.city || null, postalCode: null, sourceUrl: null,
+      note: `Wyszukiwanie ${label} w sieci nie jest jeszcze aktywne — brakuje klucza Google Places na serwerze. Dane możesz wpisać ręcznie.`,
+    };
+  }
+  const month = `${now.getUTCFullYear()}-${now.getUTCMonth() + 1}`;
+  if (usage.month !== month) usage = { month, count: 0 };
+  if (usage.count >= MONTHLY_CAP()) {
+    const e = new Error('rate_limited');
+    e.code = 'rate_limited';
+    throw e;
+  }
+  usage.count += 1;
+  const query = [
+    entered.name,
+    entered.city,
+    entered.phone,
+    hostOf(entered.website),
+    entered.kind === 'aso'
+      ? `autoryzowany serwis ${entered.make}`.trim()
+      : 'warsztat samochodowy',
+  ].filter(Boolean).join(' ');
+  let res;
+  try {
+    res = await fetchImpl('https://places.googleapis.com/v1/places:searchText', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Goog-Api-Key': apiKey,
+        'X-Goog-FieldMask': CONTACT_FIELD_MASK,
+      },
+      body: JSON.stringify({
+        textQuery: query,
+        languageCode: 'pl',
+        regionCode: 'PL',
+        pageSize: 8,
+      }),
+      signal: AbortSignal.timeout(20000),
+    });
+  } catch {
+    const e = new Error('upstream');
+    e.code = 'upstream';
+    throw e;
+  }
+  if (!res.ok) {
+    const e = new Error(res.status === 429 ? 'rate_limited' : 'upstream');
+    e.code = e.message;
+    e.status = res.status;
+    throw e;
+  }
+  const payload = await res.json().catch(() => null);
+  const candidates = (Array.isArray(payload?.places) ? payload.places : [])
+    .map(placeContact)
+    .filter((c) => c.name && c.businessStatus !== 'CLOSED_PERMANENTLY')
+    .map((c) => ({ ...c, match: scoreWorkshopContact(c, entered) }))
+    .sort((a, b) => b.match.score - a.match.score);
+  const best = candidates[0];
+  const second = candidates[1];
+  const confident = best && best.match.score >= 45 &&
+    (best.match.nameScore >= 0.5 || best.match.phoneMatch || best.match.websiteMatch) &&
+    (!second || best.match.score - second.match.score >= 10 ||
+      best.match.phoneMatch || best.match.websiteMatch);
+  if (!confident) {
+    return {
+      ok: true, configured: true, found: false,
+      asoName: null, asoPhone: entered.phone || null,
+      asoWebsite: entered.website || null, asoAddress: null,
+      city: entered.city || null, postalCode: null, sourceUrl: null,
+      attribution: 'Dane warsztatów: Google Maps',
+      note: candidates.length
+        ? `Nie mamy pewności, który wynik to Twój ${entered.kind === 'aso' ? 'serwis ASO' : 'warsztat'} — dopisz miejscowość, telefon albo stronę www i spróbuj jeszcze raz. Danych nie zgadujemy.`
+        : `Nie znaleźliśmy ${label} „${entered.name}”${entered.city ? ` w miejscowości ${entered.city}` : ''} w Google Maps. Sprawdź nazwę albo dopisz telefon lub stronę www.`,
+    };
+  }
+  return {
+    ok: true, configured: true, found: true,
+    asoName: best.name,
+    asoPhone: best.phone || entered.phone || null,
+    asoWebsite: best.website || entered.website || null,
+    asoAddress: best.address || null,
+    city: best.city || entered.city || null,
+    postalCode: best.postalCode || null,
+    sourceUrl: best.sourceUrl || null,
+    attribution: 'Dane warsztatów: Google Maps',
+    note: `Znaleźliśmy ${label} w Google Maps po wpisanych danych. Sprawdź adres i telefon przed zapisem.`,
+  };
+}
+
 // Mapa Google pod pinezki warsztatów (Maps Static API): Essentials,
 // 10 000 darmowych obrazów miesięcznie, potem 2 USD/1000 (cennik
 // Google sprawdzony 2026-12-26). Limit ochronny w RAM domyślnie
