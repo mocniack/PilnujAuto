@@ -152,6 +152,7 @@ export function buildPrompt(type, context = '') {
     'Jesteś precyzyjnym odczytem dokumentów samochodowych dla aplikacji PilnujAuto.',
     `Typ dokumentu: ${spec.label}.`,
     `Zwróć wyłącznie JSON o polach: ${spec.fields}, uncertain: [nazwy pól niepewnych], notes: [krótkie uwagi po polsku].`,
+    'Uwagi w notes pisz wyłącznie poprawną polszczyzną i nigdy nie wpisuj do nich nazw pól z kodu (np. serviceDate, mileageKm, nextDate, detail) — nazywaj dane po polsku: data wymiany, przebieg, data następnej wymiany, opis.',
     'Nigdy nie zgaduj ani nie uzupełniaj z wiedzy o aucie. Pole nieobecne albo nieczytelne = null i nazwa pola w uncertain. Pole widoczne, ale wątpliwe co do znaku: zwróć odczytaną wartość i dodaj nazwę pola do uncertain, żeby użytkownik sprawdził ją z dokumentem (wyjątek: polisa sprawcy — tam wątpliwy numer zawsze null).',
     spec.extra,
     context ? `Kontekst zapytania: ${context}` : '',

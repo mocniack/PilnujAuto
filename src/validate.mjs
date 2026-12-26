@@ -26,6 +26,34 @@ const FUEL_MAP = {
   EE: 'Elektryczny', ELEKTRYCZNY: 'Elektryczny', ELECTRIC: 'Elektryczny',
 };
 
+
+// Nazwy pól z kodu nigdy nie wychodzą do użytkownika w tekstach AI
+// (Michał 2026-12-26: „pisze niezrozumiale Nextdat i inne frazy z kodu”).
+const FIELD_LABELS_PL = {
+  serviceDate: 'data wymiany', mileageKm: 'przebieg przy wymianie',
+  nextMileageKm: 'przebieg następnej wymiany', nextDate: 'data następnej wymiany',
+  detail: 'szczegół/opis', oilType: 'rodzaj oleju',
+  filtersChanged: 'wymienione filtry', amountPln: 'kwota',
+  insurer: 'towarzystwo ubezpieczeniowe', policyNumber: 'numer polisy',
+  plate: 'numer rejestracyjny', registrationPlate: 'numer rejestracyjny',
+  validFrom: 'początek ochrony', validTo: 'koniec ochrony', scope: 'zakres polisy',
+  firstRegistrationDate: 'data pierwszej rejestracji',
+  inspectionValidUntil: 'ważność badania technicznego',
+  engineCapacityCm3: 'pojemność silnika', enginePowerKw: 'moc silnika',
+  paintCode: 'kod lakieru', colorName: 'nazwa koloru', paintType: 'typ lakieru',
+  trim: 'kod wykończenia wnętrza', liters: 'ilość paliwa',
+  pricePerLiter: 'cena za litr', totalCost: 'kwota do zapłaty',
+  averageConsumption: 'średnie spalanie', fuelType: 'rodzaj paliwa',
+  verdict: 'ocena stanu', severity: 'ocena korozji',
+};
+export function polishFieldNames(text) {
+  let out = String(text ?? '');
+  for (const [field, label] of Object.entries(FIELD_LABELS_PL)) {
+    out = out.replace(new RegExp(`\\b${field}\\b`, 'g'), label);
+  }
+  return out;
+}
+
 export function validateResult(type, raw) {
   const out = raw && typeof raw === 'object' ? { ...raw } : {};
   const uncertain = new Set(Array.isArray(out.uncertain) ? out.uncertain.map(String) : []);
@@ -232,5 +260,11 @@ export function validateResult(type, raw) {
   }
   out.uncertain = [...uncertain];
   if (!Array.isArray(out.notes)) out.notes = [];
+  out.notes = out.notes
+    .filter((n) => typeof n === 'string' && n.trim())
+    .map((n) => polishFieldNames(n).slice(0, 500));
+  for (const f of ['summary', 'recommendation']) {
+    if (typeof out[f] === 'string') out[f] = polishFieldNames(out[f]);
+  }
   return out;
 }
