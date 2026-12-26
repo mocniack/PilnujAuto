@@ -145,7 +145,7 @@ await check('Warsztaty EXPERT: oceny Google walidacja bez zużywania puli', asyn
   expect(h.body.googleWorkshopMap === true, 'flaga googleWorkshopMap wyłączona');
   return `googlePlacesConfigured=${h.body.googlePlacesConfigured}`;
 });
-await check('Ulubiony warsztat/ASO: wyszukiwanie po wpisanych danych walidacja bez zużywania puli Places', async () => {
+await check('Ulubiony warsztat/ASO: wyszukiwanie po nazwie w Google, lista podobnych nazw, walidacja bez zużywania puli Places', async () => {
   // Michał 2026-12-26 10:46: „Dodaj do checklisty sprawdzanie tego”.
   // Pusta nazwa = bad_query przed wołaniem Google, pula Places nietknięta.
   const bad = await post('/v1/workshop-contact', { name: '', city: 'Warszawa', kind: 'warsztat' });
