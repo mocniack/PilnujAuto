@@ -1003,7 +1003,7 @@ export function sanitizeDiagnosisChatInput(payload) {
     // nie ma, bo wcześniej dostawał tylko nazwę panelu). Bez VIN
     // i tablicy: aplikacja ich tu nie wkłada, a serwer wycina ciągi
     // wyglądające na VIN, gdyby trafiły do kontekstu.
-    panelContext: cleanIn(payload?.panelContext, 4000)
+    panelContext: cleanIn(payload?.panelContext, 12000)
       .replace(/\b[A-HJ-NPR-Z0-9]{17}\b/g, '[VIN]'),
     symptom: cleanIn(payload?.symptom, 600),
     make: cleanIn(payload?.make, 40), model: cleanIn(payload?.model, 60),
@@ -1090,6 +1090,33 @@ export function diagnosisChatPrompt(input) {
   // tur; odpowiedź ograniczamy do 600 znaków.
   const history = input.history.slice(-8)
     .map((t) => `${t.role === 'user' ? 'Użytkownik' : 'Bot'}: ${t.text.slice(0, 300)}`).join('\n');
+  if (input.panel) {
+    // Panel ma własny prompt BEZ formułek diagnozy (kosztorys,
+    // canDrive, zdjęcia uszkodzeń) — wcześniej przeciekały do
+    // asystenta panelu i AI pisała o kosztorysie w panelu
+    // instrukcji, łamaną polszczyzną (zrzut Michała 2026-12-26).
+    const manualNote = input.panel === 'instrukcja-obslugi'
+      ? 'W danych panelu masz fragmenty instrukcji obsługi zapisanej przy aucie z linka użytkownika — odpowiadaj NA ICH PODSTAWIE i powołaj się na instrukcję (np. „Według instrukcji obsługi…”). ' +
+        'Na pytanie o poziom oleju podaj z instrukcji: gdzie jest bagnet/miarka, jak sprawdzić poziom krok po kroku i jaki olej (lepkość i norma) jest właściwy dla tego silnika. ' +
+        'Jeśli fragmentów instrukcji brakuje albo nie zawierają odpowiedzi, powiedz to wprost po polsku i nie zgaduj danych. '
+      : '';
+    return `Jesteś asystentem AI PRO w panelu „${input.panelLabel || input.panel}” aplikacji PilnujAuto. ` +
+      `Zadanie w tym panelu: ${input.panelTask || 'pomóż właścicielowi auta w zakresie tego panelu.'} ` +
+      'Odpowiadaj wyłącznie poprawną polszczyzną, na „Ty”, konkretnie i uprzejmie. ' +
+      'Zakaz angielskich wstawek i nazw pól technicznych (nigdy: canDrive, expertUnlocked, photoCount); ' +
+      'poprawne formy: „powinieneś”, „możesz”, „sprawdź” — nigdy „powinnoś”. ' +
+      'Odpowiadaj tylko w zakresie tego panelu i tego auta; nie pisz o kosztorysie, zdjęciach uszkodzeń ani diagnozie usterki, chyba że użytkownik o to wprost pyta. ' +
+      'Liczb, cen, ofert ani danych, których nie podano, nie zgaduj — powiedz wprost, czego brakuje. ' +
+      manualNote +
+      (input.panelContext
+        ? `Dane z tego panelu zapisane przy aucie (analizuj całość): ${input.panelContext} ` +
+          'Jeśli odpowiedź jest w tych danych, podaj ją wprost — nie twierdź, że danych brakuje ani że ich nie widzisz. '
+        : 'Aplikacja nie przekazała danych z tego panelu — jeśli pytanie dotyczy konkretnych danych auta, powiedz wprost po polsku, że ich tu nie widzisz, zamiast zgadywać. ') +
+      `Auto: ${car || 'nieznane'}.\nRozmowa:\n${history}\n` +
+      'Odpowiedz na OSTATNIĄ wiadomość użytkownika. Nie powtarzaj poprzednich odpowiedzi. ' +
+      'Zwróć WYŁĄCZNIE JSON: {"reply":string,"action":"none","question":string|null}. ' +
+      'reply wyłącznie po polsku, poprawną polszczyzną, maksymalnie 1200 znaków; kluczowe liczby i kroki wymień punkt po punkcie. question tylko gdy naprawdę trzeba.';
+  }
   const panelContext = input.panel
     ? `Jesteś asystentem AI PRO w panelu „${input.panelLabel || input.panel}” aplikacji PilnujAuto. ` +
       `Zadanie w tym panelu: ${input.panelTask || 'pomóż właścicielowi auta w zakresie tego panelu.'} ` +
@@ -1120,7 +1147,13 @@ export function diagnosisChatPrompt(input) {
 }
 export function validateDiagnosisChatResult(raw, input) {
   const clean = (v, max) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
-  let reply = clean(raw?.reply, input.panel ? 1200 : 600);
+  let reply = clean(raw?.reply, input.panel ? 1200 : 600)
+    // Strażnik polszczyzny (zrzut Michała 2026-12-26: „powinnoś”,
+    // „ocenę canDrive” w panelu instrukcji).
+    .replace(/powinnoś/gi, 'powinieneś')
+    .replace(/\bcanDrive\b/g, 'czy można jechać')
+    .replace(/\bexpertUnlocked\b/g, 'pakiet EXPERT')
+    .replace(/\bphotoCount\b/g, 'liczba zdjęć');
   let action = DIAGNOSIS_CHAT_ACTIONS.has(raw?.action) ? raw.action : 'none';
   const lastUser = [...input.history].reverse().find((t) => t.role === 'user')?.text || '';
   const intent = diagnosisChatIntent(lastUser);
