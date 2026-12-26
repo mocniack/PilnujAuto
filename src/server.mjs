@@ -113,7 +113,9 @@ const STATIC_FILES = new Map([
   ['/prywatnosc.html', { file: 'prywatnosc.html', type: 'text/html; charset=utf-8', cache: 'no-cache' }],
   ['/robots.txt', { file: 'robots.txt', type: 'text/plain; charset=utf-8', cache: 'public, max-age=3600' }],
   ['/assets/logo.png', { file: 'assets/logo.png', type: 'image/png', cache: 'public, max-age=86400' }],
-  ['/favicon.ico', { file: 'assets/logo.png', type: 'image/png', cache: 'public, max-age=86400' }],
+  ['/assets/logo-jasne.png', { file: 'assets/logo-jasne.png', type: 'image/png', cache: 'public, max-age=86400' }],
+  ['/assets/ikona.png', { file: 'assets/ikona.png', type: 'image/png', cache: 'public, max-age=86400' }],
+  ['/favicon.ico', { file: 'assets/ikona.png', type: 'image/png', cache: 'public, max-age=86400' }],
 ]);
 const staticCache = new Map();
 
