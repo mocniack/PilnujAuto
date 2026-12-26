@@ -54,10 +54,17 @@ await check('AI: Gemini główne z kluczem, Cloudflare zapas (bez wołania AI)',
   return `główne=${body.primaryProvider}, zapas=${body.fallbackProvider || 'brak'}, ` +
     `geminiConfigured=${body.geminiConfigured}`;
 });
-await check('Koszty podróży: ceny paliw', async () => {
+await check('Koszty podróży: ceny paliw i trasa TomTom/OSRM', async () => {
   const { status, body } = await get('/v1/fuel-prices');
   expect(status === 200, `status ${status}`);
   expect(body.today || body.forecast || body.charging, 'brak cen w odpowiedzi');
+  const bad = await post('/v1/route', { from: {}, to: {} });
+  expect(bad.status === 400 && bad.body.error === 'bad_coords',
+    `route walidacja status ${bad.status} ${bad.body.error}`);
+  const h = await get('/health');
+  expect(h.body.routePlanner === true, 'flaga routePlanner wyłączona');
+  expect(typeof h.body.tomtomConfigured === 'boolean', 'brak flagi tomtomConfigured');
+  return `tomtomConfigured=${h.body.tomtomConfigured}`;
 });
 await check('Katalogowe zużycie Vectra Z19DT', async () => {
   const { status, body } = await get('/v1/knowledge?make=Opel&model=Vectra&year=2006&engineCode=Z19DT');
