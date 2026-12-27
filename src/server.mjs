@@ -1808,7 +1808,7 @@ export const server = http.createServer(async (req, res) => {
     res.writeHead(204, { ...CORS_HEADERS, 'Content-Length': '0' });
     return res.end();
   }
-if(req.method==='POST'&&path==='/api/contact'){const r=await handleContactForm(req);return done(r.status,r.body);}
+if(req.method==='POST'&&path==='/v1/contact'){const r=await handleContactForm(req);return done(r.status,r.body);}
   // Ceny paliw i ładowania (Koszty podróży, Michał 2026-12-25):
   // publiczne obwieszczenia CPN i mediany EIPA, cache w RAM, bez
   // danych klientów. Autoryzacja jak skany (instalacja aplikacji).
@@ -2153,7 +2153,7 @@ if(req.method==='POST'&&path==='/api/contact'){const r=await handleContactForm(r
   }
   if (req.method === 'GET' && path === '/health') {
     return done(200, { ok: true, service: 'pilnujauto-scan', storage: 'none', consentVersion: CONSENT_VERSION,
-      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, partsWebSearch: true, diagnosisChat: true, estimateText: true, fuelPrices: true, germanFuelPrices: tankerkoenigConfigured(), routePlanner: true, tomtomConfigured: tomtomConfigured(), googleWorkshops: true, googleWorkshopMap: true, workshopContact: true, googlePlacesConfigured: googlePlacesConfigured(), knowledgeBase: true, panelKnowledge: true, assistantKnowledgeTiers: true, proGuides: true, engineGuides: true, authorAuth: true, ...aiStatus() });
+      tokenRequired: false, contactMailConfigured: Boolean(process.env.BREVO_API_KEY), installScan: true, vinDecode: true, partsAssistant: true, partsWebSearch: true, diagnosisChat: true, estimateText: true, fuelPrices: true, germanFuelPrices: tankerkoenigConfigured(), routePlanner: true, tomtomConfigured: tomtomConfigured(), googleWorkshops: true, googleWorkshopMap: true, workshopContact: true, googlePlacesConfigured: googlePlacesConfigured(), knowledgeBase: true, panelKnowledge: true, assistantKnowledgeTiers: true, proGuides: true, engineGuides: true, authorAuth: true, ...aiStatus() });
   }
   // Diagnostyka tokenu bez zdjęcia: APK sprawdza, czy wpisany token
   // zgadza się z APP_TOKEN na Renderze i czy klucz Gemini jest ustawiony.
