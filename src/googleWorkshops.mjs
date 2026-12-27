@@ -130,12 +130,25 @@ export async function fetchGoogleWorkshops({
   lat,
   lon,
   radiusKm = 10,
+  category = 'warsztaty',
   apiKey = String(process.env.GOOGLE_PLACES_API_KEY || '').trim(),
   fetchImpl = fetch,
   now = new Date(),
 } = {}) {
   const center = { lat: Number(lat), lon: Number(lon) };
   const radius = Number(radiusKm);
+  // Kategoria miejsc: warsztaty (car_repair) albo myjnie
+  // samochodowe (car_wash, Michał 2026-12-27 10:05). Inna
+  // kategoria to błąd walidacji, nie ciche warsztaty.
+  const placeCategory = category === undefined || category === null || category === ''
+    ? 'warsztaty' : String(category);
+  if (placeCategory !== 'warsztaty' && placeCategory !== 'myjnie') {
+    const e = new Error('bad_category');
+    e.code = 'bad_category';
+    throw e;
+  }
+  const placeType = placeCategory === 'myjnie' ? 'car_wash' : 'car_repair';
+  const placeNoun = placeCategory === 'myjnie' ? 'myjni samochodowych' : 'warsztatów';
   if (
     !Number.isFinite(center.lat) || center.lat < -90 || center.lat > 90 ||
     !Number.isFinite(center.lon) || center.lon < -180 || center.lon > 180 ||
@@ -151,9 +164,9 @@ export async function fetchGoogleWorkshops({
       configured: false,
       source: 'Google Maps',
       workshops: [],
+      category: placeCategory,
       message:
-        'Oceny warsztatów z Google nie są jeszcze aktywne — brakuje klucza Google Places na serwerze. Darmowe warsztaty w okolicy działają jak dotąd.',
-    };
+        `Oceny ${placeNoun} z Google nie są jeszcze aktywne — brakuje klucza Google Places na serwerze. Darmowe miejsca w okolicy z OpenStreetMap działają jak dotąd.`,    };
   }
   const month = `${now.getUTCFullYear()}-${now.getUTCMonth() + 1}`;
   if (usage.month !== month) usage = { month, count: 0 };
@@ -173,7 +186,7 @@ export async function fetchGoogleWorkshops({
         'X-Goog-FieldMask': FIELD_MASK,
       },
       body: JSON.stringify({
-        includedTypes: ['car_repair'],
+        includedTypes: [placeType],
         maxResultCount: 20,
         rankPreference: 'DISTANCE',
         languageCode: 'pl',
@@ -202,7 +215,8 @@ export async function fetchGoogleWorkshops({
     ok: true,
     configured: true,
     source: 'Google Maps',
-    attribution: 'Oceny i dane warsztatów: Google Maps',
+    category: placeCategory,
+    attribution: `Oceny i dane ${placeNoun}: Google Maps`,
     workshops: parseGoogleWorkshops(payload, center),
   };
 }

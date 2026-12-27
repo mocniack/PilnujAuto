@@ -1872,11 +1872,16 @@ export const server = http.createServer(async (req, res) => {
     try {
       return done(200, await fetchGoogleWorkshops({
         lat: payload.lat, lon: payload.lon, radiusKm: payload.radiusKm,
+        category: payload.category,
       }));
     } catch (e) {
       if (e.code === 'bad_coords') {
         return done(400, { error: 'bad_coords',
           message: 'Podaj przybliżoną lokalizację i promień 1-50 km.' });
+      }
+      if (e.code === 'bad_category') {
+        return done(400, { error: 'bad_category',
+          message: 'Wybierz kategorię miejsc: warsztaty albo myjnie samochodowe.' });
       }
       if (e.code === 'rate_limited') {
         // Michał 2026-12-26 12:36: po darmowym limicie aplikacja
@@ -1886,7 +1891,7 @@ export const server = http.createServer(async (req, res) => {
           message: 'Darmowy limit Google Maps w tym miesiącu wyczerpany — aplikacja sama wyłączyła Google i przełączyła na OpenStreetMap.' });
       }
       return done(502, { error: 'google_workshops_unavailable',
-        message: 'Nie udało się pobrać ocen warsztatów z Google. Darmowe warsztaty w okolicy działają dalej - ocen nie zgadujemy.' });
+        message: 'Nie udało się pobrać ocen miejsc z Google. Darmowe miejsca w okolicy z OpenStreetMap działają dalej - ocen nie zgadujemy.' });
     }
   }
 
