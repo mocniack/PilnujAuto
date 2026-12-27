@@ -11,7 +11,7 @@ import { getFuelPrices } from './fuelPrices.mjs';
 import { getGermanStations, tankerkoenigConfigured } from './tankerkoenig.mjs';
 import { planRoute, tomtomConfigured } from './tomtomRoute.mjs';
 import { fetchGoogleWorkshops, fetchGoogleWorkshopMap, searchWorkshopContact, googlePlacesConfigured } from './googleWorkshops.mjs';
-import { knowledgeBase } from './knowledgeBase.mjs';
+import { knowledgeBase, formatKnowledgeContext } from './knowledgeBase.mjs';
 import { loadProGuides } from './proGuides.mjs';
 import { generateEngineGuide, generateEngineGuides } from './engineGuides.mjs';
 import { authorAuth, AUTHOR_PASSWORD_MIN } from './authorAuth.mjs';
@@ -1073,6 +1073,7 @@ export function isSymptomPartName(name) {
   return false;
 }
 export function partsPrompt(input) {
+  if (!input.knowledgeContext) input = { ...input, knowledgeContext: knowledgeContextFor(input) };
   const car = [input.make, input.model, input.year, input.engine,
     input.engineCode ? `kod silnika ${input.engineCode}` : '',
     input.fuel, input.gearbox].filter(Boolean).join(' ');
@@ -1098,6 +1099,7 @@ export function partsPrompt(input) {
     '(np. czy tylko na zimnym, czy dymi/szarpie, czy świeci kontrolka) z 3-4 krótkimi opcjami w questionOptions. ' +
     'Jeśli objawów nie da się jednoznacznie przypisać do jednej części, ustaw uncertain:true, partName:null ' +
     'i zadaj w question jedno pytanie doprecyzowujące z opcjami — nie zgaduj części. ' +
+    (input.knowledgeContext ? `${input.knowledgeContext} ` + KNOWLEDGE_RULE : '') +
     'Wszystkie teksty po polsku, zwracaj się do użytkownika na „Ty”, krótko i konkretnie.';
 }
 export function validatePartsResult(raw) {
@@ -1163,6 +1165,7 @@ export function sanitizeEstimateTextInput(payload) {
   };
 }
 export function estimateTextPrompt(input) {
+  if (!input.knowledgeContext) input = { ...input, knowledgeContext: knowledgeContextFor(input) };
   const car = [input.make, input.model, input.year, input.engine,
     input.engineCode ? `kod silnika ${input.engineCode}` : '',
     input.fuel, input.gearbox ? `skrzynia ${input.gearbox}` : '',
@@ -1198,9 +1201,11 @@ export function estimateTextPrompt(input) {
     'oraz co warsztat ma sprawdzić przed wymianą części. Ukrytych uszkodzeń nie zgaduj jako pewnych. ' +
     'Gdy opis jest pusty, niezrozumiały albo nie dotyczy naprawy auta, operations = [] i summary prosi o doprecyzowanie objawów. ' +
     'summary: 1-2 zdania po polsku, co liczysz i że kosztorys jest orientacyjny, ostateczna cena po oględzinach. ' +
+    (input.knowledgeContext ? `${input.knowledgeContext} ` + KNOWLEDGE_RULE : '') +
     'Pisz poprawną polszczyzną, zwracaj się do użytkownika na „Ty”.';
 }
 export async function handleEstimateText(input, deps = {}) {
+  input.knowledgeContext = knowledgeContextFor(input);
   const runAiText = deps.callAiText || callAiText;
   const { result: raw, model, provider } = deps.mock
     ? { result: { operations: [], summary: 'Tryb testowy MOCK_AI.', uncertain: [], notes: [] },
@@ -1233,6 +1238,27 @@ export function diagnosisChatIntent(text) {
   if (/ubezpiecz|polisa|odszkodowan|ac\b|oc\b/.test(q)) return 'ubezpieczenie';
   return 'pytanie';
 }
+
+// Połączenie asystentów AI z bazą wiedzy o aucie (Michał
+// 2026-12-27 00:50): każdy czat panelu, DIAGNOZA AI, asystent
+// części i kosztorys dostają wpis bazy wiedzy dla tego auta.
+// Dokładny kod silnika ma pierwszeństwo i dane innego silnika
+// nigdy nie wchodzą do promptu (Z19DT ≠ Z19DTH); bez kodu silnika
+// tylko wpis bez kodu albo dokładny model. Brak wpisu = pusty
+// kontekst i asystent mówi wprost, że danych nie ma, nie zgaduje.
+export function knowledgeContextFor(input) {
+  if (!input?.make || !input?.model) return '';
+  const car = { make: input.make, model: input.model,
+    year: Number(input.year) || null, engineCode: input.engineCode || '' };
+  const entry = car.engineCode
+    ? knowledgeBase.findExactEngine(car)
+    : knowledgeBase.find(car);
+  return formatKnowledgeContext(entry);
+}
+const KNOWLEDGE_RULE =
+  'Korzystaj z bazy wiedzy PilnujAuto o tym aucie, jeśli jest podana: liczby z bazy (olej, interwały, płyny, ciśnienie) podawaj wprost i powołuj się na bazę wiedzy; ' +
+  'danych spoza bazy i danych panelu nie zgaduj. ';
+
 export function sanitizeDiagnosisChatInput(payload) {
   const cleanIn = (v, max) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
   const history = (Array.isArray(payload?.history) ? payload.history : [])
@@ -1344,6 +1370,7 @@ export function fallbackDiagnosisChatReply(input) {
   return { reply, action, question: null };
 }
 export function diagnosisChatPrompt(input) {
+  if (!input.knowledgeContext) input = { ...input, knowledgeContext: knowledgeContextFor(input) };
   const car = [input.make, input.model, input.year, input.engine,
     input.engineCode ? `kod silnika ${input.engineCode}` : '', input.fuel]
     .filter(Boolean).join(' ');
@@ -1375,6 +1402,7 @@ export function diagnosisChatPrompt(input) {
         ? `Dane z tego panelu zapisane przy aucie (analizuj całość): ${input.panelContext} ` +
           'Jeśli odpowiedź jest w tych danych, podaj ją wprost — nie twierdź, że danych brakuje ani że ich nie widzisz. '
         : 'Aplikacja nie przekazała danych z tego panelu — jeśli pytanie dotyczy konkretnych danych auta, powiedz wprost po polsku, że ich tu nie widzisz, zamiast zgadywać. ') +
+      (input.knowledgeContext ? `${input.knowledgeContext} ` + KNOWLEDGE_RULE : '') +
       `Auto: ${car || 'nieznane'}.\nRozmowa:\n${history}\n` +
       'Odpowiedz na OSTATNIĄ wiadomość użytkownika. Nie powtarzaj poprzednich odpowiedzi. ' +
       'Zwróć WYŁĄCZNIE JSON: {"reply":string,"action":"none","question":string|null}. ' +
@@ -1392,6 +1420,7 @@ export function diagnosisChatPrompt(input) {
         : 'Aplikacja nie przekazała danych z tego panelu — jeśli pytanie dotyczy konkretnych danych auta, powiedz wprost, że ich tu nie widzisz, zamiast zgadywać. ')
     : 'Jesteś botem DIAGNOZA AI w PilnujAuto — mechanikiem i doradcą właściciela auta. ';
   return panelContext +
+    (input.knowledgeContext ? `${input.knowledgeContext} ` + KNOWLEDGE_RULE : '') +
     `Auto: ${car || 'nieznane'}. Kategoria: ${input.category || 'brak'}. Objawy: „${(input.symptom || 'brak').slice(0, 300)}”. ` +
     `Zdjęcia uszkodzeń: ${input.photoCount}/6. Ocena: ${(input.assessment.summary || 'brak').slice(0, 300)} ` +
     `Przyczyna: ${(input.assessment.likelyCause || 'brak').slice(0, 200)} ` +
@@ -1493,6 +1522,7 @@ export async function handleDiagnosisChat(input, deps = {}) {
   // strong=true, lekki Gemini, Groq GPT-OSS 120B, mocny
   // Cloudflare Qwen — słaby Llama 3.1 8B nie pisze już opisu).
   const salePanel = input.panel === 'sprzedaz';
+  input.knowledgeContext = knowledgeContextFor(input);
   try {
     const { result: raw, model, provider } = await runAiText(
       diagnosisChatPrompt(input), salePanel, {
@@ -2057,7 +2087,7 @@ export const server = http.createServer(async (req, res) => {
   }
   if (req.method === 'GET' && path === '/health') {
     return done(200, { ok: true, service: 'pilnujauto-scan', storage: 'none', consentVersion: CONSENT_VERSION,
-      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, diagnosisChat: true, estimateText: true, fuelPrices: true, germanFuelPrices: tankerkoenigConfigured(), routePlanner: true, tomtomConfigured: tomtomConfigured(), googleWorkshops: true, googleWorkshopMap: true, workshopContact: true, googlePlacesConfigured: googlePlacesConfigured(), knowledgeBase: true, proGuides: true, engineGuides: true, authorAuth: true, ...aiStatus() });
+      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, diagnosisChat: true, estimateText: true, fuelPrices: true, germanFuelPrices: tankerkoenigConfigured(), routePlanner: true, tomtomConfigured: tomtomConfigured(), googleWorkshops: true, googleWorkshopMap: true, workshopContact: true, googlePlacesConfigured: googlePlacesConfigured(), knowledgeBase: true, panelKnowledge: true, proGuides: true, engineGuides: true, authorAuth: true, ...aiStatus() });
   }
   // Diagnostyka tokenu bez zdjęcia: APK sprawdza, czy wpisany token
   // zgadza się z APP_TOKEN na Renderze i czy klucz Gemini jest ustawiony.
@@ -2139,7 +2169,7 @@ export const server = http.createServer(async (req, res) => {
         ? { result: { partName: null, interpretation: 'Tryb testowy MOCK_AI.', whyThisPart: '',
             companionParts: [], fitWarnings: [], checkBeforeBuy: [], avoid: [],
             question: null, questionOptions: [], uncertain: true }, model: 'mock', provider: 'mock' }
-        : await callAiText(partsPrompt(input), true);
+        : await callAiText(partsPrompt({ ...input, knowledgeContext: knowledgeContextFor(input) }), true);
       return done(200, { ok: true, result: validatePartsResult(raw), stored: false, model, provider });
     } catch (e) {
       const aiError = String(e?.message || 'ai_error').replace(/[^a-z0-9_]/gi, '').slice(0, 40);

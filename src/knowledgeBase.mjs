@@ -356,3 +356,35 @@ export class KnowledgeBase {
 }
 
 export const knowledgeBase = new KnowledgeBase();
+
+/**
+ * Wpis bazy wiedzy jako kontekst promptu asystentów AI (Michał
+ * 2026-12-27 00:50: asystenci dodani do każdego panelu mają mieć
+ * odpowiednie połączenie z bazą wiedzy o aucie). Tylko fakty ze
+ * źródłem, bez danych klienta; pusty wpis = pusty kontekst.
+ */
+export function formatKnowledgeContext(entry) {
+  if (!entry) return '';
+  const lines = [];
+  const f = entry.facts || {};
+  if (f.oil) {
+    const oil = [f.oil.viscosity, f.oil.spec, f.oil.capacity ? `pojemność ${f.oil.capacity}` : '']
+      .filter(Boolean).join(', ');
+    if (oil) lines.push(`Olej silnikowy: ${oil}`);
+  }
+  for (const [name, value] of Object.entries(f.intervals || {}))
+    lines.push(`Interwał ${name}: ${value}`);
+  if (f.fluids?.coolant) lines.push(`Płyn chłodniczy: ${f.fluids.coolant}`);
+  if (f.fluids?.brakeFluid) lines.push(`Płyn hamulcowy: ${f.fluids.brakeFluid}`);
+  if (f.fluids?.washerFluid) lines.push(`Płyn do spryskiwaczy: ${f.fluids.washerFluid}`);
+  if (f.tyrePressure?.front || f.tyrePressure?.rear)
+    lines.push(`Ciśnienie opon: przód ${f.tyrePressure.front || 'brak danych'}, tył ${f.tyrePressure.rear || 'brak danych'}`);
+  for (const fuse of (f.fuses || []).slice(0, 10)) lines.push(`Bezpiecznik: ${fuse}`);
+  for (const [service, fields] of Object.entries(f.guideData || {}))
+    for (const [label, datum] of Object.entries(fields || {}))
+      lines.push(`${service} / ${label}: ${datum.value} (źródło: ${datum.source})`);
+  if (!lines.length) return '';
+  const carName = [entry.make, entry.model, entry.engineCode ? `kod silnika ${entry.engineCode}` : '']
+    .filter(Boolean).join(' ');
+  return `Baza wiedzy PilnujAuto o tym aucie (${carName}, źródło: ${entry.source}):\n- ${lines.join('\n- ')}`;
+}
