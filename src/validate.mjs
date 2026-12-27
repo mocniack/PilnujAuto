@@ -2,6 +2,28 @@
 // nigdy poprawianie „na oko”. Wyjątek: jednoznaczne normalizacje formatu
 // (I/O/Q w VIN, data dzień.miesiąc.rok, kod paliwa P.3) zachowują wartość
 // i oznaczają pole jako uncertain do sprawdzenia z dokumentem.
+// Terminologia błotnik/nadkole: korozja przy kołach to zawsze rant błotnika
+// (zewnętrzny element nadwozia); nadkole wewnętrzne to plastikowa osłona
+// pod błotnikiem — pęknięta/brakująca/źle zamocowana, nigdy skorodowana.
+export function fixBodyTerminology(text) {
+  if (typeof text !== 'string') return text;
+  const cap = (m, s) => (m[0] === m[0].toUpperCase() ? s[0].toUpperCase() + s.slice(1) : s);
+  return text
+    .replace(/\b(rant|ranty|rantu|rantem|rantach|rantom|rantów|rantami)\s+nadkol(?:a|e|i|u|em|ach|om)\b(?!\s+wewnętrzn)/gi, (m, rant) => {
+      const plural = /^(ranty|rantach|rantom|rantów|rantami)$/i.test(rant);
+      return cap(m, `${rant.toLowerCase()} ${plural ? 'błotników' : 'błotnika'}`);
+    })
+    .replace(/\b(korozj[a-ząćęłńóśźż]*|rdz[a-ząćęłńóśźż]*)\s+nadkol(a|i|e|u|em|ach|om)\b(?!\s+wewnętrzn)/gi, (m, noun, end) => cap(m, `${noun.toLowerCase()} ${/^(i|ach|om)$/.test(end.toLowerCase()) ? 'rantów błotników' : 'rantu błotnika'}`))
+    .replace(/\b(korozj[a-ząćęłńóśźż]*|rdz[a-ząćęłńóśźż]*)\s+(na|przy|w)\s+nadkol(u|ach)\b/gi, (m, noun, prep, end) => cap(m, `${noun.toLowerCase()} ${prep.toLowerCase()} ${end.toLowerCase() === 'ach' ? 'rantach błotników' : 'rancie błotnika'}`))
+    .replace(/\bskorodowan[a-ząćęłńóśźż]*\s+nadkol(e|a|i|u)\b(?!\s+wewnętrzn)/gi, (m, end) => cap(m, /^(a|i)$/.test(end.toLowerCase()) ? 'skorodowane ranty błotników' : 'skorodowany rant błotnika'))
+    .replace(/\bnadkol(e|a|i)\s+(jest\s+|są\s+)?skorodowan[a-ząćęłńóśźż]*/gi, (m, end, be) => {
+      const plural = /^(a|i)$/.test(end.toLowerCase());
+      return cap(m, plural ? `ranty błotników ${be ? 'są ' : ''}skorodowane` : `rant błotnika ${be ? 'jest ' : ''}skorodowany`);
+    })
+    .replace(/\bnadkol(e|a)\s+koroduj(e|ą)/gi, (m, end) => cap(m, end.toLowerCase() === 'a' ? 'ranty błotników korodują' : 'rant błotnika koroduje'))
+    .replace(/\bnadkol(e|a)\s+z\s+korozją/gi, (m, end) => cap(m, end.toLowerCase() === 'a' ? 'ranty błotników z korozją' : 'rant błotnika z korozją'));
+}
+
 const VIN_RE = /^[A-HJ-NPR-Z0-9]{17}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -112,11 +134,11 @@ export function validateResult(type, raw) {
     out.operations = ops
       .map((op) => {
         if (!op || typeof op !== 'object') return null;
-        const part = String(op.part || '').trim().slice(0, 120);
+        const part = fixBodyTerminology(String(op.part || '').trim().slice(0, 120));
         const sideRaw = foldPl(op.side);
         const side = sideRaw.startsWith('lew') ? 'lewa'
           : sideRaw.startsWith('praw') ? 'prawa' : '';
-        const name = String(op.name || '').trim().slice(0, 160)
+        const name = fixBodyTerminology(String(op.name || '').trim().slice(0, 160))
           || (part ? `${part}${side ? ` (strona ${side})` : ''}` : '');
         if (!name) return null;
         const actionRaw = foldPl(op.action);
@@ -159,7 +181,7 @@ export function validateResult(type, raw) {
       .filter(Boolean)
       .slice(0, 20);
     if (typeof out.summary !== 'string') out.summary = '';
-    out.summary = out.summary.slice(0, 1000);
+    out.summary = fixBodyTerminology(out.summary).slice(0, 1000);
   }
   if (type === 'fuel-receipt' || type === 'trip-computer') {
     // Spalanie paliwa: absurdalne odczyty = null + uncertain,
