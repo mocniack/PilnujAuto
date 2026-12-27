@@ -1985,3 +1985,59 @@ test('8.1 pelna wiedza asystentow tylko PRO, darmowa obcieta', async () => {
   assert.match(estimateTextPrompt({ description: 'wymiana oleju', ...vectra, expertUnlocked: true }),
     /Baza wiedzy PilnujAuto/);
 });
+
+test('8.5 myjnie samochodowe Google: kategoria car_wash, walidacja, wspolny limit', async () => {
+  const { fetchGoogleWorkshops, _resetGoogleUsageForTests } =
+    await import('../src/googleWorkshops.mjs');
+  _resetGoogleUsageForTests();
+  let seenBody = null;
+  const wash = await fetchGoogleWorkshops({
+    lat: 52.23, lon: 21.01, radiusKm: 10, category: 'myjnie',
+    apiKey: 'test-key',
+    fetchImpl: async (url, opts) => {
+      seenBody = JSON.parse(opts.body);
+      assert.ok(String(url).includes('places:searchNearby'));
+      return { ok: true, status: 200, json: async () => ({ places: [
+        { id: 'w1', displayName: { text: 'Myjnia Testowa' },
+          formattedAddress: 'ul. Czysta 1, Warszawa',
+          location: { latitude: 52.25, longitude: 21.03 },
+          rating: 4.7, userRatingCount: 321,
+          nationalPhoneNumber: '600 100 200',
+          regularOpeningHours: { openNow: true, weekdayDescriptions: ['poniedziałek: 06:00–22:00'] },
+          currentOpeningHours: { openNow: true },
+          businessStatus: 'OPERATIONAL' },
+      ] }) };
+    },
+  });
+  assert.deepEqual(seenBody.includedTypes, ['car_wash']);
+  assert.equal(wash.category, 'myjnie');
+  assert.equal(wash.workshops[0].name, 'Myjnia Testowa');
+  assert.equal(wash.workshops[0].rating, 4.7);
+  assert.match(wash.attribution, /myjni samochodowych: Google Maps/);
+  await assert.rejects(
+    fetchGoogleWorkshops({ lat: 52.23, lon: 21.01, category: 'stacje-paliw', apiKey: 'test-key' }),
+    (e) => e.code === 'bad_category');
+  const badCat = await fetch(base + '/v1/google-workshops', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-PilnujAuto-Install': 'inst-test-1234567890' },
+    body: JSON.stringify({ lat: 52.23, lon: 21.01, radiusKm: 10, category: 'stacje-paliw' }) });
+  assert.equal(badCat.status, 400);
+  assert.equal((await badCat.json()).error, 'bad_category');
+  // Ten sam limit ochronny co warsztaty: jedna pula Places.
+  _resetGoogleUsageForTests();
+  const prevCap = process.env.GOOGLE_PLACES_MONTHLY_CAP;
+  process.env.GOOGLE_PLACES_MONTHLY_CAP = '1';
+  try {
+    const okFetch = async () => ({ ok: true, status: 200,
+      json: async () => ({ places: [] }) });
+    await fetchGoogleWorkshops({ lat: 52.23, lon: 21.01, category: 'myjnie',
+      apiKey: 'test-key', fetchImpl: okFetch });
+    await assert.rejects(
+      fetchGoogleWorkshops({ lat: 52.23, lon: 21.01, category: 'warsztaty',
+        apiKey: 'test-key', fetchImpl: okFetch }),
+      (e) => e.code === 'rate_limited');
+  } finally {
+    if (prevCap === undefined) delete process.env.GOOGLE_PLACES_MONTHLY_CAP;
+    else process.env.GOOGLE_PLACES_MONTHLY_CAP = prevCap;
+    _resetGoogleUsageForTests();
+  }
+});
