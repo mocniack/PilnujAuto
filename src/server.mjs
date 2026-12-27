@@ -1526,7 +1526,7 @@ export function degradedDiagnosisChatReply(input, aiError = '') {
           ? 'Wyczerpany limit darmowego AI u wszystkich zapasowych dostawców, więc opis zostaje bez zmian. Dotknij „Spróbuj ponownie” za chwilę.'
           : timeout
             ? 'Agent AI nie odpowiedział w wyznaczonym czasie, więc opis zostaje bez zmian. Dotknij „Spróbuj ponownie”.'
-            : 'Agent AI sprzedaży jest chwilowo niedostępny, więc opis zostaje bez zmian. Dotknij „Spróbuj ponownie”.')
+            : `Agent AI sprzedaży jest chwilowo niedostępny (przyczyna: ${String(aiError || 'brak odpowiedzi usługi AI')}), więc opis zostaje bez zmian. Dotknij „Spróbuj ponownie”.`)
         : `Asystent AI panelu „${input.panelLabel || input.panel}” jest chwilowo niedostępny i nie chcę zgadywać odpowiedzi. ` +
           'Darmowa podstawa panelu działa dalej — spróbuj wysłać pytanie jeszcze raz za chwilę.',
       action: 'none', question: null, degraded: true,
@@ -1576,8 +1576,9 @@ export async function handleDiagnosisChat(input, deps = {}) {
       diagnosisChatPrompt(input), salePanel, {
         opts: {
           cloudflareModel: salePanel ? CLOUDFLARE_MODEL_STRONG : CLOUDFLARE_MODEL_CHAT,
+          // Sprzedaż: DeepSeek przez Vaaya zwraca na żywo 403 (diagnoza 2026-12-27 12:28), więc opis pisze najpierw Gemini, potem Groq i Cloudflare, DeepSeek ostatni.
           providerOrder: salePanel
-            ? ['deepseek', 'gemini', 'groq', 'cloudflare']
+            ? ['gemini', 'groq', 'cloudflare', 'deepseek']
             : ['deepseek', 'gemini', 'cloudflare', 'groq'],
           // Sprzedaż: jedna próba na dostawcę i krótszy timeout,
           // żeby limit/timeout DeepSeeka nie zjadał całego budżetu
@@ -1594,8 +1595,8 @@ export async function handleDiagnosisChat(input, deps = {}) {
       ...(aiOut.fallbackFrom ? { fallbackFrom: aiOut.fallbackFrom,
         fallbackError: aiOut.fallbackError || '' } : {}) };
   } catch (e) {
-    const aiError = String(normalizeAiError(e)?.message || 'ai_error')
-      .replace(/[^a-z0-9_]/gi, '').slice(0, 40);
+    const providerErrors = ['deepseek','gemini','groq','cloudflare'].map((name) => e?.[`${name}Error`] ? `${name}:${e[`${name}Error`]}` : '').filter(Boolean).join(' ');
+    const aiError = (providerErrors || String(normalizeAiError(e)?.message || 'ai_error')).replace(/[^a-z0-9_: ]/gi,'').slice(0,120);
     console.error(JSON.stringify({ t: new Date().toISOString(), path: '/v1/diagnosis-chat', aiError, degraded: true }));
     return {
       result: degradedDiagnosisChatReply(input, aiError),
