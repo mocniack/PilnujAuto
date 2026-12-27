@@ -1100,7 +1100,7 @@ export function partsPrompt(input) {
   const car = [input.make, input.model, input.year, input.engine,
     input.engineCode ? `kod silnika ${input.engineCode}` : '',
     input.fuel, input.gearbox].filter(Boolean).join(' ');
-  return 'Jesteś doświadczonym mechanikiem samochodowym. Użytkownik opisuje objawy usterki albo nazwę części, ' +
+  return BODY_TERMINOLOGY_RULE + ' Jesteś doświadczonym mechanikiem samochodowym. Użytkownik opisuje objawy usterki albo nazwę części, ' +
     `a Ty dobierasz konkretną część do auta: ${car || 'auto nieznane'}. ` +
     `Wpis użytkownika: „${input.query}”. ` +
     'Zinterpretuj objawy jak mechanik: np. drgania na postoju i stukot cichnący po wciśnięciu sprzęgła w dieslu ' +
