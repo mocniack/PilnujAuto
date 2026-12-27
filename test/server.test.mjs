@@ -2181,3 +2181,29 @@ test('9.3 bot sprzedazy: DeepSeek 403 ostatni, jasny komunikat bez przyczyny', a
   assert.doesNotMatch(out.result.reply, /gemini|groq|cloudflare|deepseek|429|quota|limit|timeout|ai_|przyczyna/i);
 });
 
+
+test('10.6 format odpowiedzi AI: werdykt na gorze, bez formuly i VIN', async () => {
+  const panel = sanitizeDiagnosisChatInput({
+    panel: 'czesci', panelLabel: 'Części', proUnlocked: true,
+    make: 'Fiat', model: 'Freemont', year: 2012, engineCode: '939B5.000',
+    history: [{ role: 'user', text: 'Czy moge zalac ten olej GM Dexos2?' }],
+  });
+  const prompt = diagnosisChatPrompt(panel);
+  assert.match(prompt, /pierwsza linia to krótki, bezpośredni werdykt/);
+  assert.match(prompt, /Nigdy nie zaczynaj od „Asystent AI rozumie”/);
+  assert.match(prompt, /nie podawaj w tekście numeru VIN/);
+  const parts = partsPrompt({ query: 'Czy moge zalac ten olej GM Dexos2?', make: 'Fiat', model: 'Freemont', year: 2012, engineCode: '939B5.000' });
+  assert.match(parts, /Pytanie o zgodność konkretnego produktu/);
+  assert.match(parts, /Nie zalewaj tego oleju/);
+  const cleaned = validateDiagnosisChatResult(
+    { reply: 'Asystent AI rozumie: Nie zalewaj tego oleju. VIN 3C4PFABY9CT308202, telefon 600 100 200.', action: 'none' }, panel);
+  assert.match(cleaned.reply, /^Nie zalewaj tego oleju/);
+  assert.doesNotMatch(cleaned.reply, /Asystent AI rozumie|3C4PFABY9CT308202|600 100 200/);
+  const partsOut = validatePartsResult({
+    partName: 'Olej silnikowy',
+    interpretation: 'Asystent AI rozumie: Nie zalewaj tego oleju do VIN 3C4PFABY9CT308202.',
+    whyThisPart: 'Wymagana norma FIAT 9.55535-S1 ACEA C1/C2.',
+  });
+  assert.match(partsOut.interpretation, /^Nie zalewaj tego oleju/);
+  assert.doesNotMatch(partsOut.interpretation, /Asystent AI rozumie|3C4PFABY9CT308202/);
+});
