@@ -21,7 +21,7 @@ const img = Buffer.alloc(300, 1).toString('base64');
 const post = (body, token='test-token') => fetch(base + '/v1/scan', {method:'POST', headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`}, body: JSON.stringify(body)});
 
 test('terminologia: błotniki korodują, nadkole wewnętrzne to osłona bez lakieru', () => {
-  assert.match(BODY_TERMINOLOGY_RULE, /ranty błotników/);
+  assert.match(BODY_TERMINOLOGY_RULE, /ranty błotników/);   assert.match(BODY_TERMINOLOGY_RULE, /REGUŁA TYLNYCH BŁOTNIKÓW/);   assert.match(BODY_TERMINOLOGY_RULE, /tylne błotniki są zwykle zintegrowane z nadwoziem i spawane albo zgrzewane/);   assert.match(BODY_TERMINOLOGY_RULE, /reperaturki rantu błotnika albo poszycia boku/);   assert.match(BODY_TERMINOLOGY_RULE, /demontowalne tylne błotniki, ale to wyjątek/);   assert.match(BODY_TERMINOLOGY_RULE, /źródło potwierdzające to dla dokładnego modelu/);   assert.match(BODY_TERMINOLOGY_RULE, /nie twierdź, że tylny błotnik trzymają śruby albo klipsy/);   assert.match(BODY_TERMINOLOGY_RULE, /sprawdzić dokumentację nadwozia/);   assert.match(BODY_TERMINOLOGY_RULE, /Vectra C kombi i Fiat Freemont/);
   assert.match(BODY_TERMINOLOGY_RULE, /nadkole.*wewnętrzna.*plastikowa osłona/i);
   assert.equal(fixBodyTerminology('Korozja nadkola i skorodowane nadkole.'), 'Korozja rantu błotnika i skorodowany rant błotnika.');
   assert.equal(fixBodyTerminology('Rant nadkola jest skorodowany, nadkola korodują.'), 'Rant błotnika jest skorodowany, ranty błotników korodują.');
