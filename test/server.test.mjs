@@ -42,13 +42,13 @@ test('terminologia: błotniki korodują, nadkole wewnętrzne to osłona bez laki
     history: [{ role: 'user', text: 'Co to za korozja przy kole?' }],
     make: 'Skoda', model: 'Fabia', expertUnlocked: true });
   assert.match(diagnosisChatPrompt(diagInput), /TERMINOLOGIA BŁOTNIK\/NADKOLE/);
-  const estInput = sanitizeEstimateInput({ make: 'Skoda', model: 'Fabia', year: 2015, damage: 'korozja przy kole' });
+  const estInput = sanitizeEstimateTextInput({ make: 'Skoda', model: 'Fabia', year: 2015, damage: 'korozja przy kole' });
   assert.match(estimateTextPrompt(estInput), /nadkole.*wewnętrzna.*bez lakierowania \(paintPln 0\)/);
   const estimate = validateResult('estimate', {
     summary: 'Korozja nadkola do naprawy, nadkole wewnętrzne pęknięte.',
     operations: [
-      { part: 'korozja nadkola', name: 'Naprawa korozji nadkola', side: 'lewa', partPln: 100, laborPln: 200, paintPln: 300 },
-      { part: 'nadkole wewnętrzne', name: 'Wymiana pękniętego nadkola wewnętrznego', side: 'lewa', partPln: 80, laborPln: 50, paintPln: 0 },
+      { part: 'korozja nadkola', name: 'Naprawa korozji nadkola', side: 'lewa', hours: 2, partsPln: 100, laborPln: 200, paintPln: 300 },
+      { part: 'nadkole wewnętrzne', name: 'Wymiana pękniętego nadkola wewnętrznego', side: 'lewa', hours: 1, partsPln: 80, laborPln: 50, paintPln: 0 },
     ],
   });
   assert.equal(estimate.operations[0].part, 'korozja rantu błotnika');
