@@ -2041,3 +2041,79 @@ test('8.5 myjnie samochodowe Google: kategoria car_wash, walidacja, wspolny limi
     _resetGoogleUsageForTests();
   }
 });
+
+test('9.1 zamienniki czesci z internetu: bez VIN, walidacja normy oleju', async () => {
+  const { buildSubstituteQueries, searchPartsSubstitutes, stripVin } =
+    await import('../src/partsWebSearch.mjs');
+  const input = { query: 'Dobierz mi filtry i olej motul ABCDEFGHJKLMNPRST',
+    make: 'Fiat', model: 'Freemont', year: 2012, engine: '2.0 MultiJet 140 KM',
+    engineCode: '939B5.000' };
+  const queries = buildSubstituteQueries(input, ['Olej silnikowy', 'Filtr oleju'],
+    'olej 5W-30 FIAT 9.55535-S1 ACEA C1/C2 silnik 939B5.000');
+  assert.ok(queries.every((q) => !q.query.includes('ABCDEFGH')));
+  assert.match(queries[0].query, /Motul 5W-30 FIAT 9\.55535-S1/);
+  assert.equal(stripVin('auto ABCDEFGHJKLMNPRST koniec'), 'auto koniec');
+  const html = `<a class="result-link" href="//duckduckgo.com/l/?uddg=${encodeURIComponent('https://www.motul.com/pl/products/8100-eco-clean-5w-30')}">Motul 8100 ECO-CLEAN 5W-30 ACEA C2 FIAT 9.55535-S1</a>
+    <td class="result-snippet">Olej Motul 8100 ECO-CLEAN 5W-30 ACEA C2 FIAT 9.55535-S1</td>
+    <a class="result-link" href="https://www.motul.com/bad">Motul 8100 X-CLEAN+ 5W-30 ACEA C3</a>
+    <td class="result-snippet">ACEA C3 BMW LL-04</td>`;
+  const found = await searchPartsSubstitutes({
+    input, items: ['Olej silnikowy'],
+    knowledgeContext: '939B5.000 FIAT 9.55535-S1',
+    fetchImpl: async (url) => {
+      assert.ok(!String(url).includes('ABCDEFGH'));
+      return { ok: true, status: 200, text: async () => html };
+    },
+  });
+  assert.equal(found.webSearch.status, 'ok');
+  assert.equal(found.substitutes.length, 1);
+  assert.match(found.substitutes[0].productName, /ECO-CLEAN/);
+  assert.match(found.substitutes[0].whyFits, /potwierdź dopasowanie po VIN/);
+  const limited = await searchPartsSubstitutes({
+    input, items: ['Filtr oleju'], knowledgeContext: '',
+    fetchImpl: async () => ({ ok: false, status: 429, text: async () => '' }),
+  });
+  assert.equal(limited.webSearch.status, 'limit');
+  assert.match(limited.webSearch.message, /Limit wyszukiwania/);
+});
+
+test('9.2 bot sprzedazy: limit/timeout komunikat, zapasowi dostawcy, duzy opis', async () => {
+  const saleInput = sanitizeDiagnosisChatInput({
+    panel: 'sprzedaz', panelLabel: 'Sprzedaż pojazdu', proUnlocked: true,
+    make: 'Opel', model: 'Vectra', year: 2006, engine: '1.9 CDTI 120 KM',
+    engineCode: 'Z19DT', fuel: 'diesel',
+    panelContext: '<p>' + 'Opis Vectry C z polskimi znakami ąćęłńóśźż. '.repeat(220) + '</p>',
+    history: [{ role: 'user', text: 'Polecenie: dodaj zdrową podłogę i progi oraz dobre zabezpieczenie antykorozyjne Vectry C. ' + 'Instrukcja HTML. '.repeat(60) }],
+  });
+  assert.ok(saleInput.history[0].text.length > 600);
+  const limited = await handleDiagnosisChat(saleInput, {
+    mock: false,
+    callAiText: async () => { const e = new Error('ai_http_429'); e.status = 429; throw e; },
+  });
+  assert.equal(limited.degraded, true);
+  assert.match(limited.result.reply, /Wyczerpany limit darmowego AI/);
+  assert.match(limited.result.reply, /Spróbuj ponownie/);
+  const timedOut = degradedDiagnosisChatReply(saleInput, 'ai_timeout');
+  assert.match(timedOut.reply, /nie odpowiedział w wyznaczonym czasie/);
+  let seenOpts = null;
+  const ok = await handleDiagnosisChat(saleInput, {
+    mock: false,
+    callAiText: async (prompt, strong, deps) => {
+      seenOpts = deps.opts;
+      assert.match(prompt, /zdrową podłogę i progi/);
+      return { model: 'test', provider: 'gemini', fallbackFrom: 'deepseek',
+        fallbackError: 'ai_http_429',
+        result: { reply: '<p>Opel Vectra C kombi 1.9 CDTI 120 KM.</p><h3>Stan nadwozia</h3><ul><li>Zdrowa podłoga i progi</li><li>Dobre zabezpieczenie antykorozyjne</li></ul>', action: 'none', question: null } };
+    },
+  });
+  assert.deepEqual(seenOpts.providerOrder, ['deepseek', 'gemini', 'groq', 'cloudflare']);
+  assert.equal(seenOpts.attempts, 1);
+  assert.equal(seenOpts.timeoutMs, 30000);
+  assert.equal(ok.fallbackFrom, 'deepseek');
+  assert.match(ok.result.reply, /Zdrowa podłoga i progi/);
+  assert.doesNotMatch(ok.result.reply, /Uwaga użytkownika/);
+  const src = await import('node:fs').then((fs) =>
+    fs.readFileSync(new URL('../src/server.mjs', import.meta.url), 'utf8'));
+  assert.match(src, /bytes <= 32768/);
+});
+
