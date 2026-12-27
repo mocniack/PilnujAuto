@@ -600,7 +600,7 @@ test('diagnosis-chat: walidacja odrzuca powtórkę i formułkę, prompt bez VIN'
     make: 'Fiat', model: 'Freemont', expertUnlocked: true });
   assert.equal(panelInput.panel, 'koszty-podrozy');
   const panelPrompt = diagnosisChatPrompt(panelInput);
-  assert.match(panelPrompt, /asystentem AI PRO w panelu „Koszty podróży”/);
+  assert.match(panelPrompt, /asystentem AI PRO \(pełna wiedza\) w panelu „Koszty podróży”/);
   assert.match(panelPrompt, /Porównaj katalogowe zużycie producenta z realnym/);
   const panelFallback = degradedDiagnosisChatReply(panelInput);
   assert.match(panelFallback.reply, /Asystent AI panelu „Koszty podróży” jest chwilowo niedostępny/);
@@ -1470,7 +1470,7 @@ test('asystent panelu: panelContext z calym raportem trafia do promptu bez VIN',
     panel: 'historia-pojazdu', panelLabel: 'Historia pojazdu',
     panelTask: 'Przeanalizuj cały zapisany raport',
     panelContext: 'Liczba rejestracji pojazdu: 3. Liczba zmian właściciela: 2. VIN W0L0ZCF3561084492 nie powinien przejść.',
-    make: 'Opel', model: 'Vectra', year: 2006, engineCode: 'Z19DT',
+    make: 'Opel', model: 'Vectra', year: 2006, engineCode: 'Z19DT', proUnlocked: true,
   });
   assert.ok(input.panelContext.includes('Liczba rejestracji pojazdu: 3'));
   assert.ok(!input.panelContext.includes('W0L0ZCF3561084492'));
@@ -1910,7 +1910,7 @@ test('VIN: serwer rozpoznaje auto ze struktury VIN bez AI', async () => {
 });
 
 test('8.0 baza wiedzy w kazdym czacie: panel, diagnoza, czesci, kosztorys', () => {
-  const vectra = { make: 'Opel', model: 'Vectra', year: 2006, engine: '1.9 CDTI 120 KM', engineCode: 'Z19DT', fuel: 'Diesel' };
+  const vectra = { make: 'Opel', model: 'Vectra', year: 2006, engine: '1.9 CDTI 120 KM', engineCode: 'Z19DT', fuel: 'Diesel', proUnlocked: true };
   const ctx = knowledgeContextFor(vectra);
   assert.match(ctx, /Baza wiedzy PilnujAuto o tym aucie/);
   assert.match(ctx, /Z19DT/);
@@ -1930,4 +1930,58 @@ test('8.0 baza wiedzy w kazdym czacie: panel, diagnoza, czesci, kosztorys', () =
   assert.match(diag, /Baza wiedzy PilnujAuto/);
   assert.match(partsPrompt({ query: 'filtr oleju', knowledgeContext: ctx, ...vectra }), /Baza wiedzy PilnujAuto/);
   assert.match(estimateTextPrompt({ description: 'wymiana oleju', knowledgeContext: ctx, ...vectra }), /Baza wiedzy PilnujAuto/);
+});
+
+test('8.1 pelna wiedza asystentow tylko PRO, darmowa obcieta', async () => {
+  const vectra = { make: 'Opel', model: 'Vectra', year: 2006, engine: '1.9 CDTI 120 KM', engineCode: 'Z19DT', fuel: 'Diesel' };
+  // Darmowa: baza wiedzy nie wchodzi do zadnego czatu.
+  assert.equal(knowledgeContextFor(vectra), '');
+  assert.match(knowledgeContextFor({ ...vectra, proUnlocked: true }), /Baza wiedzy PilnujAuto/);
+  assert.match(knowledgeContextFor({ ...vectra, expertUnlocked: true }), /Baza wiedzy PilnujAuto/);
+  const freePanel = diagnosisChatPrompt(sanitizeDiagnosisChatInput({
+    history: [{ role: 'user', text: 'Jaki olej i co ile wymiana?' }],
+    panel: 'terminy', panelLabel: 'Terminy', panelTask: 'Plan serwisu.',
+    panelContext: '', ...vectra, engineCode: '',
+  }));
+  assert.match(freePanel, /wersji darmowej \(wiedza ogólna, obcięta\)/);
+  assert.match(freePanel, /maksymalnie 450 znaków/);
+  assert.doesNotMatch(freePanel, /Baza wiedzy PilnujAuto o tym aucie/);
+  const proPanel = diagnosisChatPrompt(sanitizeDiagnosisChatInput({
+    history: [{ role: 'user', text: 'Jaki olej i co ile wymiana?' }],
+    panel: 'terminy', panelLabel: 'Terminy', panelTask: 'Plan serwisu.',
+    panelContext: 'Przebieg zapisany w aplikacji: 360200 km',
+    ...vectra, proUnlocked: true,
+  }));
+  assert.match(proPanel, /PRO \(pełna wiedza\)/);
+  assert.match(proPanel, /Baza wiedzy PilnujAuto/);
+  assert.match(proPanel, /360200 km/);
+  // Serwer obcina kontekst darmowej wersji niezaleznie od aplikacji:
+  // dane panelu i kod silnika wyslane przez darmowa wersje znikaja.
+  let seenPrompt = '';
+  const free = await handleDiagnosisChat(sanitizeDiagnosisChatInput({
+    history: [{ role: 'user', text: 'Jaki olej?' }],
+    panel: 'instrukcja-obslugi', panelLabel: 'Instrukcja obsługi',
+    panelTask: 'Obsługa auta.', panelContext: 'FRAGMENT INSTRUKCJI 5W-30',
+    ...vectra,
+  }), { mock: false, callAiText: async (prompt) => { seenPrompt = prompt;
+    throw new Error('nie wolno wolac AI bez PRO'); } });
+  assert.equal(seenPrompt, '');
+  assert.match(free.result.reply, /Asystenci AI są tylko w PilnujAuto PRO/);
+  assert.match(free.result.reply, /tylko podstawowe dane/);
+  // Sprzedaz PRO w calosci: darmowa nie tworzy opisu.
+  const sale = await handleDiagnosisChat(sanitizeDiagnosisChatInput({
+    history: [{ role: 'user', text: 'Ułóż opis auta' }],
+    panel: 'sprzedaz', panelLabel: 'Sprzedaż pojazdu', panelTask: 'Opis.',
+    panelContext: 'FAKTY', ...vectra,
+  }), { mock: false, callAiText: async () => { throw new Error('nie wolno wolac AI'); } });
+  assert.match(sale.result.reply, /pakiecie PilnujAuto PRO/);
+  // Czesci i kosztorys: baza wiedzy tylko z pakietem.
+  assert.doesNotMatch(partsPrompt({ query: 'filtr oleju', ...vectra }),
+    /Baza wiedzy PilnujAuto o tym aucie/);
+  assert.match(partsPrompt({ query: 'filtr oleju', ...vectra, proUnlocked: true }),
+    /Baza wiedzy PilnujAuto/);
+  assert.doesNotMatch(estimateTextPrompt({ description: 'wymiana oleju', ...vectra }),
+    /Baza wiedzy PilnujAuto o tym aucie/);
+  assert.match(estimateTextPrompt({ description: 'wymiana oleju', ...vectra, expertUnlocked: true }),
+    /Baza wiedzy PilnujAuto/);
 });
