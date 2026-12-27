@@ -20,6 +20,19 @@ import { searchPartsSubstitutes } from './partsWebSearch.mjs';
 // Terminologia błotnik/nadkole: kontrolujemy tylko błotniki i ranty
 // błotników, bo one korodują; nadkole wewnętrzne to plastikowa osłona
 // pod błotnikiem (pęknięta/brakująca/źle zamocowana, nie skorodowana).
+export const AI_ANSWER_FORMAT_RULE =
+  'Format odpowiedzi dostosowany do okna aplikacji PilnujAuto: pierwsza linia to krótki, bezpośredni werdykt albo odpowiedź na pytanie użytkownika (np. „Nie zalewaj tego oleju”, „Ten produkt pasuje”, „Możesz jechać do warsztatu”), potem powód w 1-2 zdaniach, potem następny krok. ' +
+  'Tłumaczenie o VIN, instrukcji obsługi, bazie wiedzy i źródłach może być na końcu, krótko — aplikacja pokaże je drobną czcionką w szarej ramce pod wyraźną odpowiedzią. ' +
+  'Nigdy nie zaczynaj od „Asystent AI rozumie”, nie pisz ściany tekstu, nie podawaj w tekście numeru VIN, tablicy rejestracyjnej ani telefonu. Pisz personalnie, prosto, poprawną polszczyzną, na „Ty”. ';
+export function sanitizeAiAnswerText(text) {
+  return String(text ?? '')
+    .replace(/^\s*Asystent AI rozumie:\s*/i, '')
+    .replace(/\b[A-HJ-NPR-Z0-9]{17}\b/g, '')
+    .replace(/\b(?:\+48[\s-]?)?(?:\d{3}[\s-]){2}\d{3}\b/g, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+}
+
 export const BODY_TERMINOLOGY_RULE = BODY_TERMINOLOGY_RULE_PROMPT;
 
 export function fixBodyTerminology(text) {
@@ -1111,7 +1124,8 @@ export function partsPrompt(input) {
     'i zadaj w question jedno pytanie doprecyzowujące z opcjami — nie zgaduj części. ' +
     (input.knowledgeContext ? `${input.knowledgeContext} ` + KNOWLEDGE_RULE : '') +
     (assistantFullKnowledge(input) ? '' : FREE_KNOWLEDGE_RULE) +
-    'Wszystkie teksty po polsku, zwracaj się do użytkownika na „Ty”, krótko i konkretnie.';
+    'Wszystkie teksty po polsku, zwracaj się do użytkownika na „Ty”, krótko i konkretnie. ' + AI_ANSWER_FORMAT_RULE +
+    'Pytanie o zgodność konkretnego produktu: interpretation zaczyna się bezpośrednim werdyktem („Nie zalewaj tego oleju” albo „Ten produkt pasuje”), potem powód i wymagana specyfikacja; nie udawaj diagnozy ani zestawu, gdy użytkownik pyta tylko o zgodność.';
 }
 export function validatePartsResult(raw) {
   const clean = (v, max) => {
@@ -1130,8 +1144,8 @@ export function validatePartsResult(raw) {
     .filter((x) => !isSymptomPartName(x));
   return {
     partName,
-    interpretation: clean(raw?.interpretation, 400) || '',
-    whyThisPart: clean(raw?.whyThisPart, 400) || '',
+    interpretation: sanitizeAiAnswerText(clean(raw?.interpretation, 400) || ''),
+    whyThisPart: sanitizeAiAnswerText(clean(raw?.whyThisPart, 400) || ''),
     companionParts: uncertain ? [] : companionParts,
     fitWarnings: list(raw?.fitWarnings, 6, 240),
     checkBeforeBuy: list(raw?.checkBeforeBuy, 8, 240),
@@ -1184,7 +1198,7 @@ export function estimateTextPrompt(input) {
     input.fuel, input.gearbox ? `skrzynia ${input.gearbox}` : '',
     input.mileageKm ? `przebieg ${input.mileageKm} km` : '']
     .filter(Boolean).join(' ');
-  return BODY_TERMINOLOGY_RULE + ' W kosztorysie część „nadkole” to wyłącznie wewnętrzna, zazwyczaj plastikowa osłona pod błotnikiem, bez lakierowania (paintPln 0); błotnik to element zewnętrzny (przód/tył, lewa/prawa) z ewentualnym lakierowaniem. Nie mieszaj cen ani robocizny błotnika i nadkola wewnętrznego — to osobne pozycje. ' + 'Jesteś doświadczonym mechanikiem i kosztorysantem niezależnego warsztatu w Polsce. ' +
+  return BODY_TERMINOLOGY_RULE + AI_ANSWER_FORMAT_RULE + 'W kosztorysie część „nadkole” to wyłącznie wewnętrzna, zazwyczaj plastikowa osłona pod błotnikiem, bez lakierowania (paintPln 0); błotnik to element zewnętrzny (przód/tył, lewa/prawa) z ewentualnym lakierowaniem. Nie mieszaj cen ani robocizny błotnika i nadkola wewnętrznego — to osobne pozycje. ' + 'Jesteś doświadczonym mechanikiem i kosztorysantem niezależnego warsztatu w Polsce. ' +
     `Ułóż orientacyjny kosztorys naprawy auta: ${car || 'auto nieznane'} ` +
     'wyłącznie na podstawie opisu usterki użytkownika' +
     (input.photoCount > 0
@@ -1432,7 +1446,7 @@ export function diagnosisChatPrompt(input) {
       'Odpowiadaj tylko w zakresie tego panelu i tego auta; nie pisz o kosztorysie, zdjęciach uszkodzeń ani diagnozie usterki, chyba że użytkownik o to wprost pyta. ' +
       'Liczb, cen, ofert ani danych, których nie podano, nie zgaduj — powiedz wprost, czego brakuje. ' +
       'Format odpowiedzi ma być czytelny jak w nowoczesnym czacie: krótki wstęp, potem kroki albo punkty, każdy w osobnej linii zaczynającej się od „•” albo numeru, pusta linia między sekcjami, nagłówek sekcji w osobnej linii zakończonej dwukropkiem. Nigdy jeden długi akapit ani ciąg zdań bez podziału. ' +
-      manualNote + bodyNote +
+      manualNote + bodyNote + AI_ANSWER_FORMAT_RULE +
       (input.panelContext
         ? `Dane z tego panelu zapisane przy aucie (analizuj całość): ${input.panelContext} ` +
           'Jeśli odpowiedź jest w tych danych, podaj ją wprost — nie twierdź, że danych brakuje ani że ich nie widzisz. '
@@ -1457,7 +1471,7 @@ export function diagnosisChatPrompt(input) {
           'Jeśli odpowiedź jest w tych danych (np. liczba rejestracji, zmiany właścicieli, odczyty licznika), podaj ją wprost z liczbami — nie twierdź, że danych brakuje. '
         : 'Aplikacja nie przekazała danych z tego panelu — jeśli pytanie dotyczy konkretnych danych auta, powiedz wprost, że ich tu nie widzisz, zamiast zgadywać. ')
     : 'Jesteś botem DIAGNOZA AI w PilnujAuto — mechanikiem i doradcą właściciela auta. ' + BODY_TERMINOLOGY_RULE + ' ';
-  return panelContext +
+  return panelContext + AI_ANSWER_FORMAT_RULE +
     (input.knowledgeContext ? `${input.knowledgeContext} ` + KNOWLEDGE_RULE : '') +
     (assistantFullKnowledge(input) ? '' : FREE_KNOWLEDGE_RULE) +
     `Auto: ${car || 'nieznane'}. Kategoria: ${input.category || 'brak'}. Objawy: „${(input.symptom || 'brak').slice(0, 300)}”. ` +
@@ -1504,6 +1518,7 @@ export function validateDiagnosisChatResult(raw, input) {
     .replace(/\bcanDrive\b/g, 'czy można jechać')
     .replace(/\bexpertUnlocked\b/g, 'pakiet EXPERT')
     .replace(/\bphotoCount\b/g, 'liczba zdjęć');
+  reply = sanitizeAiAnswerText(reply);
   let action = DIAGNOSIS_CHAT_ACTIONS.has(raw?.action) ? raw.action : 'none';
   const lastUser = [...input.history].reverse().find((t) => t.role === 'user')?.text || '';
   const intent = diagnosisChatIntent(lastUser);
