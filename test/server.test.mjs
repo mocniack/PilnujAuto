@@ -13,12 +13,51 @@ process.env.CLOUDFLARE_API_TOKEN = 'test-cf-token';
 process.env.GEMINI_API_KEY = 'test-gemini-key';
 // Fikcyjny klucz darmowej trasy DeepSeek (Vaaya) tylko do testów.
 process.env.DEEPSEEK_API_KEY = 'test-deepseek-key';
-const { server, callAi, pingAi, callCloudflare, pingCloudflare, parseAiJson, validatePartsResult, partsPrompt, isSymptomPartName, callAiText, diagnosisChatPrompt, validateDiagnosisChatResult, sanitizeDiagnosisChatInput, fallbackDiagnosisChatReply, degradedDiagnosisChatReply, AI_UNAVAILABLE_MESSAGE, handleDiagnosisChat, callDeepSeekText, sanitizeEstimateTextInput, estimateTextPrompt, handleEstimateText, knowledgeContextFor } = await import('../src/server.mjs');
-const { validateResult } = await import('../src/validate.mjs');
+const { server, BODY_TERMINOLOGY_RULE, fixBodyTerminology, callAi, pingAi, callCloudflare, pingCloudflare, parseAiJson, validatePartsResult, partsPrompt, isSymptomPartName, callAiText, diagnosisChatPrompt, validateDiagnosisChatResult, sanitizeDiagnosisChatInput, fallbackDiagnosisChatReply, degradedDiagnosisChatReply, AI_UNAVAILABLE_MESSAGE, handleDiagnosisChat, callDeepSeekText, sanitizeEstimateTextInput, estimateTextPrompt, handleEstimateText, knowledgeContextFor } = await import('../src/server.mjs');
+const { validateResult, fixBodyTerminology: fixBodyTerminologyValidate } = await import('../src/validate.mjs');
 await new Promise((r) => server.listen(0, r));
 const base = `http://127.0.0.1:${server.address().port}`;
 const img = Buffer.alloc(300, 1).toString('base64');
 const post = (body, token='test-token') => fetch(base + '/v1/scan', {method:'POST', headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`}, body: JSON.stringify(body)});
+
+test('terminologia: błotniki korodują, nadkole wewnętrzne to osłona bez lakieru', () => {
+  assert.match(BODY_TERMINOLOGY_RULE, /ranty błotników/);
+  assert.match(BODY_TERMINOLOGY_RULE, /nadkole.*wewnętrzna.*plastikowa osłona/i);
+  assert.equal(fixBodyTerminology('Korozja nadkola i skorodowane nadkole.'), 'Korozja rantu błotnika i skorodowany rant błotnika.');
+  assert.equal(fixBodyTerminology('Rant nadkola jest skorodowany, nadkola korodują.'), 'Rant błotnika jest skorodowany, ranty błotników korodują.');
+  assert.equal(fixBodyTerminology('Pęknięte nadkole wewnętrzne trzeba zamocować.'), 'Pęknięte nadkole wewnętrzne trzeba zamocować.');
+  assert.equal(fixBodyTerminologyValidate('korozja nadkoli'), 'korozja rantów błotników');
+  const saleInput = sanitizeDiagnosisChatInput({
+    history: [{ role: 'user', text: 'Pomóż sprzedać auto' }],
+    panel: 'sprzedaz', panelLabel: 'Sprzedaż', panelTask: 'Pomóż sprzedać auto.',
+    make: 'Skoda', model: 'Fabia', expertUnlocked: true });
+  const sale = validateDiagnosisChatResult(
+    { reply: 'Widać korozję nadkola, rant nadkola do naprawy. Nadkole wewnętrzne jest pęknięte.' }, saleInput);
+  assert.match(sale.reply, /korozję rantu błotnika/);
+  assert.match(sale.reply, /rant błotnika do naprawy/);
+  assert.match(sale.reply, /Nadkole wewnętrzne jest pęknięte/);
+  assert.doesNotMatch(sale.reply, /korozję nadkola|rant nadkola/);
+  assert.match(diagnosisChatPrompt(saleInput), /TERMINOLOGIA BŁOTNIK\/NADKOLE/);
+  const diagInput = sanitizeDiagnosisChatInput({
+    history: [{ role: 'user', text: 'Co to za korozja przy kole?' }],
+    make: 'Skoda', model: 'Fabia', expertUnlocked: true });
+  assert.match(diagnosisChatPrompt(diagInput), /TERMINOLOGIA BŁOTNIK\/NADKOLE/);
+  const estInput = sanitizeEstimateInput({ make: 'Skoda', model: 'Fabia', year: 2015, damage: 'korozja przy kole' });
+  assert.match(estimateTextPrompt(estInput), /nadkole.*wewnętrzna.*bez lakierowania \(paintPln 0\)/);
+  const estimate = validateResult('estimate', {
+    summary: 'Korozja nadkola do naprawy, nadkole wewnętrzne pęknięte.',
+    operations: [
+      { part: 'korozja nadkola', name: 'Naprawa korozji nadkola', side: 'lewa', partPln: 100, laborPln: 200, paintPln: 300 },
+      { part: 'nadkole wewnętrzne', name: 'Wymiana pękniętego nadkola wewnętrznego', side: 'lewa', partPln: 80, laborPln: 50, paintPln: 0 },
+    ],
+  });
+  assert.equal(estimate.operations[0].part, 'korozja rantu błotnika');
+  assert.equal(estimate.operations[0].name, 'Naprawa korozji rantu błotnika');
+  assert.equal(estimate.operations[1].part, 'nadkole wewnętrzne');
+  assert.equal(estimate.operations[1].paintPln, 0);
+  assert.match(estimate.summary, /Korozja rantu błotnika/);
+  assert.match(estimate.summary, /nadkole wewnętrzne pęknięte/);
+});
 
 test('strona główna pokazuje wizytówkę PilnujAuto', async () => {
   const r = await fetch(base + '/');
