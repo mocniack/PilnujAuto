@@ -74,7 +74,7 @@ button.cta{border:0;cursor:pointer;font:inherit;justify-self:start}.hint{color:v
 
 <section id="kontakt">
 <h2 class="big">Formularz kontaktowy</h2>
-<p>Masz pytanie, opinię albo znalazłeś błąd? Wypełnij formularz — otworzy się Twoja poczta z gotową wiadomością na oficjalny adres <a href="mailto:pilnujauto@gmail.com">pilnujauto@gmail.com</a>. Wystarczy nacisnąć „Wyślij” w poczcie. Możesz też napisać do nas na <a href="https://www.facebook.com/profile.php?id=61597580201778" rel="noopener">Facebooku PilnujAuto</a>.</p>
+<p>Masz pytanie, opinię albo znalazłeś błąd? Wypełnij formularz — wiadomość wyślemy z serwera PilnujAuto, poczta się nie otworzy.</p>
 <form id="kontakt-form">
 <label>Imię (opcjonalnie)<input name="imie" autocomplete="name" placeholder="Np. Jan"></label>
 <label>Twój e-mail do odpowiedzi (opcjonalnie)<input name="email" type="email" autocomplete="email" placeholder="Np. jan.kowalski@poczta.pl"></label>
@@ -87,27 +87,25 @@ button.cta{border:0;cursor:pointer;font:inherit;justify-self:start}.hint{color:v
 <option>Testy aplikacji</option>
 </select></label>
 <label>Wiadomość<textarea name="wiadomosc" rows="6" required minlength="5" placeholder="Napisz, o co chodzi. Przy błędzie podaj ekran i co poszło nie tak. Nie wpisuj numeru VIN ani danych polisy, jeśli nie są potrzebne."></textarea></label>
-<p class="hint">Zrzut ekranu dołączysz jako załącznik w swojej poczcie po otwarciu gotowej wiadomości.</p>
-<button class="cta" type="submit">Wyślij wiadomość e-mailem</button>
+<p class="hint">Wiadomość trafia na pilnujauto@gmail.com. Jeśli podasz e-mail, odpowiemy na ten adres.</p>
+<input type="text" name="firma" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0"><button class="cta" type="submit">Wyślij wiadomość</button>
 <p class="hint" id="kontakt-status" role="status"></p>
 </form>
 <script>
-document.getElementById('kontakt-form').addEventListener('submit', function (e) {
+document.getElementById('kontakt-form').addEventListener('submit', async function(e) {
   e.preventDefault();
   var f = new FormData(e.target);
   var rodzaj = String(f.get('rodzaj') || 'Kontakt / pytanie');
-  var subject = 'PilnujAuto — ' + rodzaj.toLowerCase() + ' ze strony';
-  var body = [
-    'Wiadomość z formularza kontaktowego strony PilnujAuto:',
-    '',
-    String(f.get('wiadomosc') || '').trim(),
-    '',
-    'Imię: ' + (String(f.get('imie') || '').trim() || 'nie podano'),
-    'E-mail do odpowiedzi: ' + (String(f.get('email') || '').trim() || 'nie podano'),
-    'Źródło: formularz kontaktowy na stronie PilnujAuto'
-  ].join('\n');
-  document.getElementById('kontakt-status').textContent = 'Otwieram Twoją pocztę z gotową wiadomością do pilnujauto@gmail.com — naciśnij „Wyślij” w poczcie.';
-  window.location.href = 'mailto:pilnujauto@gmail.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+var payload={imie:String(f.get('imie')||'').trim(),email:String(f.get('email')||'').trim(),rodzaj:rodzaj,wiadomosc:String(f.get('wiadomosc')||'').trim(),firma:String(f.get('firma')||'')};var status=document.getElementById('kontakt-status');var btn=e.target.querySelector('button[type="submit"]');
+// Wysyłka serwerowa przez /v1/contact (Brevo po stronie serwera).
+ 
+ 
+ 
+ 
+ 
+ 
+status.textContent='Wysyłam wiadomość...';btn.disabled=true;
+try{var r=await fetch('/v1/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)throw new Error('send');status.textContent='Dziękujemy! Wiadomość została wysłana.';e.target.reset();}catch(err){status.textContent='Nie udało się wysłać. Spróbuj ponownie lub napisz na pilnujauto@gmail.com.';}btn.disabled=false;
 });
 </script>
 </section>
