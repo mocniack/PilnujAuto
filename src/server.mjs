@@ -1437,7 +1437,7 @@ export function diagnosisChatPrompt(input) {
         'Jeśli fragmentów instrukcji brakuje albo nie zawierają odpowiedzi, powiedz to wprost po polsku i nie zgaduj danych. '
       : '';
     const freePanel = !assistantFullKnowledge(input);
-    const bodyNote = /sprzedaz|zakup|czesci|antykoroz/.test(input.panel) ? BODY_TERMINOLOGY_RULE + ' ' : '';
+    const bodyNote = /sprzedaz|zakup|czesci|antykoroz|diagnoz/.test(input.panel) ? BODY_TERMINOLOGY_RULE + ' ' : '';
     return `Jesteś asystentem AI ${freePanel ? 'w wersji darmowej (wiedza ogólna, obcięta)' : 'PRO (pełna wiedza)'} w panelu „${input.panelLabel || input.panel}” aplikacji PilnujAuto. ` +
       `Zadanie w tym panelu: ${input.panelTask || 'pomóż właścicielowi auta w zakresie tego panelu.'} ` +
       'Odpowiadaj wyłącznie poprawną polszczyzną, na „Ty”, konkretnie i uprzejmie. ' +
