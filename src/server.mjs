@@ -15,6 +15,7 @@ import { knowledgeBase, formatKnowledgeContext } from './knowledgeBase.mjs';
 import { loadProGuides } from './proGuides.mjs';
 import { generateEngineGuide, generateEngineGuides } from './engineGuides.mjs';
 import { authorAuth, AUTHOR_PASSWORD_MIN } from './authorAuth.mjs';
+import { searchPartsSubstitutes } from './partsWebSearch.mjs';
 
 const PORT = Number(process.env.PORT || 8080);
 const MAX_BODY = Number(process.env.MAX_BODY_BYTES || 8 * 1024 * 1024);
@@ -938,8 +939,8 @@ async function callAiTextOnce(prompt, strong = false, attempt = 0, opts = {}) {
 // klucza Gemini głównym jest Cloudflare, jak przed przełączeniem
 // (2026-12-25). deps tylko do testów.
 export async function callAiText(prompt, strong = false, deps = {}) {
-  const attempts = deps.attempts ?? 3;
   const opts = deps.opts || {};
+  const attempts = deps.attempts ?? opts.attempts ?? 3;
   // Budżet czasu całego zapytania: pojedynczy timeout może być dłuższy
   // (rozmowa 60 s), ale suma prób nie może wisieć w nieskończoność —
   // APK ma własny timeout i ponowienie, użytkownik nie może czekać minut.
@@ -1282,11 +1283,12 @@ const KNOWLEDGE_RULE =
 
 export function sanitizeDiagnosisChatInput(payload) {
   const cleanIn = (v, max) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
+  const historyLimit = cleanIn(payload?.panel, 40) === 'sprzedaz' ? 1600 : 600;
   const history = (Array.isArray(payload?.history) ? payload.history : [])
     .slice(-16)
     .map((t) => ({
       role: t?.role === 'assistant' ? 'assistant' : 'user',
-      text: cleanIn(t?.text, 600),
+      text: cleanIn(t?.text, historyLimit),
     }))
     .filter((t) => t.text);
   const a = payload?.assessment ?? {};
@@ -1513,12 +1515,20 @@ export function validateDiagnosisChatResult(raw, input) {
 // „offline gada głupoty”, skoro serwer żyje (zgłoszenie 2026-12-24).
 // Dla dowolnego pytania bez intencji: uczciwie, że asystent chwilowo
 // niedostępny i prośba o ponowienie — też 200, nie błąd sieciowy.
-export function degradedDiagnosisChatReply(input) {
+export function degradedDiagnosisChatReply(input, aiError = '') {
   const lastUser = [...input.history].reverse().find((t) => t.role === 'user')?.text || '';
   if (input.panel) {
+    const limit = /429|quota|limit/i.test(String(aiError));
+    const timeout = /timeout/i.test(String(aiError));
     return {
-      reply: `Asystent AI panelu „${input.panelLabel || input.panel}” jest chwilowo niedostępny i nie chcę zgadywać odpowiedzi. ` +
-        'Darmowa podstawa panelu działa dalej — spróbuj wysłać pytanie jeszcze raz za chwilę.',
+      reply: input.panel === 'sprzedaz'
+        ? (limit
+          ? 'Wyczerpany limit darmowego AI u wszystkich zapasowych dostawców, więc opis zostaje bez zmian. Dotknij „Spróbuj ponownie” za chwilę.'
+          : timeout
+            ? 'Agent AI nie odpowiedział w wyznaczonym czasie, więc opis zostaje bez zmian. Dotknij „Spróbuj ponownie”.'
+            : 'Agent AI sprzedaży jest chwilowo niedostępny, więc opis zostaje bez zmian. Dotknij „Spróbuj ponownie”.')
+        : `Asystent AI panelu „${input.panelLabel || input.panel}” jest chwilowo niedostępny i nie chcę zgadywać odpowiedzi. ` +
+          'Darmowa podstawa panelu działa dalej — spróbuj wysłać pytanie jeszcze raz za chwilę.',
       action: 'none', question: null, degraded: true,
     };
   }
@@ -1562,26 +1572,33 @@ export async function handleDiagnosisChat(input, deps = {}) {
   }
   input.knowledgeContext = knowledgeContextFor(input);
   try {
-    const { result: raw, model, provider } = await runAiText(
+    const aiOut = await runAiText(
       diagnosisChatPrompt(input), salePanel, {
         opts: {
           cloudflareModel: salePanel ? CLOUDFLARE_MODEL_STRONG : CLOUDFLARE_MODEL_CHAT,
           providerOrder: salePanel
             ? ['deepseek', 'gemini', 'groq', 'cloudflare']
             : ['deepseek', 'gemini', 'cloudflare', 'groq'],
-          timeoutMs: 60_000,
-          deadlineMs: 75_000,
+          // Sprzedaż: jedna próba na dostawcę i krótszy timeout,
+          // żeby limit/timeout DeepSeeka nie zjadał całego budżetu
+          // przed Gemini, Groq i Cloudflare (Michał 2026-12-27).
+          attempts: salePanel ? 1 : 3,
+          timeoutMs: salePanel ? 30_000 : 60_000,
+          deadlineMs: salePanel ? 80_000 : 75_000,
           maxTokens: salePanel ? 3500 : 2000,
           maxTokensStep: 1000,
         },
       });
-    return { result: validateDiagnosisChatResult(raw, input), model, provider };
+    const { result: raw, model, provider } = aiOut;
+    return { result: validateDiagnosisChatResult(raw, input), model, provider,
+      ...(aiOut.fallbackFrom ? { fallbackFrom: aiOut.fallbackFrom,
+        fallbackError: aiOut.fallbackError || '' } : {}) };
   } catch (e) {
     const aiError = String(normalizeAiError(e)?.message || 'ai_error')
       .replace(/[^a-z0-9_]/gi, '').slice(0, 40);
     console.error(JSON.stringify({ t: new Date().toISOString(), path: '/v1/diagnosis-chat', aiError, degraded: true }));
     return {
-      result: degradedDiagnosisChatReply(input),
+      result: degradedDiagnosisChatReply(input, aiError),
       model: 'fallback', provider: 'fallback', degraded: true, aiError,
     };
   }
@@ -2130,7 +2147,7 @@ export const server = http.createServer(async (req, res) => {
   }
   if (req.method === 'GET' && path === '/health') {
     return done(200, { ok: true, service: 'pilnujauto-scan', storage: 'none', consentVersion: CONSENT_VERSION,
-      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, diagnosisChat: true, estimateText: true, fuelPrices: true, germanFuelPrices: tankerkoenigConfigured(), routePlanner: true, tomtomConfigured: tomtomConfigured(), googleWorkshops: true, googleWorkshopMap: true, workshopContact: true, googlePlacesConfigured: googlePlacesConfigured(), knowledgeBase: true, panelKnowledge: true, assistantKnowledgeTiers: true, proGuides: true, engineGuides: true, authorAuth: true, ...aiStatus() });
+      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, partsWebSearch: true, diagnosisChat: true, estimateText: true, fuelPrices: true, germanFuelPrices: tankerkoenigConfigured(), routePlanner: true, tomtomConfigured: tomtomConfigured(), googleWorkshops: true, googleWorkshopMap: true, workshopContact: true, googlePlacesConfigured: googlePlacesConfigured(), knowledgeBase: true, panelKnowledge: true, assistantKnowledgeTiers: true, proGuides: true, engineGuides: true, authorAuth: true, ...aiStatus() });
   }
   // Diagnostyka tokenu bez zdjęcia: APK sprawdza, czy wpisany token
   // zgadza się z APP_TOKEN na Renderze i czy klucz Gemini jest ustawiony.
@@ -2224,7 +2241,20 @@ export const server = http.createServer(async (req, res) => {
             companionParts: [], fitWarnings: [], checkBeforeBuy: [], avoid: [],
             question: null, questionOptions: [], uncertain: true }, model: 'mock', provider: 'mock' }
         : await callAiText(partsPrompt({ ...input, knowledgeContext: knowledgeContextFor(input) }), true);
-      return done(200, { ok: true, result: validatePartsResult(raw), stored: false, model, provider });
+      const validated = validatePartsResult(raw);
+      // Zamienniki z prawdziwego wyszukiwania internetowego, nie z modelu
+      // językowego (Michał 2026-12-27 11:51). VIN nie trafia do zapytań.
+      let web = { substitutes: [], webSearch: { status: 'no_results', queries: [], message: 'Brak pewnej części do wyszukania zamiennika.' } };
+      if (validated.partName && !validated.uncertain) {
+        const items = [validated.partName, ...validated.companionParts]
+          .filter((item, index, all) => all.indexOf(item) === index).slice(0, 3);
+        web = await searchPartsSubstitutes({
+          input, items, knowledgeContext: knowledgeContextFor(input),
+        });
+      }
+      return done(200, { ok: true,
+        result: { ...validated, substitutes: web.substitutes, webSearch: web.webSearch },
+        stored: false, model, provider });
     } catch (e) {
       const aiError = String(e?.message || 'ai_error').replace(/[^a-z0-9_]/gi, '').slice(0, 40);
       console.error(JSON.stringify({ t: new Date().toISOString(), path, aiError,
@@ -2274,8 +2304,10 @@ export const server = http.createServer(async (req, res) => {
     const denied = authError(req, 'ai');
     if (denied) return done(denied.status, { error: denied.error });
     const chunks = [];
-    for await (const chunk of req) { bytes += chunk.length; if (bytes <= 16384) chunks.push(chunk); }
-    if (bytes > 16384) return done(413, { error: 'too_large' });
+    // Opis sprzedaży + fakty + uwaga przekraczały 16 KB po polsku,
+    // serwer zwracał 413, a czat milczał (Michał 2026-12-27 12:04).
+    for await (const chunk of req) { bytes += chunk.length; if (bytes <= 32768) chunks.push(chunk); }
+    if (bytes > 32768) return done(413, { error: 'too_large' });
     let payload;
     try { payload = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
     catch { return done(400, { error: 'bad_json' }); }
@@ -2284,9 +2316,11 @@ export const server = http.createServer(async (req, res) => {
     // Nigdy 502: przy padniętym AI handleDiagnosisChat zwraca
     // deterministyczną odpowiedź degraded, żeby APK nie spadała
     // do fallbacku offline, gdy serwer żyje.
-    const { result, model, provider, degraded, aiError } = await handleDiagnosisChat(input);
+    const { result, model, provider, degraded, aiError, fallbackFrom, fallbackError } =
+      await handleDiagnosisChat(input);
     return done(200, { ok: true, result, stored: false, model, provider,
-      ...(degraded ? { degraded: true, aiError } : {}) });
+      ...(degraded ? { degraded: true, aiError } : {}),
+      ...(fallbackFrom ? { fallbackFrom, fallbackError: fallbackError || '' } : {}) });
   }
   if (req.method !== 'POST' || path !== '/v1/scan') return done(404, { error: 'not_found' });
   const denied = authError(req, 'ai');
