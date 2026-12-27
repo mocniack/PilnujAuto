@@ -13,7 +13,7 @@ process.env.CLOUDFLARE_API_TOKEN = 'test-cf-token';
 process.env.GEMINI_API_KEY = 'test-gemini-key';
 // Fikcyjny klucz darmowej trasy DeepSeek (Vaaya) tylko do testów.
 process.env.DEEPSEEK_API_KEY = 'test-deepseek-key';
-const { server, callAi, pingAi, callCloudflare, pingCloudflare, parseAiJson, validatePartsResult, partsPrompt, isSymptomPartName, callAiText, diagnosisChatPrompt, validateDiagnosisChatResult, sanitizeDiagnosisChatInput, fallbackDiagnosisChatReply, degradedDiagnosisChatReply, handleDiagnosisChat, callDeepSeekText, sanitizeEstimateTextInput, estimateTextPrompt, handleEstimateText } = await import('../src/server.mjs');
+const { server, callAi, pingAi, callCloudflare, pingCloudflare, parseAiJson, validatePartsResult, partsPrompt, isSymptomPartName, callAiText, diagnosisChatPrompt, validateDiagnosisChatResult, sanitizeDiagnosisChatInput, fallbackDiagnosisChatReply, degradedDiagnosisChatReply, handleDiagnosisChat, callDeepSeekText, sanitizeEstimateTextInput, estimateTextPrompt, handleEstimateText, knowledgeContextFor } = await import('../src/server.mjs');
 const { validateResult } = await import('../src/validate.mjs');
 await new Promise((r) => server.listen(0, r));
 const base = `http://127.0.0.1:${server.address().port}`;
@@ -1907,4 +1907,27 @@ test('VIN: serwer rozpoznaje auto ze struktury VIN bez AI', async () => {
   assert.equal(fallback.make, 'Opel');
   assert.equal(fallback.model, 'Vectra');
   assert.equal(fallback.year, 2006);
+});
+
+test('8.0 baza wiedzy w kazdym czacie: panel, diagnoza, czesci, kosztorys', () => {
+  const vectra = { make: 'Opel', model: 'Vectra', year: 2006, engine: '1.9 CDTI 120 KM', engineCode: 'Z19DT', fuel: 'Diesel' };
+  const ctx = knowledgeContextFor(vectra);
+  assert.match(ctx, /Baza wiedzy PilnujAuto o tym aucie/);
+  assert.match(ctx, /Z19DT/);
+  // Inny silnik tego samego modelu: danych Z19DT nie wolno podac.
+  assert.equal(knowledgeContextFor({ ...vectra, engineCode: 'Z19DTH' }), '');
+  const panel = diagnosisChatPrompt(sanitizeDiagnosisChatInput({
+    history: [{ role: 'user', text: 'Jaki olej do tego auta?' }],
+    panel: 'terminy', panelLabel: 'Terminy', panelTask: 'Plan serwisu.',
+    panelContext: 'Przebieg zapisany w aplikacji: 360200 km', ...vectra,
+    knowledgeContext: ctx,
+  }));
+  assert.match(panel, /Baza wiedzy PilnujAuto/);
+  assert.match(panel, /360200 km/);
+  const diag = diagnosisChatPrompt({ history: [{ role: 'user', text: 'Stuka' }],
+    category: '', symptom: 'stuka', photoCount: 0, expertUnlocked: false,
+    assessment: {}, panel: '', knowledgeContext: ctx, ...vectra });
+  assert.match(diag, /Baza wiedzy PilnujAuto/);
+  assert.match(partsPrompt({ query: 'filtr oleju', knowledgeContext: ctx, ...vectra }), /Baza wiedzy PilnujAuto/);
+  assert.match(estimateTextPrompt({ description: 'wymiana oleju', knowledgeContext: ctx, ...vectra }), /Baza wiedzy PilnujAuto/);
 });
