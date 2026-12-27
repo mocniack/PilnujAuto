@@ -3,6 +3,7 @@
 // - logi bez treści: tylko typ skanu, status, czas i rozmiar w KB
 // - klucz AI tylko w zmiennych środowiskowych serwera
 import http from 'node:http';
+import{handleContactForm}from'./contactBrevo.mjs';
 import crypto from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { SCAN_TYPES, buildPrompt, BODY_TERMINOLOGY_RULE as BODY_TERMINOLOGY_RULE_PROMPT } from './prompts.mjs';
@@ -1807,7 +1808,7 @@ export const server = http.createServer(async (req, res) => {
     res.writeHead(204, { ...CORS_HEADERS, 'Content-Length': '0' });
     return res.end();
   }
-
+if(req.method==='POST'&&path==='/api/contact'){const r=await handleContactForm(req);return done(r.status,r.body);}
   // Ceny paliw i ładowania (Koszty podróży, Michał 2026-12-25):
   // publiczne obwieszczenia CPN i mediany EIPA, cache w RAM, bez
   // danych klientów. Autoryzacja jak skany (instalacja aplikacji).
