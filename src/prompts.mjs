@@ -2,6 +2,8 @@
 // i wpis na liście "uncertain". Dane właściciela (imię, adres, PESEL, telefon,
 // e-mail) NIE są odczytywane ani zwracane, poza numerem polisy i tablicą
 // sprawcy, które są potrzebne do odnalezienia sprawcy.
+export const BODY_TERMINOLOGY_RULE =   'TERMINOLOGIA BŁOTNIK/NADKOLE: kontrolujemy tylko błotniki i ranty błotników, bo one korodują. Błotnik to zewnętrzny element nadwozia nad kołem (przedni/tylny, lewy/prawy); jego rant może korodować. Nadkole to wyłącznie wewnętrzna, zazwyczaj plastikowa osłona pod błotnikiem — może być pęknięte, brakujące albo źle zamocowane, ale nie koroduje i nie ma rantu. Korozję widoczną przy kołach przypisuj rantowi błotnika, nigdy nadkolu. Strony ani osi nie zgaduj: przedni/tylny i lewy/prawy podaj tylko, gdy wynika to ze zdjęcia albo opisu, inaczej pisz ogólnie „rant błotnika”. Nadkoli nie ma w punktach auta w Antykorozji ani Sprzedaży.';
+
 export const CHASSIS_SCHEME = [
   'Schemat podwozia auta osobowego (nadwozie samonośne), widok od spodu, przód auta u góry:',
   'progi biegną wzdłuż auta po bokach, tuż pod drzwiami, między przednim a tylnym kołem;',
@@ -10,7 +12,7 @@ export const CHASSIS_SCHEME = [
   'podłoga to płaska blacha na środku, między podłużnicami, z tunelem pośrodku;',
   'wahacze to ramiona zawieszenia od belek/sanek do kół, przy każdym kole;',
   'półosie to wałki z gumowymi osłonami przegubów, od skrzyni biegów/dyferencjału w środku auta do kół napędowych;',
-  'błotniki/nadkola są nad kołami, na bokach auta, nie pod spodem.',
+  'błotniki są nad kołami, na bokach auta, nie pod spodem — to zewnętrzne elementy nadwozia (przednie/tylne, lewe/prawe), których ranty korodują; nadkola wewnętrzne to zazwyczaj plastikowe osłony pod błotnikami, mogą być pęknięte/brakujące/źle zamocowane, ale nie korodują.',
   'Strona lewa/prawa zawsze z perspektywy kierowcy siedzącego w aucie; na zdjęciu spodu robionym od dołu lewa strona auta wypada po prawej stronie kadru.',
 ].join(' ');
 
@@ -76,14 +78,15 @@ export const SCAN_TYPES = {
   damage: {
     label: 'Uszkodzenie pojazdu',
     fields: 'damagedParts: [{part, side, severity}], description',
-    extra: 'Strona lewa/prawa z perspektywy kierowcy siedzącego w aucie. Przy niepewności strony wpisz null. ' + CHASSIS_SCHEME,
+    extra: 'Strona lewa/prawa z perspektywy kierowcy siedzącego w aucie. Przy niepewności strony wpisz null. ' + BODY_TERMINOLOGY_RULE + ' ' + CHASSIS_SCHEME,
   },
   'corrosion-element': {
     label: 'Rozpoznanie miejsca auta na zdjęciu do Antykorozji EXPERT',
     fields: 'element (jedna z: prog, podluznica, podloga, blotnik, belka-poprzeczna, wahacz, polos, inne, nie-widac), side (lewa, prawa albo null), axle (przednia, tylna albo null), confidence (wysoka, srednia, niska), confidenceReason (krótki powód po polsku, co konkretnie widać), candidates: [{element, side, axle}]',
     extra: [
       CHASSIS_SCHEME,
-      'Nazwij JEDNO główne miejsce auta widoczne na zdjęciu. Rozróżniaj po kształcie i sąsiedztwie: próg to długa listwa pod drzwiami na boku auta; podłużnica to gruba belka wzdłuż auta pod podłogą; podłoga to szeroka płaska blacha; błotnik/nadkole to łuk blachy nad kołem; belka poprzeczna idzie w poprzek auta przy osi kół; wahacz to ramię od belki do koła; półoś to wałek z gumową osłoną przegubu do koła.',
+      BODY_TERMINOLOGY_RULE,
+      'Nazwij JEDNO główne miejsce auta widoczne na zdjęciu. Rozróżniaj po kształcie i sąsiedztwie: próg to długa listwa pod drzwiami na boku auta; podłużnica to gruba belka wzdłuż auta pod podłogą; podłoga to szeroka płaska blacha; błotnik to zewnętrzny łuk blachy nad kołem (przedni/tylny, lewy/prawy), którego rant koroduje, a nadkole wewnętrzne to zazwyczaj plastikowa osłona pod błotnikiem (pęknięta/brakująca/źle zamocowana, nie skorodowana); belka poprzeczna idzie w poprzek auta przy osi kół; wahacz to ramię od belki do koła; półoś to wałek z gumową osłoną przegubu do koła.',
       'Stronę (lewa/prawa) i oś (przednia/tylna) podaj tylko, gdy widać punkt odniesienia: koło, drzwi, reflektor/lampę, zderzak albo układ podwozia. Sam zbliżony fragment blachy bez odniesienia = side null, axle null, confidence niska — nigdy nie zgaduj strony ani osi.',
       'confidence wysoka tylko, gdy element i strona są jednoznaczne; srednia, gdy element pewny, a strona/oś wątpliwa; niska, gdy nie widać, co to za miejsce. candidates to inne możliwe miejsca, gdy wahasz się między dwoma.',
       'Gdy zdjęcia nie da się przypisać (ciemne, nieostre, sam fragment rdzy bez kształtu elementu), element nie-widac i confidence niska.',
@@ -103,12 +106,14 @@ export const SCAN_TYPES = {
   corrosion: {
     label: 'Ocena korozji elementu auta ze zdjęcia',
     fields: 'visible (true/false), severity (jedna z: brak, nalot, zaawansowana, dziury, nie-widac), summary, recommendation',
-    extra: 'Oceń wyłącznie to, co widać. visible=false i severity nie-widac tylko, gdy elementu nie widać albo zdjęcie jest nieostre/ciemne. Gdy element widać: brak = blacha czysta bez rdzy; nalot = powierzchniowy nalot/pęcherze lakieru; zaawansowana = głęboka korozja, łuszcząca się blacha, mocne wżery bez dziur na wylot; dziury = przegnicie na wylot. summary 1-2 zdania po polsku, co konkretnie widać; recommendation konkretny następny krok prostym językiem. Surowość proporcjonalna: jedna spróchniała część progu albo inny jeden element bez dziur na wylot NIE oznacza auta niejezdnego i nie każ od razu przestać jeździć ani pilnie jechać do warsztatu — zalecaj zaplanowanie naprawy i kontrolę na podnośniku przy okazji. O niejezdności i realnym zagrożeniu konstrukcji pisz tylko przy dziurach na wylot w elementach nośnych (podłużnice, mocowania zawieszenia, podłoga przy mocowaniach) albo gdy widać pęknięcia/odkształcenie konstrukcji. Pisz poprawną polszczyzną, z właściwą odmianą: np. „nalot na blasze” (nie „na blachie”), „rdza na progu”, „pęcherze lakieru”.',
+    extra: BODY_TERMINOLOGY_RULE + ' Oceń wyłącznie to, co widać. visible=false i severity nie-widac tylko, gdy elementu nie widać albo zdjęcie jest nieostre/ciemne. Gdy element widać: brak = blacha czysta bez rdzy; nalot = powierzchniowy nalot/pęcherze lakieru; zaawansowana = głęboka korozja, łuszcząca się blacha, mocne wżery bez dziur na wylot; dziury = przegnicie na wylot. summary 1-2 zdania po polsku, co konkretnie widać; recommendation konkretny następny krok prostym językiem. Surowość proporcjonalna: jedna spróchniała część progu albo inny jeden element bez dziur na wylot NIE oznacza auta niejezdnego i nie każ od razu przestać jeździć ani pilnie jechać do warsztatu — zalecaj zaplanowanie naprawy i kontrolę na podnośniku przy okazji. O niejezdności i realnym zagrożeniu konstrukcji pisz tylko przy dziurach na wylot w elementach nośnych (podłużnice, mocowania zawieszenia, podłoga przy mocowaniach) albo gdy widać pęknięcia/odkształcenie konstrukcji. Pisz poprawną polszczyzną, z właściwą odmianą: np. „nalot na blasze” (nie „na blachie”), „rdza na progu”, „pęcherze lakieru”.',
   },
   estimate: {
     label: 'Kosztorys naprawy EXPERT ze zdjęcia uszkodzeń pojazdu',
     fields: 'operations: [{part, side, action, name, hours, partsPln, paintPln, totalLowPln, totalHighPln, confidence, confidenceReason}], summary',
     extra: [
+      BODY_TERMINOLOGY_RULE,
+      'W kosztorysie część „nadkole” to wyłącznie wewnętrzna, zazwyczaj plastikowa osłona pod błotnikiem, bez lakierowania; błotnik to element zewnętrzny (przód/tył, lewa/prawa) z ewentualnym lakierowaniem. Nie mieszaj cen ani robocizny błotnika i nadkola wewnętrznego — to osobne pozycje.',
       'Ułóż orientacyjny kosztorys naprawy wyłącznie z uszkodzeń widocznych na zdjęciu. Każda pozycja to wytypowana część do wymiany albo naprawy: part = nazwa elementu po polsku (np. błotnik przedni, zderzak przedni, reflektor), side = strona lewa/prawa z perspektywy kierowcy (przy niepewności strony puste), action = jedna z: wymiana, naprawa, lakierowanie, name = krótka nazwa pozycji po polsku.',
       'Ceny każdej pozycji: hours = czas robocizny w roboczogodzinach (liczba), partsPln = orientacyjna cena części netto w zł (liczba, 0 przy samej naprawie/lakierowaniu bez wymiany), paintPln = orientacyjny koszt lakierowania netto w zł (liczba, 0 gdy elementu się nie lakieruje). Ceny typowe dla niezależnego warsztatu blacharsko-lakierniczego w Polsce, bez danych Audatex i bez numerów części/OEM — numerów części nigdy nie wymyślaj.',
       'Widełki i pewność przy każdej pozycji: totalLowPln i totalHighPln = przedział ceny całej pozycji netto w zł (część + robocizna przy stawce 150 zł/rbh + lakierowanie), góra przedziału mniej niż 2× dół, suma pozycji wewnątrz przedziału. confidence = jedna z: wysoka (uszkodzenie dobrze widoczne), srednia, niska (możliwe uszkodzenie ukryte). confidenceReason = krótki powód po polsku, np. „uszkodzenie dobrze widoczne na zdjęciu” albo „możliwe uszkodzenie ukryte — do sprawdzenia na oględzinach”.',
