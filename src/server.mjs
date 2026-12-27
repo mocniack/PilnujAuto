@@ -5,8 +5,8 @@
 import http from 'node:http';
 import crypto from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { SCAN_TYPES, buildPrompt } from './prompts.mjs';
-import { validateResult } from './validate.mjs';
+import { SCAN_TYPES, buildPrompt, BODY_TERMINOLOGY_RULE as BODY_TERMINOLOGY_RULE_PROMPT } from './prompts.mjs';
+import { validateResult, fixBodyTerminology as fixBodyTerminologyImpl } from './validate.mjs';
 import { getFuelPrices } from './fuelPrices.mjs';
 import { getGermanStations, tankerkoenigConfigured } from './tankerkoenig.mjs';
 import { planRoute, tomtomConfigured } from './tomtomRoute.mjs';
@@ -16,6 +16,15 @@ import { loadProGuides } from './proGuides.mjs';
 import { generateEngineGuide, generateEngineGuides } from './engineGuides.mjs';
 import { authorAuth, AUTHOR_PASSWORD_MIN } from './authorAuth.mjs';
 import { searchPartsSubstitutes } from './partsWebSearch.mjs';
+
+// Terminologia błotnik/nadkole: kontrolujemy tylko błotniki i ranty
+// błotników, bo one korodują; nadkole wewnętrzne to plastikowa osłona
+// pod błotnikiem (pęknięta/brakująca/źle zamocowana, nie skorodowana).
+export const BODY_TERMINOLOGY_RULE = BODY_TERMINOLOGY_RULE_PROMPT;
+
+export function fixBodyTerminology(text) {
+  return fixBodyTerminologyImpl(text);
+}
 
 const PORT = Number(process.env.PORT || 8080);
 const MAX_BODY = Number(process.env.MAX_BODY_BYTES || 8 * 1024 * 1024);
@@ -1175,7 +1184,7 @@ export function estimateTextPrompt(input) {
     input.fuel, input.gearbox ? `skrzynia ${input.gearbox}` : '',
     input.mileageKm ? `przebieg ${input.mileageKm} km` : '']
     .filter(Boolean).join(' ');
-  return 'Jesteś doświadczonym mechanikiem i kosztorysantem niezależnego warsztatu w Polsce. ' +
+  return BODY_TERMINOLOGY_RULE + ' W kosztorysie część „nadkole” to wyłącznie wewnętrzna, zazwyczaj plastikowa osłona pod błotnikiem, bez lakierowania (paintPln 0); błotnik to element zewnętrzny (przód/tył, lewa/prawa) z ewentualnym lakierowaniem. Nie mieszaj cen ani robocizny błotnika i nadkola wewnętrznego — to osobne pozycje. ' + 'Jesteś doświadczonym mechanikiem i kosztorysantem niezależnego warsztatu w Polsce. ' +
     `Ułóż orientacyjny kosztorys naprawy auta: ${car || 'auto nieznane'} ` +
     'wyłącznie na podstawie opisu usterki użytkownika' +
     (input.photoCount > 0
@@ -1414,6 +1423,7 @@ export function diagnosisChatPrompt(input) {
         'Jeśli fragmentów instrukcji brakuje albo nie zawierają odpowiedzi, powiedz to wprost po polsku i nie zgaduj danych. '
       : '';
     const freePanel = !assistantFullKnowledge(input);
+    const bodyNote = /sprzedaz|zakup|czesci|antykoroz/.test(input.panel) ? BODY_TERMINOLOGY_RULE + ' ' : '';
     return `Jesteś asystentem AI ${freePanel ? 'w wersji darmowej (wiedza ogólna, obcięta)' : 'PRO (pełna wiedza)'} w panelu „${input.panelLabel || input.panel}” aplikacji PilnujAuto. ` +
       `Zadanie w tym panelu: ${input.panelTask || 'pomóż właścicielowi auta w zakresie tego panelu.'} ` +
       'Odpowiadaj wyłącznie poprawną polszczyzną, na „Ty”, konkretnie i uprzejmie. ' +
@@ -1422,7 +1432,7 @@ export function diagnosisChatPrompt(input) {
       'Odpowiadaj tylko w zakresie tego panelu i tego auta; nie pisz o kosztorysie, zdjęciach uszkodzeń ani diagnozie usterki, chyba że użytkownik o to wprost pyta. ' +
       'Liczb, cen, ofert ani danych, których nie podano, nie zgaduj — powiedz wprost, czego brakuje. ' +
       'Format odpowiedzi ma być czytelny jak w nowoczesnym czacie: krótki wstęp, potem kroki albo punkty, każdy w osobnej linii zaczynającej się od „•” albo numeru, pusta linia między sekcjami, nagłówek sekcji w osobnej linii zakończonej dwukropkiem. Nigdy jeden długi akapit ani ciąg zdań bez podziału. ' +
-      manualNote +
+      manualNote + bodyNote +
       (input.panelContext
         ? `Dane z tego panelu zapisane przy aucie (analizuj całość): ${input.panelContext} ` +
           'Jeśli odpowiedź jest w tych danych, podaj ją wprost — nie twierdź, że danych brakuje ani że ich nie widzisz. '
@@ -1446,7 +1456,7 @@ export function diagnosisChatPrompt(input) {
         ? `Dane z tego panelu zapisane przy aucie (pełny zapis, analizuj całość, nie tylko początek): ${input.panelContext} ` +
           'Jeśli odpowiedź jest w tych danych (np. liczba rejestracji, zmiany właścicieli, odczyty licznika), podaj ją wprost z liczbami — nie twierdź, że danych brakuje. '
         : 'Aplikacja nie przekazała danych z tego panelu — jeśli pytanie dotyczy konkretnych danych auta, powiedz wprost, że ich tu nie widzisz, zamiast zgadywać. ')
-    : 'Jesteś botem DIAGNOZA AI w PilnujAuto — mechanikiem i doradcą właściciela auta. ';
+    : 'Jesteś botem DIAGNOZA AI w PilnujAuto — mechanikiem i doradcą właściciela auta. ' + BODY_TERMINOLOGY_RULE + ' ';
   return panelContext +
     (input.knowledgeContext ? `${input.knowledgeContext} ` + KNOWLEDGE_RULE : '') +
     (assistantFullKnowledge(input) ? '' : FREE_KNOWLEDGE_RULE) +
@@ -1474,7 +1484,7 @@ export function validateDiagnosisChatResult(raw, input) {
   // (Michał 2026-12-26 23:48: agent niedostępny po jednej uwadze).
   if (input.panel === 'sprzedaz') {
     const reply = String(raw?.reply ?? '').trim().slice(0, 7000);
-    if (reply) return { reply, action: 'none', question: null };
+    if (reply) return { reply: fixBodyTerminology(reply), action: 'none', question: null };
     return degradedDiagnosisChatReply(input);
   }
   const clean = (v, max) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
