@@ -694,7 +694,7 @@ test('sprzedaz PRO: mocny Gemini, opis HTML bez ucinania do 1200 znakow', async 
     },
   });
   assert.equal(seenStrong, true);
-  assert.deepEqual(seenOpts.providerOrder, ['deepseek', 'gemini', 'groq', 'cloudflare']);
+  assert.deepEqual(seenOpts.providerOrder, ['gemini', 'groq', 'cloudflare', 'deepseek']);
   assert.match(seenOpts.cloudflareModel, /qwen/i);
   assert.equal(out.provider, 'gemini');
   assert.equal(out.result.reply, longHtml);
@@ -2106,7 +2106,7 @@ test('9.2 bot sprzedazy: limit/timeout komunikat, zapasowi dostawcy, duzy opis',
         result: { reply: '<p>Opel Vectra C kombi 1.9 CDTI 120 KM.</p><h3>Stan nadwozia</h3><ul><li>Zdrowa podłoga i progi</li><li>Dobre zabezpieczenie antykorozyjne</li></ul>', action: 'none', question: null } };
     },
   });
-  assert.deepEqual(seenOpts.providerOrder, ['deepseek', 'gemini', 'groq', 'cloudflare']);
+  assert.deepEqual(seenOpts.providerOrder, ['gemini', 'groq', 'cloudflare', 'deepseek']);
   assert.equal(seenOpts.attempts, 1);
   assert.equal(seenOpts.timeoutMs, 30000);
   assert.equal(ok.fallbackFrom, 'deepseek');
@@ -2115,5 +2115,29 @@ test('9.2 bot sprzedazy: limit/timeout komunikat, zapasowi dostawcy, duzy opis',
   const src = await import('node:fs').then((fs) =>
     fs.readFileSync(new URL('../src/server.mjs', import.meta.url), 'utf8'));
   assert.match(src, /bytes <= 32768/);
+});
+
+test('9.3 bot sprzedazy: DeepSeek 403 ostatni, przyczyna w komunikacie', async () => {
+  const saleInput = sanitizeDiagnosisChatInput({
+    panel: 'sprzedaz', panelLabel: 'Sprzedaż pojazdu', proUnlocked: true,
+    make: 'Opel', model: 'Vectra', year: 2006, engine: '1.9 CDTI 120 KM',
+    engineCode: 'Z19DT', fuel: 'diesel',
+    panelContext: '<p>Opis Vectry C.</p>',
+    history: [{ role: 'user', text: 'Polecenie: popraw opis sprzedaży Vectry.' }],
+  });
+  const out = await handleDiagnosisChat(saleInput, {
+    mock: false,
+    callAiText: async () => {
+      const e = new Error('ai_http_403');
+      e.geminiError = 'ai_http_429';
+      e.groqError = 'ai_http_429';
+      e.cloudflareError = 'ai_timeout';
+      e.deepseekError = 'ai_http_403';
+      throw e;
+    },
+  });
+  assert.equal(out.degraded, true);
+  assert.match(out.aiError, /deepseek:ai_http_403/);
+  assert.match(out.result.reply, /limit|przyczyna/);
 });
 
