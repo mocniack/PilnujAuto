@@ -13,7 +13,7 @@ process.env.CLOUDFLARE_API_TOKEN = 'test-cf-token';
 process.env.GEMINI_API_KEY = 'test-gemini-key';
 // Fikcyjny klucz darmowej trasy DeepSeek (Vaaya) tylko do testów.
 process.env.DEEPSEEK_API_KEY = 'test-deepseek-key';
-const { server, callAi, pingAi, callCloudflare, pingCloudflare, parseAiJson, validatePartsResult, partsPrompt, isSymptomPartName, callAiText, diagnosisChatPrompt, validateDiagnosisChatResult, sanitizeDiagnosisChatInput, fallbackDiagnosisChatReply, degradedDiagnosisChatReply, handleDiagnosisChat, callDeepSeekText, sanitizeEstimateTextInput, estimateTextPrompt, handleEstimateText, knowledgeContextFor } = await import('../src/server.mjs');
+const { server, callAi, pingAi, callCloudflare, pingCloudflare, parseAiJson, validatePartsResult, partsPrompt, isSymptomPartName, callAiText, diagnosisChatPrompt, validateDiagnosisChatResult, sanitizeDiagnosisChatInput, fallbackDiagnosisChatReply, degradedDiagnosisChatReply, AI_UNAVAILABLE_MESSAGE, handleDiagnosisChat, callDeepSeekText, sanitizeEstimateTextInput, estimateTextPrompt, handleEstimateText, knowledgeContextFor } = await import('../src/server.mjs');
 const { validateResult } = await import('../src/validate.mjs');
 await new Promise((r) => server.listen(0, r));
 const base = `http://127.0.0.1:${server.address().port}`;
@@ -603,8 +603,8 @@ test('diagnosis-chat: walidacja odrzuca powtórkę i formułkę, prompt bez VIN'
   assert.match(panelPrompt, /asystentem AI PRO \(pełna wiedza\) w panelu „Koszty podróży”/);
   assert.match(panelPrompt, /Porównaj katalogowe zużycie producenta z realnym/);
   const panelFallback = degradedDiagnosisChatReply(panelInput);
-  assert.match(panelFallback.reply, /Asystent AI panelu „Koszty podróży” jest chwilowo niedostępny/);
-  assert.doesNotMatch(panelFallback.reply, /kosztorys|mStłuczk/i);
+  assert.equal(panelFallback.reply, AI_UNAVAILABLE_MESSAGE);
+  assert.doesNotMatch(panelFallback.reply, /gemini|groq|cloudflare|deepseek|429|quota|timeout|ai_|Koszty podróży|kosztorys|mStłuczk/i);
 });
 test('diagnosis-chat: padnięte AI (ai_bad_json) daje 200 degraded z akcją kosztorys', async () => {
   const input = sanitizeDiagnosisChatInput({
@@ -618,9 +618,8 @@ test('diagnosis-chat: padnięte AI (ai_bad_json) daje 200 degraded z akcją kosz
   assert.equal(out.aiError, 'ai_bad_json');
   assert.equal(out.result.degraded, true);
   assert.equal(out.result.action, 'kosztorys');
-  assert.match(out.result.reply, /Stwórz kosztorys z tej diagnozy/);
-  assert.match(out.result.reply, /2\/6 zdjęć/);
-  assert.doesNotMatch(out.result.reply, /mStłuczk|offline/i);
+  assert.equal(out.result.reply, AI_UNAVAILABLE_MESSAGE);
+  assert.doesNotMatch(out.result.reply, /gemini|groq|cloudflare|deepseek|429|quota|timeout|ai_bad_json|mStłuczk|offline/i);
 });
 test('diagnosis-chat: timeout/abort AI daje degraded, dowolne pytanie uczciwie', async () => {
   const mk = (q) => sanitizeDiagnosisChatInput({
@@ -632,13 +631,13 @@ test('diagnosis-chat: timeout/abort AI daje degraded, dowolne pytanie uczciwie',
     mock: false, callAiText: async () => { throw abort; } });
   assert.equal(drive.degraded, true);
   assert.equal(drive.aiError, 'ai_timeout');
-  assert.match(drive.result.reply, /ostrożnie, prosto do warsztatu/);
+  assert.equal(drive.result.reply, AI_UNAVAILABLE_MESSAGE);
+  assert.doesNotMatch(drive.result.reply, /gemini|groq|cloudflare|deepseek|429|quota|timeout|ai_timeout/i);
   const anyQ = degradedDiagnosisChatReply(mk('Jaki kolor lakieru najlepiej pasuje?'));
   assert.equal(anyQ.degraded, true);
   assert.equal(anyQ.action, 'none');
-  assert.match(anyQ.reply, /chwilowo niedostępny/);
-  assert.match(anyQ.reply, /jeszcze raz/);
-  assert.doesNotMatch(anyQ.reply, /Tryb offline/);
+  assert.equal(anyQ.reply, AI_UNAVAILABLE_MESSAGE);
+  assert.doesNotMatch(anyQ.reply, /gemini|groq|cloudflare|deepseek|429|quota|timeout|ai_|Tryb offline/i);
 });
 test('diagnosis-chat: normalna odpowiedź AI bez degraded, prompt krótki', async () => {
   const input = sanitizeDiagnosisChatInput({
@@ -2077,7 +2076,7 @@ test('9.1 zamienniki czesci z internetu: bez VIN, walidacja normy oleju', async 
   assert.match(limited.webSearch.message, /Limit wyszukiwania/);
 });
 
-test('9.2 bot sprzedazy: limit/timeout komunikat, zapasowi dostawcy, duzy opis', async () => {
+test('9.2 bot sprzedazy: jasny komunikat niedostepnosci przy limit/timeout, zapasowi dostawcy, duzy opis', async () => {
   const saleInput = sanitizeDiagnosisChatInput({
     panel: 'sprzedaz', panelLabel: 'Sprzedaż pojazdu', proUnlocked: true,
     make: 'Opel', model: 'Vectra', year: 2006, engine: '1.9 CDTI 120 KM',
@@ -2091,10 +2090,11 @@ test('9.2 bot sprzedazy: limit/timeout komunikat, zapasowi dostawcy, duzy opis',
     callAiText: async () => { const e = new Error('ai_http_429'); e.status = 429; throw e; },
   });
   assert.equal(limited.degraded, true);
-  assert.match(limited.result.reply, /Wyczerpany limit darmowego AI/);
-  assert.match(limited.result.reply, /Spróbuj ponownie/);
+  assert.equal(limited.result.reply, AI_UNAVAILABLE_MESSAGE);
+  assert.doesNotMatch(limited.result.reply, /gemini|groq|cloudflare|deepseek|429|quota|limit|timeout|ai_/i);
   const timedOut = degradedDiagnosisChatReply(saleInput, 'ai_timeout');
-  assert.match(timedOut.reply, /nie odpowiedział w wyznaczonym czasie/);
+  assert.equal(timedOut.reply, AI_UNAVAILABLE_MESSAGE);
+  assert.doesNotMatch(timedOut.reply, /gemini|groq|cloudflare|deepseek|429|quota|limit|timeout|ai_/i);
   let seenOpts = null;
   const ok = await handleDiagnosisChat(saleInput, {
     mock: false,
@@ -2117,7 +2117,7 @@ test('9.2 bot sprzedazy: limit/timeout komunikat, zapasowi dostawcy, duzy opis',
   assert.match(src, /bytes <= 32768/);
 });
 
-test('9.3 bot sprzedazy: DeepSeek 403 ostatni, przyczyna w komunikacie', async () => {
+test('9.3 bot sprzedazy: DeepSeek 403 ostatni, jasny komunikat bez przyczyny', async () => {
   const saleInput = sanitizeDiagnosisChatInput({
     panel: 'sprzedaz', panelLabel: 'Sprzedaż pojazdu', proUnlocked: true,
     make: 'Opel', model: 'Vectra', year: 2006, engine: '1.9 CDTI 120 KM',
@@ -2138,6 +2138,7 @@ test('9.3 bot sprzedazy: DeepSeek 403 ostatni, przyczyna w komunikacie', async (
   });
   assert.equal(out.degraded, true);
   assert.match(out.aiError, /deepseek:ai_http_403/);
-  assert.match(out.result.reply, /limit|przyczyna/);
+  assert.equal(out.result.reply, AI_UNAVAILABLE_MESSAGE);
+  assert.doesNotMatch(out.result.reply, /gemini|groq|cloudflare|deepseek|429|quota|limit|timeout|ai_|przyczyna/i);
 });
 
