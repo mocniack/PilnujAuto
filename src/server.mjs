@@ -1510,38 +1510,17 @@ export function validateDiagnosisChatResult(raw, input) {
 }
 
 // Gdy AI padnie po wszystkich próbach, endpoint NIE zwraca 502:
-// deterministyczna odpowiedź zależna od intencji (ta sama co fallback
-// walidacji) z degraded:true. APK nie spada wtedy do lokalnego
-// „offline gada głupoty”, skoro serwer żyje (zgłoszenie 2026-12-24).
-// Dla dowolnego pytania bez intencji: uczciwie, że asystent chwilowo
-// niedostępny i prośba o ponowienie — też 200, nie błąd sieciowy.
+// użytkownik dostaje wyłącznie jasny komunikat niedostępności AI
+// (AI_UNAVAILABLE_MESSAGE), bez nazw dostawców, kodów błędów ani
+// przyczyny; akcja z deterministycznego fallbacku zostaje zachowana
+// poza panelami, a odpowiedź nadal ma degraded:true i status 200.
+export const AI_UNAVAILABLE_MESSAGE = 'Bot AI jest na ten moment niedostępny. Staramy się przywrócić jego działanie najszybciej, jak to możliwe. Spróbuj ponownie za chwilę.';
 export function degradedDiagnosisChatReply(input, aiError = '') {
-  const lastUser = [...input.history].reverse().find((t) => t.role === 'user')?.text || '';
   if (input.panel) {
-    const limit = /429|quota|limit/i.test(String(aiError));
-    const timeout = /timeout/i.test(String(aiError));
-    return {
-      reply: input.panel === 'sprzedaz'
-        ? (limit
-          ? 'Wyczerpany limit darmowego AI u wszystkich zapasowych dostawców, więc opis zostaje bez zmian. Dotknij „Spróbuj ponownie” za chwilę.'
-          : timeout
-            ? 'Agent AI nie odpowiedział w wyznaczonym czasie, więc opis zostaje bez zmian. Dotknij „Spróbuj ponownie”.'
-            : `Agent AI sprzedaży jest chwilowo niedostępny (przyczyna: ${String(aiError || 'brak odpowiedzi usługi AI')}), więc opis zostaje bez zmian. Dotknij „Spróbuj ponownie”.`)
-        : `Asystent AI panelu „${input.panelLabel || input.panel}” jest chwilowo niedostępny i nie chcę zgadywać odpowiedzi. ` +
-          'Darmowa podstawa panelu działa dalej — spróbuj wysłać pytanie jeszcze raz za chwilę.',
-      action: 'none', question: null, degraded: true,
-    };
+    return { reply: AI_UNAVAILABLE_MESSAGE, action: 'none', question: null, degraded: true };
   }
-  if (diagnosisChatIntent(lastUser) === 'pytanie') {
-    return {
-      reply: 'Asystent AI jest chwilowo niedostępny i nie chcę zgadywać odpowiedzi na to pytanie. ' +
-        'Spróbuj wysłać je jeszcze raz za chwilę. ' +
-        (input.assessment.summary ? `Z dotychczasowej oceny: ${input.assessment.summary.slice(0, 300)} ` : '') +
-        'Możesz też od razu umówić warsztat z gotowym opisem albo wykonać kosztorys z opisu usterki.',
-      action: 'none', question: null, degraded: true,
-    };
-  }
-  return { ...fallbackDiagnosisChatReply(input), degraded: true };
+  const fallback = fallbackDiagnosisChatReply(input);
+  return { ...fallback, reply: AI_UNAVAILABLE_MESSAGE, degraded: true };
 }
 
 // Rozmowa diagnozy: lekki model czatu, timeout 60 s na próbę w budżecie
@@ -2297,7 +2276,7 @@ export const server = http.createServer(async (req, res) => {
       return done(502, { error: 'ai_unavailable', aiError,
         ...(e?.geminiError ? { geminiError: e.geminiError } : {}),
         ...(e?.cloudflareError ? { cloudflareError: e.cloudflareError } : {}),
-        message: 'Nie udało się utworzyć kosztorysu z opisu. Spróbuj ponownie za chwilę albo wpisz operacje ręcznie.' });
+        message: AI_UNAVAILABLE_MESSAGE });
     }
   }
 
