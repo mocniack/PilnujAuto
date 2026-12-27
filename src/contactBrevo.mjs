@@ -7,12 +7,13 @@ const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 const RATE_LIMIT_MAX = 5;
 const recentByIp = new Map();
 
+// Rodzaje zgłoszeń zgodne z formularzem na stronie (site/index.html).
 const ALLOWED_TYPES = new Set([
-  'Pytanie o aplikację',
+  'Kontakt / pytanie',
+  'Opinia o aplikacji',
   'Zgłoszenie błędu',
-  'Pomysł / funkcja',
-  'Współpraca',
-  'Inne',
+  'Pomysł na funkcję',
+  'Testy aplikacji',
 ]);
 
 function escapeHtml(value) {
@@ -62,6 +63,7 @@ function clean(value, maxLength) {
 }
 
 // Zwraca { status, body } — server.mjs odpowiada przez swoje done(status, body).
+// Imię i e-mail są w formularzu opcjonalne, wiadomość jest wymagana.
 export async function handleContactForm(req) {
   if (isRateLimited(clientIp(req))) {
     return { status: 429, body: { ok: false, error: 'rate_limited' } };
@@ -82,13 +84,13 @@ export async function handleContactForm(req) {
 
   const imie = clean(data.imie, 100);
   const email = clean(data.email, 254).toLowerCase();
-  const rodzaj = clean(data.rodzaj, 100);
+  const rodzaj = clean(data.rodzaj, 100) || 'Kontakt / pytanie';
   const wiadomosc = clean(data.wiadomosc, 4000);
 
-  if (imie.length < 2 || wiadomosc.length < 5 || !ALLOWED_TYPES.has(rodzaj)) {
+  if (wiadomosc.length < 5 || !ALLOWED_TYPES.has(rodzaj)) {
     return { status: 400, body: { ok: false, error: 'validation' } };
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
     return { status: 400, body: { ok: false, error: 'validation' } };
   }
 
@@ -105,8 +107,8 @@ export async function handleContactForm(req) {
   const textContent = [
     'Nowa wiadomość z formularza kontaktowego PilnujAuto',
     '',
-    `Imię / firma: ${imie}`,
-    `E-mail: ${email}`,
+    `Imię / firma: ${imie || 'nie podano'}`,
+    `E-mail: ${email || 'nie podano'}`,
     `Rodzaj: ${rodzaj}`,
     '',
     wiadomosc,
@@ -114,8 +116,8 @@ export async function handleContactForm(req) {
 
   const htmlContent = [
     '<h2>Nowa wiadomość z formularza PilnujAuto</h2>',
-    `<p><strong>Imię / firma:</strong> ${escapeHtml(imie)}<br>`,
-    `<strong>E-mail:</strong> ${escapeHtml(email)}<br>`,
+    `<p><strong>Imię / firma:</strong> ${escapeHtml(imie || 'nie podano')}<br>`,
+    `<strong>E-mail:</strong> ${escapeHtml(email || 'nie podano')}<br>`,
     `<strong>Rodzaj:</strong> ${escapeHtml(rodzaj)}</p>`,
     `<p>${escapeHtml(wiadomosc).replaceAll('\n', '<br>')}</p>`,
   ].join('\n');
@@ -132,7 +134,7 @@ export async function handleContactForm(req) {
       body: JSON.stringify({
         sender: { name: senderName, email: senderEmail },
         to: [{ email: recipientEmail, name: 'PilnujAuto' }],
-        replyTo: { email, name: imie },
+        ...(email ? { replyTo: { email, name: imie || 'Formularz PilnujAuto' } } : {}),
         subject: `PilnujAuto – formularz: ${rodzaj}`,
         textContent,
         htmlContent,
