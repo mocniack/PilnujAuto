@@ -1100,6 +1100,7 @@ export function partsPrompt(input) {
     'Jeśli objawów nie da się jednoznacznie przypisać do jednej części, ustaw uncertain:true, partName:null ' +
     'i zadaj w question jedno pytanie doprecyzowujące z opcjami — nie zgaduj części. ' +
     (input.knowledgeContext ? `${input.knowledgeContext} ` + KNOWLEDGE_RULE : '') +
+    (assistantFullKnowledge(input) ? '' : FREE_KNOWLEDGE_RULE) +
     'Wszystkie teksty po polsku, zwracaj się do użytkownika na „Ty”, krótko i konkretnie.';
 }
 export function validatePartsResult(raw) {
@@ -1162,6 +1163,8 @@ export function sanitizeEstimateTextInput(payload) {
     mileageKm: Number.isFinite(mileage) && mileage > 0 && mileage <= 3000000
       ? Math.round(mileage) : '',
     photoCount: Math.min(4, Math.max(0, Math.round(Number(payload?.photoCount) || 0))),
+    proUnlocked: payload?.proUnlocked === true,
+    expertUnlocked: payload?.expertUnlocked === true,
   };
 }
 export function estimateTextPrompt(input) {
@@ -1246,7 +1249,25 @@ export function diagnosisChatIntent(text) {
 // nigdy nie wchodzą do promptu (Z19DT ≠ Z19DTH); bez kodu silnika
 // tylko wpis bez kodu albo dokładny model. Brak wpisu = pusty
 // kontekst i asystent mówi wprost, że danych nie ma, nie zgaduje.
+// Asystenci AI tylko w PRO (Michał 2026-12-27 01:11 pełna wiedza
+// tylko PRO, 01:17 informacja o podstawowych danych w darmowej,
+// 01:18 „A moze w ogole zrobic aystentow tylko w wersji pro?”).
+// PRO = baza wiedzy o modelu i silniku, dane auta zapisane
+// w aplikacji, fragmenty instrukcji i historia rozmowy. Darmowa
+// wersja ma tylko podstawowe dane i podstawę panelu, bez
+// asystenta — inaczej darmowy asystent zastępowałby płatne
+// instrukcje PRO. Flaga proUnlocked przychodzi
+// z aplikacji (tryb autora dziś, subskrypcja Play Billing docelowo),
+// tak jak expertUnlocked; serwer na jej podstawie obcina kontekst.
+export function assistantFullKnowledge(input) {
+  return input?.proUnlocked === true || input?.expertUnlocked === true;
+}
+const FREE_KNOWLEDGE_RULE =
+  'Asystenci w wersji darmowej mają tylko podstawowe dane: odpowiadaj tylko ogólnie i krótko, bez dokładnych liczb dla tego silnika (norma i lepkość oleju, interwały, pojemności, momenty dokręcania, ciśnienia) ' +
+  'i bez instrukcji krok po kroku pod konkretny model. Dokładne dane pod konkretny silnik, bazę wiedzy PilnujAuto, dane auta zapisane w aplikacji i fragmenty instrukcji obsługi ma asystent w PilnujAuto PRO — ' +
+  'powiedz to wprost i skieruj użytkownika do darmowej instrukcji obsługi zapisanej przy aucie albo do PRO. Nie zgaduj liczb. ';
 export function knowledgeContextFor(input) {
+  if (!assistantFullKnowledge(input)) return '';
   if (!input?.make || !input?.model) return '';
   const car = { make: input.make, model: input.model,
     year: Number(input.year) || null, engineCode: input.engineCode || '' };
@@ -1300,6 +1321,7 @@ export function sanitizeDiagnosisChatInput(payload) {
     fuel: cleanIn(payload?.fuel, 30),
     photoCount: Math.max(0, Math.min(6, Math.floor(Number(payload?.photoCount) || 0))),
     expertUnlocked: payload?.expertUnlocked === true,
+    proUnlocked: payload?.proUnlocked === true || payload?.expertUnlocked === true,
     assessment: {
       summary: cleanIn(a.summary, 600), likelyCause: cleanIn(a.likelyCause, 400),
       urgency: cleanIn(a.urgency, 40), canDrive: cleanIn(a.canDrive, 40),
@@ -1389,7 +1411,8 @@ export function diagnosisChatPrompt(input) {
         'Na pytanie o poziom oleju odpowiedz w sekcjach: „Gdzie sprawdzić:”, „Jak sprawdzić krok po kroku:” (ponumerowane kroki, każdy w osobnej linii), „Właściwy olej:” (lepkość i norma z instrukcji) i na końcu „Źródło: instrukcja obsługi zapisana przy aucie”. ' +
         'Jeśli fragmentów instrukcji brakuje albo nie zawierają odpowiedzi, powiedz to wprost po polsku i nie zgaduj danych. '
       : '';
-    return `Jesteś asystentem AI PRO w panelu „${input.panelLabel || input.panel}” aplikacji PilnujAuto. ` +
+    const freePanel = !assistantFullKnowledge(input);
+    return `Jesteś asystentem AI ${freePanel ? 'w wersji darmowej (wiedza ogólna, obcięta)' : 'PRO (pełna wiedza)'} w panelu „${input.panelLabel || input.panel}” aplikacji PilnujAuto. ` +
       `Zadanie w tym panelu: ${input.panelTask || 'pomóż właścicielowi auta w zakresie tego panelu.'} ` +
       'Odpowiadaj wyłącznie poprawną polszczyzną, na „Ty”, konkretnie i uprzejmie. ' +
       'Zakaz angielskich wstawek i nazw pól technicznych (nigdy: canDrive, expertUnlocked, photoCount); ' +
@@ -1403,12 +1426,15 @@ export function diagnosisChatPrompt(input) {
           'Jeśli odpowiedź jest w tych danych, podaj ją wprost — nie twierdź, że danych brakuje ani że ich nie widzisz. '
         : 'Aplikacja nie przekazała danych z tego panelu — jeśli pytanie dotyczy konkretnych danych auta, powiedz wprost po polsku, że ich tu nie widzisz, zamiast zgadywać. ') +
       (input.knowledgeContext ? `${input.knowledgeContext} ` + KNOWLEDGE_RULE : '') +
+      (freePanel ? FREE_KNOWLEDGE_RULE : '') +
       `Auto: ${car || 'nieznane'}.\nRozmowa:\n${history}\n` +
       'Odpowiedz na OSTATNIĄ wiadomość użytkownika. Nie powtarzaj poprzednich odpowiedzi. ' +
       'Zwróć WYŁĄCZNIE JSON: {"reply":string,"action":"none","question":string|null}. ' +
       (input.panel === 'sprzedaz'
         ? 'reply to CAŁY opis ogłoszenia w bezpiecznym HTML (akapity <p>, nagłówki <h3>, listy <ul><li>), wyłącznie po polsku, maksymalnie 7000 znaków — nie ucinaj opisu do krótkiej odpowiedzi. question: null.'
-        : 'reply wyłącznie po polsku, poprawną polszczyzną, maksymalnie 1200 znaków; kluczowe liczby i kroki wymień punkt po punkcie. question tylko gdy naprawdę trzeba.');
+        : freePanel
+          ? 'reply wyłącznie po polsku, poprawną polszczyzną, maksymalnie 450 znaków, ogólnie i bez dokładnych liczb dla tego silnika; na końcu jedno zdanie, że pełną wiedzę pod konkretny silnik ma asystent w PilnujAuto PRO. question tylko gdy naprawdę trzeba.'
+          : 'reply wyłącznie po polsku, poprawną polszczyzną, maksymalnie 1200 znaków; kluczowe liczby i kroki wymień punkt po punkcie. question tylko gdy naprawdę trzeba.');
   }
   const panelContext = input.panel
     ? `Jesteś asystentem AI PRO w panelu „${input.panelLabel || input.panel}” aplikacji PilnujAuto. ` +
@@ -1421,6 +1447,7 @@ export function diagnosisChatPrompt(input) {
     : 'Jesteś botem DIAGNOZA AI w PilnujAuto — mechanikiem i doradcą właściciela auta. ';
   return panelContext +
     (input.knowledgeContext ? `${input.knowledgeContext} ` + KNOWLEDGE_RULE : '') +
+    (assistantFullKnowledge(input) ? '' : FREE_KNOWLEDGE_RULE) +
     `Auto: ${car || 'nieznane'}. Kategoria: ${input.category || 'brak'}. Objawy: „${(input.symptom || 'brak').slice(0, 300)}”. ` +
     `Zdjęcia uszkodzeń: ${input.photoCount}/6. Ocena: ${(input.assessment.summary || 'brak').slice(0, 300)} ` +
     `Przyczyna: ${(input.assessment.likelyCause || 'brak').slice(0, 200)} ` +
@@ -1456,7 +1483,9 @@ export function validateDiagnosisChatResult(raw, input) {
     .replace(/\r\n?/g, '\n')
     .split('\n').map((line) => line.replace(/[ \t]+/g, ' ').trim()).join('\n')
     .replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
-  let reply = (input.panel ? cleanPanelReply(raw?.reply, 1200) : clean(raw?.reply, 600))
+  let reply = (input.panel
+    ? cleanPanelReply(raw?.reply, assistantFullKnowledge(input) ? 1200 : 450)
+    : clean(raw?.reply, 600))
     // Strażnik polszczyzny (zrzut Michała 2026-12-26: „powinnoś”,
     // „ocenę canDrive” w panelu instrukcji).
     .replace(/powinnoś/gi, 'powinieneś')
@@ -1522,6 +1551,15 @@ export async function handleDiagnosisChat(input, deps = {}) {
   // strong=true, lekki Gemini, Groq GPT-OSS 120B, mocny
   // Cloudflare Qwen — słaby Llama 3.1 8B nie pisze już opisu).
   const salePanel = input.panel === 'sprzedaz';
+  if (!assistantFullKnowledge(input)) {
+    // Asystenci tylko w PRO: bez pakietu serwer nie woła AI,
+    // niezależnie od tego, co wyśle aplikacja.
+    return { result: { reply: salePanel
+        ? 'Opis auta tworzy agent AI w pakiecie PilnujAuto PRO. Za darmo w panelu sprzedaży masz listę portali i formalności po sprzedaży.'
+        : 'Asystenci AI są tylko w PilnujAuto PRO. W wersji darmowej masz tylko podstawowe dane i podstawę tego panelu oraz darmową instrukcję obsługi i interwały wymian zapisane przy aucie.',
+        action: 'none', question: null },
+      model: 'tier', provider: 'tier' };
+  }
   input.knowledgeContext = knowledgeContextFor(input);
   try {
     const { result: raw, model, provider } = await runAiText(
@@ -2087,7 +2125,7 @@ export const server = http.createServer(async (req, res) => {
   }
   if (req.method === 'GET' && path === '/health') {
     return done(200, { ok: true, service: 'pilnujauto-scan', storage: 'none', consentVersion: CONSENT_VERSION,
-      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, diagnosisChat: true, estimateText: true, fuelPrices: true, germanFuelPrices: tankerkoenigConfigured(), routePlanner: true, tomtomConfigured: tomtomConfigured(), googleWorkshops: true, googleWorkshopMap: true, workshopContact: true, googlePlacesConfigured: googlePlacesConfigured(), knowledgeBase: true, panelKnowledge: true, proGuides: true, engineGuides: true, authorAuth: true, ...aiStatus() });
+      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, diagnosisChat: true, estimateText: true, fuelPrices: true, germanFuelPrices: tankerkoenigConfigured(), routePlanner: true, tomtomConfigured: tomtomConfigured(), googleWorkshops: true, googleWorkshopMap: true, workshopContact: true, googlePlacesConfigured: googlePlacesConfigured(), knowledgeBase: true, panelKnowledge: true, assistantKnowledgeTiers: true, proGuides: true, engineGuides: true, authorAuth: true, ...aiStatus() });
   }
   // Diagnostyka tokenu bez zdjęcia: APK sprawdza, czy wpisany token
   // zgadza się z APP_TOKEN na Renderze i czy klucz Gemini jest ustawiony.
@@ -2162,8 +2200,19 @@ export const server = http.createServer(async (req, res) => {
       year: Number.isFinite(Number(payload.year)) && payload.year ? Number(payload.year) : '',
       engine: cleanIn(payload.engine, 60), engineCode: cleanIn(payload.engineCode, 30),
       fuel: cleanIn(payload.fuel, 30), gearbox: cleanIn(payload.gearbox, 30),
+      proUnlocked: payload.proUnlocked === true,
+      expertUnlocked: payload.expertUnlocked === true,
     };
+    if (!assistantFullKnowledge(input)) input.engineCode = '';
     if (input.query.length < 2) return done(400, { error: 'bad_query' });
+    if (!assistantFullKnowledge(input)) {
+      // Asystent części tylko w PRO (Michał 2026-12-27 01:18).
+      return done(200, { ok: true, stored: false, model: 'tier', provider: 'tier',
+        result: validatePartsResult({ partName: null, uncertain: true,
+          interpretation: 'Asystent części AI jest tylko w PilnujAuto PRO. W wersji darmowej masz szybkie szukanie części i linki sklepów.',
+          question: 'Odblokuj PilnujAuto PRO, żeby asystent dobrał część po objawach.',
+          questionOptions: [] }) });
+    }
     try {
       const { result: raw, model, provider } = MOCK
         ? { result: { partName: null, interpretation: 'Tryb testowy MOCK_AI.', whyThisPart: '',
@@ -2196,6 +2245,12 @@ export const server = http.createServer(async (req, res) => {
     if (input.description.length < 3)
       return done(400, { error: 'bad_description',
         message: 'Opisz usterkę, np. głośne koło dwumasowe, stuka na postoju i cichnie po wciśnięciu sprzęgła.' });
+    if (input.expertUnlocked !== true) {
+      // Kosztorys EXPERT tylko w pakiecie PRO + EXPERT.
+      return done(200, { ok: true, stored: false, model: 'tier', provider: 'tier',
+        result: { operations: [], uncertain: [], notes: [],
+          summary: 'Kosztorys naprawy robi moduł EXPERT w pakiecie PRO + EXPERT (19,99 zł/mies.).' } });
+    }
     try {
       const { result, model, provider } = await handleEstimateText(input, { mock: MOCK });
       return done(200, { ok: true, result, stored: false, model, provider });
