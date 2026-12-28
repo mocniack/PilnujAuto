@@ -1541,6 +1541,8 @@ export function validateDiagnosisChatResult(raw, input) {
 // przyczyny; akcja z deterministycznego fallbacku zostaje zachowana
 // poza panelami, a odpowiedź nadal ma degraded:true i status 200.
 export const AI_UNAVAILABLE_MESSAGE = 'Bot AI jest na ten moment niedostępny. Staramy się przywrócić jego działanie najszybciej, jak to możliwe. Spróbuj ponownie za chwilę.';
+export const DIAGNOSIS_CHAT_DISABLED_MESSAGE =
+  'Czat DIAGNOZA AI jest obecnie wyłączony ze względu na wdrażanie infrastruktury technicznej. Spróbuj ponownie później.';
 export function degradedDiagnosisChatReply(input, aiError = '') {
   if (input.panel) {
     return { reply: AI_UNAVAILABLE_MESSAGE, action: 'none', question: null, degraded: true };
@@ -2319,6 +2321,16 @@ if(req.method==='POST'&&path==='/v1/contact'){const r=await handleContactForm(re
     catch { return done(400, { error: 'bad_json' }); }
     const input = sanitizeDiagnosisChatInput(payload);
     if (!input.history.some((t) => t.role === 'user')) return done(400, { error: 'bad_history' });
+    if (!input.panel) {
+      const prevBot = [...input.history].reverse()
+        .find((t) => t.role === 'assistant')?.text || '';
+      const reply = prevBot.trim() === DIAGNOSIS_CHAT_DISABLED_MESSAGE
+        ? `${DIAGNOSIS_CHAT_DISABLED_MESSAGE} Pozostałe funkcje aplikacji działają bez zmian.`
+        : DIAGNOSIS_CHAT_DISABLED_MESSAGE;
+      return done(200, { ok: true, stored: false, model: 'disabled',
+        provider: 'disabled',
+        result: { reply, action: 'none', question: null } });
+    }
     // Nigdy 502: przy padniętym AI handleDiagnosisChat zwraca
     // deterministyczną odpowiedź degraded, żeby APK nie spadała
     // do fallbacku offline, gdy serwer żyje.
