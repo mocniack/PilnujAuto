@@ -216,7 +216,8 @@ export class KnowledgeBase {
   constructor({ seedPath = SEED_PATH, dataPath = DATA_PATH } = {}) {
     this.entries = new Map();
     this.dataPath = dataPath;
-    for (const path of [seedPath, dataPath]) {
+    this.runtimeKeys = new Set();
+    for (const [path, isRuntime] of [[seedPath, false], [dataPath, true]]) {
       try {
         const parsed = JSON.parse(readFileSync(path, 'utf8'));
         const list = Array.isArray(parsed) ? parsed : parsed.entries || [];
@@ -229,12 +230,33 @@ export class KnowledgeBase {
             this.entries.has(key)
               ? mergeEntries(this.entries.get(key), entry)
               : entry,
-          );
+        );
+        if (isRuntime) this.runtimeKeys.add(key);
         }
       } catch {
         // Brak pliku = pusta baza startowa, nie błąd serwera.
       }
     }
+  }
+
+  replaceEntries(rawList) {
+    if (!Array.isArray(rawList)) return 0;
+    const next = new Map();
+    for (const raw of rawList) {
+      const entry = normalizeEntry(raw);
+      if (!entry) continue;
+      const key = entryKey(entry);
+      next.set(key, next.has(key) ? mergeEntries(next.get(key), entry) : entry);
+    }
+    if (next.size === 0) return 0;
+    for (const key of this.runtimeKeys) {
+      const runtime = this.entries.get(key);
+      if (!runtime) continue;
+      next.set(key, next.has(key) ? mergeEntries(next.get(key), runtime) : runtime);
+    }
+    this.entries = next;
+    this.persist();
+    return next.size;
   }
 
   /**
@@ -294,6 +316,7 @@ export class KnowledgeBase {
       ? mergeEntries(this.entries.get(key), entry)
       : entry;
     this.entries.set(key, saved);
+    this.runtimeKeys.add(key);
     this.persist();
     return saved;
   }
