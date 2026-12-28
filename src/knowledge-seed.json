@@ -10,7 +10,16 @@
           "coolant": "",
           "washerFluid": ""
         },
-        "fuses": [],
+        "fuses": [
+          {
+            "value": "Rozłożenie bezpieczników i przekaźników Fiat Freemont (JC) 2011–2016 / Dodge Journey 2010–2020: https://car-box.info/dodge/journey/fiat-freemont-jc-2010-2020.html",
+            "source": "strona wskazana przez Michała 2026-12-28, sprawdzona: Fuse box diagram Dodge Journey / Fiat Freemont (JC), 2010–2020"
+          },
+          {
+            "value": "Skrzynka bezpieczników i przekaźników Fiat Freemont 2011–2016 po polsku: https://schematy24.pl/fiat-freemont-2011-2016-skrzynka-bezpiecznikow-i-przekaznikow/",
+            "source": "strona wskazana przez Michała 2026-12-28 jako polska wersja rozłożenia bezpieczników Freemonta"
+          }
+        ],
         "intervals": {},
         "oil": {
           "capacity": "5,2 l z wymianą filtra",
@@ -52,6 +61,38 @@
               "source": "zdjęcie paska Freemonta 939B5.000 i zweryfikowana instrukcja PRO"
             }
           },
+          "filtr-kabinowy": {
+            "Film instruktażowy": {
+              "value": "Idealna instrukcja wymiany filtra kabinowego w Fiat Freemont (film): https://youtu.be/MrkTm6eqxuE",
+              "source": "film YouTube wskazany przez Michała 2026-12-28 jako idealna instrukcja wymiany filtra kabinowego w Fiat Freemont"
+            }
+          },
+          "klimatyzacja-usterki": {
+            "Najczęstsze awarie klimatyzacji": {
+              "value": "Najczęstsze awarie klimatyzacji Fiat Freemont: https://klimawaucie.pl/blog/najczestsze-awarie-klimatyzacji-fiat-freemont/",
+              "source": "strona wskazana przez Michała 2026-12-28 do bazy wiedzy usterek klimatyzacji w Fiat Freemont"
+            },
+            "Czynnik i olej": {
+              "value": "R134a, olej PAG, orientacyjnie 652 g czynnika; dokładną ilość potwierdza naklejka pod maską",
+              "source": "klimawaucie.pl, tabela Freemont 2011–2016"
+            },
+            "Nie chłodzi": {
+              "value": "Najpierw sprawdź ilość czynnika i szczelność całego układu, zwłaszcza skraplacz z przodu, oringi złączy i długie przewody tylnego nawiewu; brak chłodu często wynika z niedoboru czynnika, nie od razu z awarii sprężarki",
+              "source": "klimawaucie.pl, objawy i najczęstsze przyczyny w Freemoncie"
+            },
+            "Skraplacz": {
+              "value": "Duży skraplacz nisko z przodu jest narażony na sól, błoto i kamienie; korozja i nieszczelność skraplacza to częsta przyczyna utraty chłodzenia",
+              "source": "klimawaucie.pl, uszkodzony skraplacz w Freemoncie"
+            },
+            "Stęchlizna": {
+              "value": "Stęchlizna z nawiewu wskazuje grzyb na parowniku; pomaga odgrzybianie i wymiana filtra kabinowego, w wersjach z tylną strefą parowniki mogą być dwa",
+              "source": "klimawaucie.pl, brudny parownik w Freemoncie"
+            },
+            "Dmuchawa tylko na najwyższym biegu": {
+              "value": "Nawiew tylko na najwyższym biegu to typowy objaw uszkodzonego rezystora dmuchawy, nie układu chłodzenia",
+              "source": "klimawaucie.pl, FAQ Freemont"
+            }
+          },
           "zuzycie": {
             "Zużycie katalogowe (cykl mieszany)": {
               "value": "6,4 l/100 km w cyklu mieszanym NEDC (miasto 8,3, poza miastem 5,3)",
@@ -64,7 +105,7 @@
       "model": "Freemont",
       "source": "instrukcja obsługi Fiat Freemont 2.0 MultiJet",
       "sourceUrl": "",
-      "updatedAt": "2026-12-24T00:00:00.000Z",
+      "updatedAt": "2026-12-28T00:00:00.000Z",
       "yearFrom": 2011,
       "yearTo": 2016
     },
@@ -213,6 +254,12 @@
               "value": "5,8 l/100 km w cyklu mieszanym NEDC (kombi 2005–2008; sedan 5,7, inne nadwozia do 6,0)",
               "source": "dane katalogowe Opel Vectra C kombi 1.9 CDTI 120 KM Z19DT (UltimateSpecs)"
             }
+          },
+          "blacharka": {
+            "Tylne błotniki": {
+              "value": "Vectra C kombi: tylne błotniki zintegrowane z nadwoziem, wymiana = wspawanie reperaturki rantu błotnika albo poszycia boku; przednie błotniki przykręcane",
+              "source": "korekta Michała 2026-12-27, konstrukcja nadwozia Vectra C"
+            }
           }
         }
       },
@@ -223,6 +270,44 @@
       "updatedAt": "2026-12-24T00:00:00.000Z",
       "yearFrom": 2002,
       "yearTo": 2008
+    },
+    {
+      "contributions": 1,
+      "engine": "",
+      "engineCode": "",
+      "facts": {
+        "fluids": {
+          "brakeFluid": "",
+          "coolant": "",
+          "washerFluid": ""
+        },
+        "fuses": [],
+        "intervals": {},
+        "oil": {
+          "capacity": "",
+          "spec": "",
+          "viscosity": ""
+        },
+        "tyrePressure": {
+          "front": "",
+          "rear": ""
+        },
+        "guideData": {
+          "blacharka": {
+            "Tylne błotniki": {
+              "value": "Saturn S-Series 1997–2002 (SC1/SC2, SL/SL1/SL2, SW2 do 2001): przykręcane tylne błotniki, polimerowe poszycie na stalowej ramie przestrzennej, panel można odkręcić bez cięcia i spawania; panele coupe/sedan/kombi nie są zamienne",
+              "source": "go-parts.com, przewodnik ćwiartki Saturn S-Series 1997–2002"
+            }
+          }
+        }
+      },
+      "make": "Saturn",
+      "model": "S-Series",
+      "source": "go-parts.com",
+      "sourceUrl": "http://go-parts.com/garage/quarter-panel-assy-saturn-sc1-saturn-sl2-saturn-sl-1997-2002",
+      "updatedAt": "2026-12-27T00:00:00.000Z",
+      "yearFrom": 1997,
+      "yearTo": 2002
     }
   ],
   "name": "PilnujAuto — baza wiedzy o pojazdach"
