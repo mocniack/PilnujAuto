@@ -1542,7 +1542,7 @@ export function validateDiagnosisChatResult(raw, input) {
 // poza panelami, a odpowiedź nadal ma degraded:true i status 200.
 export const AI_UNAVAILABLE_MESSAGE = 'Bot AI jest na ten moment niedostępny. Staramy się przywrócić jego działanie najszybciej, jak to możliwe. Spróbuj ponownie za chwilę.';
 export const DIAGNOSIS_CHAT_DISABLED_MESSAGE =
-  'Czat DIAGNOZA AI jest obecnie wyłączony ze względu na wdrażanie infrastruktury technicznej. Spróbuj ponownie później.';
+  'Czat DIAGNOZA AI z kamerą na żywo jest opcją na przyszłość w pakiecie PRO + EXPERT i jest obecnie wyłączony ze względu na wdrażanie infrastruktury technicznej. Spróbuj ponownie później.';
 export function degradedDiagnosisChatReply(input, aiError = '') {
   if (input.panel) {
     return { reply: AI_UNAVAILABLE_MESSAGE, action: 'none', question: null, degraded: true };
