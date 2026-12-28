@@ -13,6 +13,7 @@ import { getGermanStations, tankerkoenigConfigured } from './tankerkoenig.mjs';
 import { planRoute, tomtomConfigured } from './tomtomRoute.mjs';
 import { fetchGoogleWorkshops, fetchGoogleWorkshopMap, searchWorkshopContact, googlePlacesConfigured } from './googleWorkshops.mjs';
 import { knowledgeBase, formatKnowledgeContext } from './knowledgeBase.mjs';
+import { createKnowledgeDriveSync } from './knowledgeDrive.mjs';
 import { loadProGuides } from './proGuides.mjs';
 import { generateEngineGuide, generateEngineGuides } from './engineGuides.mjs';
 import { authorAuth, AUTHOR_PASSWORD_MIN } from './authorAuth.mjs';
@@ -1768,6 +1769,8 @@ const aiStatus = () => ({
   documentModel: GEMINI_MODEL_STRONG,
 });
 
+export const knowledgeDrive = createKnowledgeDriveSync({ knowledgeBase });
+
 export const server = http.createServer(async (req, res) => {
   const started = Date.now();
   const path = new URL(req.url, 'http://localhost').pathname;
@@ -2153,7 +2156,7 @@ if(req.method==='POST'&&path==='/v1/contact'){const r=await handleContactForm(re
   }
   if (req.method === 'GET' && path === '/health') {
     return done(200, { ok: true, service: 'pilnujauto-scan', storage: 'none', consentVersion: CONSENT_VERSION,
-      tokenRequired: false, contactMailConfigured: Boolean(process.env.BREVO_API_KEY), installScan: true, vinDecode: true, partsAssistant: true, partsWebSearch: true, diagnosisChat: true, estimateText: true, fuelPrices: true, germanFuelPrices: tankerkoenigConfigured(), routePlanner: true, tomtomConfigured: tomtomConfigured(), googleWorkshops: true, googleWorkshopMap: true, workshopContact: true, googlePlacesConfigured: googlePlacesConfigured(), knowledgeBase: true, panelKnowledge: true, assistantKnowledgeTiers: true, proGuides: true, engineGuides: true, authorAuth: true, ...aiStatus() });
+      tokenRequired: false, contactMailConfigured: Boolean(process.env.BREVO_API_KEY), installScan: true, vinDecode: true, partsAssistant: true, partsWebSearch: true, diagnosisChat: true, estimateText: true, fuelPrices: true, germanFuelPrices: tankerkoenigConfigured(), routePlanner: true, tomtomConfigured: tomtomConfigured(), googleWorkshops: true, googleWorkshopMap: true, workshopContact: true, googlePlacesConfigured: googlePlacesConfigured(), knowledgeBase: true, knowledgeDrive: knowledgeDrive.status(), panelKnowledge: true, assistantKnowledgeTiers: true, proGuides: true, engineGuides: true, authorAuth: true, ...aiStatus() });
   }
   // Diagnostyka tokenu bez zdjęcia: APK sprawdza, czy wpisany token
   // zgadza się z APP_TOKEN na Renderze i czy klucz Gemini jest ustawiony.
@@ -2400,5 +2403,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (!MOCK && cloudflareConfigured() && !geminiConfigured()) console.error('Brak GEMINI_API_KEY — głównym AI zostaje Cloudflare; przy limicie neuronów skany spadną na offline OCR.');
   if (!MOCK && geminiConfigured() && !cloudflareConfigured()) console.error('Gemini bez zapasu Cloudflare — przy limicie Gemini skany spadną na offline OCR.');
   if (!APP_TOKEN) console.error('BRAK APP_TOKEN — endpoint bez tokenu, tylko do testów lokalnych.');
-  server.listen(PORT, () => console.log(`pilnujauto-scan listening on ${PORT}, storage=none`));
+  knowledgeDrive.start();
+server.listen(PORT, () => console.log(`pilnujauto-scan listening on ${PORT}, storage=none`));
 }
