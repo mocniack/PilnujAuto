@@ -76,6 +76,29 @@ export function polishFieldNames(text) {
   return out;
 }
 
+// Kosztorys: AI czasem podaje liczby jako tekst (0,5 albo 150-300 zł) albo
+// tylko widełki totalLowPln/totalHighPln bez godzin i części. Takiej operacji
+// nie wolno odrzucać — inaczej konkretny objaw (klimatyzacja nie chłodzi,
+// kompresor się nie włącza, ubytek czynnika) kończy się pustym kosztorysem.
+// Dla dolnych widełek bierzemy mniejszą liczbę z tekstu, dla górnych większą.
+function estimateNumber(value, min, max, pick = 'first') {
+  let n = null;
+  if (typeof value === 'number' && Number.isFinite(value)) n = value;
+  else if (typeof value === 'string') {
+    const nums = [];
+    let cur = '';
+    for (const ch of value.split(' ').join('')) {
+      if ((ch >= '0' && ch <= '9') || ((ch === ',' || ch === '.') && cur)) cur += ch === ',' ? '.' : ch;
+      else if (cur) { nums.push(Number(cur)); cur = ''; }
+    }
+    if (cur) nums.push(Number(cur));
+    const ok = nums.filter(Number.isFinite);
+    if (ok.length) n = pick === 'min' ? Math.min(...ok) : pick === 'max' ? Math.max(...ok) : ok[0];
+  }
+  if (n === null || n < min || n > max) return null;
+  return Math.round(n * 100) / 100;
+}
+
 export function validateResult(type, raw) {
   const out = raw && typeof raw === 'object' ? { ...raw } : {};
   const uncertain = new Set(Array.isArray(out.uncertain) ? out.uncertain.map(String) : []);
@@ -138,24 +161,32 @@ export function validateResult(type, raw) {
         const sideRaw = foldPl(op.side);
         const side = sideRaw.startsWith('lew') ? 'lewa'
           : sideRaw.startsWith('praw') ? 'prawa' : '';
-        const name = fixBodyTerminology(String(op.name || '').trim().slice(0, 160))
+        const name = fixBodyTerminology(String(op.name || op.title || op.operation || '').trim().slice(0, 160))
           || (part ? `${part}${side ? ` (strona ${side})` : ''}` : '');
         if (!name) return null;
         const actionRaw = foldPl(op.action);
         const action = actionRaw.startsWith('wymian') ? 'wymiana'
           : actionRaw.startsWith('lakier') ? 'lakierowanie' : 'naprawa';
-        const hours = cleanNumber(op.hours, 0, 80);
-        const partsPln = cleanNumber(op.partsPln, 0, 200000);
-        const paintPln = cleanNumber(op.paintPln, 0, 100000);
-        if (hours == null && partsPln == null && paintPln == null) return null;
-        const total = (hours ?? 0) * 150 + (partsPln ?? 0) + (paintPln ?? 0);
+        const hours = estimateNumber(op.hours, 0, 80);
+        let partsPln = estimateNumber(op.partsPln, 0, 200000);
+        const paintPln = estimateNumber(op.paintPln, 0, 100000);
+        let totalLowPln = estimateNumber(op.totalLowPln ?? op.lowPln ?? op.priceLowPln, 0, 500000, 'min');
+      let totalHighPln = estimateNumber(op.totalHighPln ?? op.highPln ?? op.priceHighPln, 0, 500000, 'max');
+      const declaredTotalPln = estimateNumber(op.totalPln ?? op.costPln ?? op.pricePln, 0, 500000);
+      if (hours == null && partsPln == null && paintPln == null && totalLowPln == null && totalHighPln == null && declaredTotalPln == null) return null;
+        // Operacja tylko z widełkami (typowe dla diagnostyki klimatyzacji):
+      // środek widełek jest sumą, reszta po robociźnie i lakierze to części/materiały.
+      if (partsPln == null && (declaredTotalPln != null || totalLowPln != null || totalHighPln != null)) {
+        const targetPln = declaredTotalPln ?? Math.round(((totalLowPln ?? totalHighPln) + (totalHighPln ?? totalLowPln)) / 2);
+        partsPln = Math.max(0, targetPln - (hours ?? 0) * 150 - (paintPln ?? 0));
+      }
+      const total = (hours ?? 0) * 150 + (partsPln ?? 0) + (paintPln ?? 0);
         const confRaw = foldPl(op.confidence);
         const confidence = confRaw.startsWith('wysok') ? 'wysoka'
           : confRaw.startsWith('nisk') ? 'niska' : 'srednia';
         // Widełki: sensowne, obejmują sumę pozycji i węższe niż 2×;
         // inaczej liczymy je z pewności zamiast pokazywać absurd.
-        let totalLowPln = cleanNumber(op.totalLowPln, 0, 500000);
-        let totalHighPln = cleanNumber(op.totalHighPln, 0, 500000);
+        // totalLowPln/totalHighPln policzone wyżej przez estimateNumber
         if (!(totalLowPln > 0 && totalHighPln > totalLowPln
             && totalHighPln < totalLowPln * 2
             && totalLowPln <= total && total <= totalHighPln)) {
