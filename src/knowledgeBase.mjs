@@ -37,7 +37,13 @@ const DATA_PATH =
   process.env.PILNUJAUTO_KNOWLEDGE_PATH ||
   join(process.env.PILNUJAUTO_DATA_DIR || '/tmp/pilnujauto-data', 'knowledge.json');
 
-const MAX_FACT_LEN = 160; // fakty, nie fragmenty instrukcji
+// Limity długości pól (Michał 2026-12-29: „poprawiaj ten limit”):
+// pola identyfikacyjne (marka, model, kod silnika, etykiety) zostają
+// krótkie, a wartości faktów mogą być długie — opis zagrożenia
+// smokiem olejowym ma 1436 znaków i przy limicie 160 znikał cały
+// wpis. 3000 znaków to nadal fakt, nie fragment instrukcji.
+const MAX_ID_LEN = 160;
+const MAX_FACT_LEN = 3000;
 const VIN_LIKE = /\b[A-HJ-NPR-Z0-9]{17}\b/i;
 const PLATE_LIKE = /\b[A-Z]{2,3}\s?\d{4,5}\b/;
 
@@ -51,12 +57,17 @@ export function slug(text) {
     .replace(/^-+|-+$/g, '');
 }
 
-function cleanFact(value) {
+function cleanFact(value, maxLen = MAX_FACT_LEN) {
   if (typeof value !== 'string') return '';
   const text = value.replace(/\s+/g, ' ').trim();
-  if (!text || text.length > MAX_FACT_LEN) return '';
+  if (!text || text.length > maxLen) return '';
   if (VIN_LIKE.test(text) || PLATE_LIKE.test(text)) return '';
   return text;
+}
+
+/** Pole identyfikacyjne: marka, model, kod silnika, etykieta. */
+function cleanId(value) {
+  return cleanFact(value, MAX_ID_LEN);
 }
 
 /**
@@ -67,11 +78,11 @@ function cleanGuideData(raw) {
   const out = {};
   if (!raw || typeof raw !== 'object') return out;
   for (const [service, fields] of Object.entries(raw).slice(0, 20)) {
-    const name = cleanFact(service);
+    const name = cleanId(service);
     if (!name || !fields || typeof fields !== 'object') continue;
     const cleaned = {};
     for (const [label, datum] of Object.entries(fields).slice(0, 12)) {
-      const field = cleanFact(label);
+      const field = cleanId(label);
       if (!field || !datum || typeof datum !== 'object') continue;
       const value = cleanFact(datum.value);
       const source = cleanFact(datum.source);
@@ -86,7 +97,7 @@ function cleanRecord(record, maxKeys = 12) {
   const out = {};
   if (!record || typeof record !== 'object') return out;
   for (const [key, value] of Object.entries(record).slice(0, maxKeys)) {
-    const name = cleanFact(key);
+    const name = cleanId(key);
     const fact = cleanFact(value);
     if (name && fact) out[name] = fact;
   }
@@ -99,8 +110,8 @@ function cleanRecord(record, maxKeys = 12) {
  */
 export function normalizeEntry(raw) {
   if (!raw || typeof raw !== 'object') return null;
-  const make = cleanFact(raw.make);
-  const model = cleanFact(raw.model);
+  const make = cleanId(raw.make);
+  const model = cleanId(raw.model);
   if (!make || !model) return null;
   const yearFrom = Number.isInteger(raw.yearFrom) ? raw.yearFrom : null;
   const yearTo = Number.isInteger(raw.yearTo) ? raw.yearTo : null;
@@ -131,7 +142,7 @@ export function normalizeEntry(raw) {
       rear: cleanFact(tyreRaw.rear),
     },
     fuses: Array.isArray(factsRaw.fuses)
-      ? factsRaw.fuses.map(cleanFact).filter(Boolean).slice(0, 20)
+      ? factsRaw.fuses.map((fuse) => cleanFact(fuse)).filter(Boolean).slice(0, 20)
       : [],
     guideData: cleanGuideData(factsRaw.guideData),
   };
@@ -149,8 +160,8 @@ export function normalizeEntry(raw) {
     model,
     yearFrom: yearFrom ?? year,
     yearTo: yearTo ?? year,
-    engineCode: cleanFact(raw.engineCode).toUpperCase(),
-    engine: cleanFact(raw.engine),
+    engineCode: cleanId(raw.engineCode).toUpperCase(),
+    engine: cleanId(raw.engine),
     facts,
     source: cleanFact(raw.source) || 'instrukcja obsługi',
     sourceUrl:
