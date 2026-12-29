@@ -18,6 +18,7 @@ import { loadProGuides } from './proGuides.mjs';
 import { generateEngineGuide, generateEngineGuides } from './engineGuides.mjs';
 import { authorAuth, AUTHOR_PASSWORD_MIN } from './authorAuth.mjs';
 import { searchPartsSubstitutes } from './partsWebSearch.mjs';
+import { fetchAutokarma, formatAutokarmaContext, autokarmaStatus } from './autokarma.mjs';
 
 // Terminologia błotnik/nadkole: kontrolujemy tylko błotniki i ranty
 // błotników, bo one korodują; nadkole wewnętrzne to plastikowa osłona
@@ -1270,7 +1271,7 @@ export function acEstimateFallback(description) {
 }
 
 export async function handleEstimateText(input, deps = {}) {
-  input.knowledgeContext = knowledgeContextFor(input);
+  input.knowledgeContext = deps.mock ? knowledgeContextFor(input) : await knowledgeContextForAsync(input);
   const runAiText = deps.callAiText || callAiText;
   const { result: raw, model, provider } = deps.mock
     ? { result: { operations: [], summary: 'Tryb testowy MOCK_AI.', uncertain: [], notes: [] },
@@ -1346,6 +1347,23 @@ export function knowledgeContextFor(input) {
     ? knowledgeBase.findExactEngine(car)
     : knowledgeBase.find(car);
   return formatKnowledgeContext(entry);
+}
+// AutoKarma serwerowo bez nowej APK (Michał 2026-12-29): dokładny
+// wariant po marce/modelu/mocy/skrzyni (6MT manual, 6AT automat)
+// dokłada harmonogram, interwały i typowe usterki do kontekstu AI.
+// Brak pewnego dopasowania = brak danych AutoKarma, bez zgadywania.
+// Błąd sieci AutoKarma nigdy nie blokuje odpowiedzi aplikacji.
+export async function knowledgeContextForAsync(input) {
+  const base = knowledgeContextFor(input);
+  if (!assistantFullKnowledge(input) || !input?.make || !input?.model)
+    return base;
+  try {
+    const result = await fetchAutokarma(input);
+    const ak = formatAutokarmaContext(result);
+    return [base, ak].filter(Boolean).join(' ');
+  } catch {
+    return base;
+  }
 }
 const KNOWLEDGE_RULE =
   'Korzystaj z bazy wiedzy PilnujAuto o tym aucie, jeśli jest podana: liczby z bazy (olej, interwały, płyny, ciśnienie) podawaj wprost i powołuj się na bazę wiedzy; ' +
@@ -1621,7 +1639,7 @@ export async function handleDiagnosisChat(input, deps = {}) {
         action: 'none', question: null },
       model: 'tier', provider: 'tier' };
   }
-  input.knowledgeContext = knowledgeContextFor(input);
+  input.knowledgeContext = await knowledgeContextForAsync(input);
   try {
     const aiOut = await runAiText(
       diagnosisChatPrompt(input), salePanel, {
@@ -2065,13 +2083,31 @@ if(req.method==='POST'&&path==='/v1/contact'){const r=await handleContactForm(re
     const denied = authError(req, 'read');
     if (denied) return done(denied.status, { error: denied.error });
     const params = new URL(req.url, 'http://localhost').searchParams;
-    const entry = knowledgeBase.find({
+    const car = {
       make: params.get('make') || '',
       model: params.get('model') || '',
       year: Number(params.get('year')) || null,
       engineCode: params.get('engineCode') || '',
-    });
-    return done(200, entry ? { found: true, entry } : { found: false });
+      engine: params.get('engine') || '',
+      gearbox: params.get('gearbox') || params.get('transmission') || '',
+      powerKm: Number(params.get('powerKm')) || null,
+    };
+    const entry = knowledgeBase.find(car);
+    // AutoKarma bez nowej APK: stare APK ignoruje dodatkowe pole,
+    // a serwer zwraca dokładny wariant albo listę wariantów bez
+    // zgadywania skrzyni (6MT manual, 6AT automat).
+    let autokarma = null;
+    try {
+      const result = await fetchAutokarma(car);
+      autokarma = result.status === 'matched'
+        ? { status: 'matched', variant: result.variant, data: result.data }
+        : { status: result.status, variants: result.variants || [] };
+    } catch {
+      autokarma = { status: 'unavailable', variants: [] };
+    }
+    return done(200, entry
+      ? { found: true, entry, autokarma }
+      : { found: false, autokarma });
   }
   if (req.method === 'POST' && path === '/v1/knowledge') {
     const denied = authError(req, 'write');
@@ -2201,7 +2237,7 @@ if(req.method==='POST'&&path==='/v1/contact'){const r=await handleContactForm(re
   }
   if (req.method === 'GET' && path === '/health') {
     return done(200, { ok: true, service: 'pilnujauto-scan', storage: 'none', consentVersion: CONSENT_VERSION,
-      tokenRequired: false, contactMailConfigured: Boolean(process.env.BREVO_API_KEY), installScan: true, vinDecode: true, partsAssistant: true, partsWebSearch: true, diagnosisChat: true, estimateText: true, fuelPrices: true, germanFuelPrices: tankerkoenigConfigured(), routePlanner: true, tomtomConfigured: tomtomConfigured(), googleWorkshops: true, googleWorkshopMap: true, workshopContact: true, googlePlacesConfigured: googlePlacesConfigured(), knowledgeBase: true, knowledgeDrive: knowledgeDrive.status(), panelKnowledge: true, assistantKnowledgeTiers: true, proGuides: true, engineGuides: true, authorAuth: true, ...aiStatus() });
+      tokenRequired: false, contactMailConfigured: Boolean(process.env.BREVO_API_KEY), installScan: true, vinDecode: true, partsAssistant: true, partsWebSearch: true, diagnosisChat: true, estimateText: true, fuelPrices: true, germanFuelPrices: tankerkoenigConfigured(), routePlanner: true, tomtomConfigured: tomtomConfigured(), googleWorkshops: true, googleWorkshopMap: true, workshopContact: true, googlePlacesConfigured: googlePlacesConfigured(), knowledgeBase: true, autokarma: autokarmaStatus(), knowledgeDrive: knowledgeDrive.status(), panelKnowledge: true, assistantKnowledgeTiers: true, proGuides: true, engineGuides: true, authorAuth: true, ...aiStatus() });
   }
   // Diagnostyka tokenu bez zdjęcia: APK sprawdza, czy wpisany token
   // zgadza się z APP_TOKEN na Renderze i czy klucz Gemini jest ustawiony.
@@ -2290,11 +2326,13 @@ if(req.method==='POST'&&path==='/v1/contact'){const r=await handleContactForm(re
           questionOptions: [] }) });
     }
     try {
+      const knowledgeContext = MOCK ? knowledgeContextFor(input)
+        : await knowledgeContextForAsync(input);
       const { result: raw, model, provider } = MOCK
         ? { result: { partName: null, interpretation: 'Tryb testowy MOCK_AI.', whyThisPart: '',
             companionParts: [], fitWarnings: [], checkBeforeBuy: [], avoid: [],
             question: null, questionOptions: [], uncertain: true }, model: 'mock', provider: 'mock' }
-        : await callAiText(partsPrompt({ ...input, knowledgeContext: knowledgeContextFor(input) }), true);
+        : await callAiText(partsPrompt({ ...input, knowledgeContext }), true);
       const validated = validatePartsResult(raw);
       // Zamienniki z prawdziwego wyszukiwania internetowego, nie z modelu
       // językowego (Michał 2026-12-27 11:51). VIN nie trafia do zapytań.
@@ -2303,7 +2341,7 @@ if(req.method==='POST'&&path==='/v1/contact'){const r=await handleContactForm(re
         const items = [validated.partName, ...validated.companionParts]
           .filter((item, index, all) => all.indexOf(item) === index).slice(0, 3);
         web = await searchPartsSubstitutes({
-          input, items, knowledgeContext: knowledgeContextFor(input),
+          input, items, knowledgeContext,
         });
       }
       return done(200, { ok: true,
