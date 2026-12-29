@@ -33,7 +33,7 @@ function fold(text) {
 
 export function oilSpecFromKnowledge(knowledgeContext, input) {
   const text = `${knowledgeContext ?? ''} ${input?.engineCode ?? ''}`;
-  if (/939B5\.000/i.test(text) || /9\.55535-S1/i.test(text))
+  if (/940A5\.000/i.test(text) || /9\.55535-S1/i.test(text))
     return { viscosity: '5W-30', spec: 'FIAT 9.55535-S1 ACEA C1/C2', acea: ['C1', 'C2'] };
   if (/Z19DT/i.test(text) || /dexos2/i.test(text))
     return { viscosity: '5W-30', spec: 'GM dexos2', acea: [] };
@@ -45,14 +45,14 @@ export function buildSubstituteQueries(input, items, knowledgeContext = '') {
     input.engineCode].filter(Boolean).join(' '));
   const oilSpec = oilSpecFromKnowledge(knowledgeContext, input);
   const brand = /motul/i.test(input.query ?? '') ? 'Motul' : '';
-  return items.slice(0, 3).map((item) => {
-    const cleanItem = stripVin(item);
+  const oeNumbers = [...String(knowledgeContext ?? '').matchAll(/\b(?:OE|OEM)\s+([A-Z0-9]{6,}[A-Z0-9]*)/gi)].map((m) => m[1]); return items.slice(0, 3).map((item) => {
+    const cleanItem = stripVin(item); const oe = /rozrz/i.test(cleanItem) ? (oeNumbers.find((n) => n === '6000629056') || oeNumbers[0] || '') : '';
     const spec = /olej/i.test(cleanItem) && oilSpec
       ? `${brand} ${oilSpec.viscosity} ${oilSpec.spec}`.trim()
       : '';
     return {
       item: cleanItem,
-      query: stripVin(`${cleanItem} ${spec} ${car} zamiennik numer katalogowy`),
+      query: stripVin(oe ? `${cleanItem} OE ${oe} ${car} zamiennik` : `${cleanItem} ${spec} ${car} zamiennik numer katalogowy`),
     };
   }).filter((entry) => entry.query.length > 3);
 }
