@@ -1200,7 +1200,7 @@ export function estimateTextPrompt(input) {
     input.fuel, input.gearbox ? `skrzynia ${input.gearbox}` : '',
     input.mileageKm ? `przebieg ${input.mileageKm} km` : '']
     .filter(Boolean).join(' ');
-  return BODY_TERMINOLOGY_RULE + AI_ANSWER_FORMAT_RULE + 'W kosztorysie część „nadkole” to wyłącznie wewnętrzna, zazwyczaj plastikowa osłona pod błotnikiem, bez lakierowania (paintPln 0); błotnik to element zewnętrzny (przód/tył, lewa/prawa) z ewentualnym lakierowaniem. Nie mieszaj cen ani robocizny błotnika i nadkola wewnętrznego — to osobne pozycje. ' + 'Jesteś doświadczonym mechanikiem i kosztorysantem niezależnego warsztatu w Polsce. ' +
+  return BODY_TERMINOLOGY_RULE + 'Odpowiedz wyłącznie JSON-em kosztorysu, bez wstępu i bez werdyktu. ' + 'W kosztorysie część „nadkole” to wyłącznie wewnętrzna, zazwyczaj plastikowa osłona pod błotnikiem, bez lakierowania (paintPln 0); błotnik to element zewnętrzny (przód/tył, lewa/prawa) z ewentualnym lakierowaniem. Nie mieszaj cen ani robocizny błotnika i nadkola wewnętrznego — to osobne pozycje. ' + 'Jesteś doświadczonym mechanikiem i kosztorysantem niezależnego warsztatu w Polsce. ' +
     `Ułóż orientacyjny kosztorys naprawy auta: ${car || 'auto nieznane'} ` +
     'wyłącznie na podstawie opisu usterki użytkownika' +
     (input.photoCount > 0
@@ -1210,6 +1210,7 @@ export function estimateTextPrompt(input) {
     'Zinterpretuj objawy jak mechanik: np. głośne koło dwumasowe / stukot na postoju cichnący po wciśnięciu sprzęgła w dieslu ' +
     'to wymiana koła dwumasowego wraz z zestawem sprzęgła, wysprzęglikiem, śrubami koła zamachowego i uszczelniaczem wału korbowego; ' +
     'stuki na nierównościach to wahacz/łącznik stabilizatora; huczenie rosnące z prędkością to łożysko koła. ' +
+    'KLIMATYZACJA: opis, że klimatyzacja nie chłodzi (też: nawiew a/c działa, nie słychać aby włączał się kompresor, klimatyzacja ustawiona na LoW nie chłodzi, ciepłe powietrze z nawiewu, prawdopodobny ubytek czynnika chłodniczego i sprawdzenie szczelności przed nabiciem) to KONKRETNY objaw — NIGDY nie zwracaj wtedy operations = []. Nie zgaduj od razu wymiany kompresora ani samego nabicia czynnika. Ułóż kosztorys diagnostyki układu klimatyzacji jako osobne pozycje action naprawa, paintPln 0, side puste, z widełkami i pewnością: 1) Diagnostyka układu klimatyzacji (odczyt błędów i parametrów), part układ klimatyzacji, hours 1, partsPln 0, totalLowPln 150, totalHighPln 250, confidence wysoka; 2) Sprawdzenie ciśnienia i ilości czynnika chłodniczego, part czynnik chłodniczy, hours 0.5, partsPln 50, totalLowPln 100, totalHighPln 190, confidence wysoka; 3) Test szczelności układu klimatyzacji przed nabiciem (azot albo UV), part układ klimatyzacji, hours 1, partsPln 50, totalLowPln 160, totalHighPln 300, confidence wysoka; 4) Sprawdzenie kompresora klimatyzacji (zasilanie, sprzęgło albo zawór sterujący, czujnik ciśnienia), part kompresor klimatyzacji, hours 1, partsPln 0, totalLowPln 120, totalHighPln 250, confidence srednia; 5) Kontrola skraplacza i wentylatora chłodnicy, part skraplacz klimatyzacji, hours 0.5, partsPln 0, totalLowPln 60, totalHighPln 130, confidence srednia. W summary napisz, że to kosztorys diagnostyki, a naprawa (uszczelnienie, nabicie czynnika, wymiana kompresora albo skraplacza) zależy od wyniku sprawdzenia ciśnienia i szczelności; w uncertain wpisz ubytek czynnika, nieszczelność, kompresor i skraplacz jako przyczyny do potwierdzenia. ' +
     'Dopasuj części i czasy do tego konkretnego auta i silnika (kod silnika rozstrzyga wariant — inny silnik to inne części i ceny). ' +
     'Zwróć WYŁĄCZNIE JSON: {"operations":[{"part":string,"side":string,"action":"wymiana"|"naprawa"|"lakierowanie",' +
     '"name":string,"hours":number,"partsPln":number,"paintPln":number,"totalLowPln":number,"totalHighPln":number,' +
@@ -1228,11 +1229,46 @@ export function estimateTextPrompt(input) {
     '„przyczyna niepewna — do potwierdzenia na oględzinach”. ' +
     'Objawy niejednoznaczne: licz najbardziej prawdopodobną naprawę, ale confidence niska i w summary wymień inne możliwe przyczyny ' +
     'oraz co warsztat ma sprawdzić przed wymianą części. Ukrytych uszkodzeń nie zgaduj jako pewnych. ' +
-    'Gdy opis jest pusty, niezrozumiały albo nie dotyczy naprawy auta, operations = [] i summary prosi o doprecyzowanie objawów. ' +
+    'operations = [] TYLKO gdy opis jest pusty, niezrozumiały albo w ogóle nie dotyczy auta. Konkretny objaw (układ albo część + co się dzieje, np. klimatyzacja nie chłodzi, kompresor się nie włącza, ubytek czynnika chłodniczego) NIGDY nie daje pustej listy — gdy przyczyna jest niepewna, licz diagnostykę i sprawdzenia z confidence srednia albo niska, zamiast pustego kosztorysu. ' +
     'summary: 1-2 zdania po polsku, co liczysz i że kosztorys jest orientacyjny, ostateczna cena po oględzinach. ' +
     (input.knowledgeContext ? `${input.knowledgeContext} ` + KNOWLEDGE_RULE : '') +
     'Pisz poprawną polszczyzną, zwracaj się do użytkownika na „Ty”.';
 }
+// Konkretny objaw klimatyzacji (nie chłodzi, kompresor się nie włącza,
+// ubytek czynnika i szczelność przed nabiciem z diagnozy) ma dać kosztorys
+// diagnostyki nawet wtedy, gdy AI zwróci pustą listę operacji. Inaczej
+// aplikacja pokazuje „AI nie ułożyło kosztorysu” mimo konkretnego opisu.
+export function isAcEstimateDescription(description) {
+  const q = foldPlText(description);
+  const ac = /klimatyzac|kompresor|skraplacz|czynnik chlodnicz/.test(q);
+  const symptom = /nie chlodzi|nie wlacza|nie dziala|slabo chlodzi|cieple powietrze|brak chlodzenia|ubytek czynnika|szczelnosc|nabici|nawiew|low/.test(q);
+  return ac && symptom;
+}
+
+export function acEstimateFallback(description) {
+  if (!isAcEstimateDescription(description)) return null;
+  return validateResult('estimate', {
+    operations: [
+      { part: 'układ klimatyzacji', side: '', action: 'naprawa', name: 'Diagnostyka układu klimatyzacji', hours: 1, partsPln: 0, paintPln: 0, totalLowPln: 150, totalHighPln: 250, confidence: 'wysoka', confidenceReason: 'Nawiew działa, ale brak chłodzenia — najpierw odczyt błędów i parametrów układu.' },
+      { part: 'czynnik chłodniczy', side: '', action: 'naprawa', name: 'Sprawdzenie ciśnienia i ilości czynnika chłodniczego', hours: 0.5, partsPln: 50, paintPln: 0, totalLowPln: 100, totalHighPln: 190, confidence: 'wysoka', confidenceReason: 'Kompresor może się nie włączać przy za niskim ciśnieniu albo ubytku czynnika.' },
+      { part: 'układ klimatyzacji', side: '', action: 'naprawa', name: 'Test szczelności układu klimatyzacji przed nabiciem', hours: 1, partsPln: 50, paintPln: 0, totalLowPln: 160, totalHighPln: 300, confidence: 'wysoka', confidenceReason: 'Przed nabiciem czynnika trzeba wykluczyć nieszczelność układu.' },
+      { part: 'kompresor klimatyzacji', side: '', action: 'naprawa', name: 'Sprawdzenie kompresora klimatyzacji', hours: 1, partsPln: 0, paintPln: 0, totalLowPln: 120, totalHighPln: 250, confidence: 'srednia', confidenceReason: 'Nie słychać włączania kompresora — do sprawdzenia zasilanie, sprzęgło albo zawór sterujący i czujnik ciśnienia.' },
+      { part: 'skraplacz klimatyzacji', side: '', action: 'naprawa', name: 'Kontrola skraplacza i wentylatora chłodnicy', hours: 0.5, partsPln: 0, paintPln: 0, totalLowPln: 60, totalHighPln: 130, confidence: 'srednia', confidenceReason: 'Uszkodzony skraplacz albo wentylator chłodnicy też daje brak chłodzenia.' },
+    ],
+    summary: 'Klimatyzacja nie chłodzi, więc najpierw liczona jest diagnostyka: ciśnienie i ilość czynnika, szczelność przed nabiciem, kompresor oraz skraplacz z wentylatorem. Kosztorys orientacyjny — naprawa i ostateczna cena po wyniku diagnostyki.',
+    uncertain: [
+      'Ubytek czynnika chłodniczego — do potwierdzenia pomiarem ciśnienia',
+      'Nieszczelność układu klimatyzacji — do potwierdzenia testem szczelności',
+      'Kompresor, jego zasilanie albo czujnik ciśnienia — do sprawdzenia',
+      'Skraplacz albo wentylator chłodnicy — do kontroli',
+    ],
+    notes: [
+      'Nie nabijaj czynnika przed sprawdzeniem szczelności.',
+      'Wymiana kompresora albo skraplacza tylko po potwierdzeniu w diagnostyce.',
+    ],
+  });
+}
+
 export async function handleEstimateText(input, deps = {}) {
   input.knowledgeContext = knowledgeContextFor(input);
   const runAiText = deps.callAiText || callAiText;
@@ -1240,7 +1276,16 @@ export async function handleEstimateText(input, deps = {}) {
     ? { result: { operations: [], summary: 'Tryb testowy MOCK_AI.', uncertain: [], notes: [] },
         model: 'mock', provider: 'mock' }
     : await runAiText(estimateTextPrompt(input), true);
-  return { result: validateResult('estimate', raw), model, provider };
+  const result = validateResult('estimate', raw);
+  // AI czasem zwraca pustą listę dla konkretnego objawu klimatyzacji
+  // (brak chłodzenia, kompresor się nie włącza, ubytek czynnika z diagnozy).
+  // Wtedy dokładamy kosztorys diagnostyki AC, żeby aplikacja nie pokazała
+  // komunikatu o braku kosztorysu mimo konkretnego opisu.
+  if (!result.operations?.length) {
+    const fallback = acEstimateFallback(input.description);
+    if (fallback?.operations?.length) return { result: fallback, model, provider };
+  }
+  return { result, model, provider };
 }
 
 // Rozmowa bota DIAGNOZA AI (APK 5.11): bot odpowiada na DOWOLNE
