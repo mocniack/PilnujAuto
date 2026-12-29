@@ -59,6 +59,38 @@ test('terminologia: błotniki korodują, nadkole wewnętrzne to osłona bez laki
   assert.match(estimate.summary, /nadkole wewnętrzne pęknięte/);
 });
 
+test('kosztorys klimatyzacji: pusty wynik AI nie daje pustego kosztorysu', async () => {
+  const descriptions = [
+    'nawiew a/c działa, nie słychać aby włączał się kompresor, klimatyzacja ustawiona na LoW nie chłodzi',
+    'Klimatyzacja nie chłodzi. Prawdopodobna przyczyna z diagnozy: Prawdopodobnie ubytek czynnika chłodniczego; serwis sprawdzi szczelność przed nabiciem',
+  ];
+  for (const description of descriptions) {
+    const input = sanitizeEstimateTextInput({ make: 'Skoda', model: 'Octavia', year: 2016, description });
+    const prompt = estimateTextPrompt(input);
+    assert.match(prompt, /KLIMATYZACJA/);
+    assert.match(prompt, /Diagnostyka układu klimatyzacji/);
+    assert.match(prompt, /Test szczelności układu klimatyzacji/);
+    assert.match(prompt, /Sprawdzenie kompresora klimatyzacji/);
+    assert.match(prompt, /Kontrola skraplacza/);
+    const out = await handleEstimateText(input, async () => ({ raw: { operations: [], summary: '', uncertain: [], notes: [] }, model: 'test', provider: 'test' }));
+    assert.equal(out.result.operations.length, 5);
+    const names = out.result.operations.map((op) => op.name).join(' | ');
+    assert.match(names, /Diagnostyka układu klimatyzacji/);
+    assert.match(names, /ciśnienia i ilości czynnika/);
+    assert.match(names, /szczelności/);
+    assert.match(names, /kompresora/);
+    assert.match(names, /skraplacza/);
+    for (const op of out.result.operations) {
+      assert.ok(op.totalLowPln > 0 && op.totalHighPln > op.totalLowPln);
+      assert.ok(['wysoka', 'srednia', 'niska'].includes(op.confidence));
+    }
+  }
+  const onlyRange = validateResult('estimate', { operations: [{ name: 'Diagnostyka układu klimatyzacji', totalLowPln: '150-250 zł', totalHighPln: '150-250 zł', confidence: 'wysoka' }], summary: 'x', uncertain: [], notes: [] });
+  assert.equal(onlyRange.operations.length, 1);
+  assert.equal(onlyRange.operations[0].totalLowPln, 150);
+  assert.equal(onlyRange.operations[0].totalHighPln, 250);
+});
+
 test('strona główna pokazuje wizytówkę PilnujAuto', async () => {
   const r = await fetch(base + '/');
   const html = await r.text();
