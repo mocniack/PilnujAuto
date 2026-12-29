@@ -72,7 +72,7 @@ test('kosztorys klimatyzacji: pusty wynik AI nie daje pustego kosztorysu', async
     assert.match(prompt, /Test szczelności układu klimatyzacji/);
     assert.match(prompt, /Sprawdzenie kompresora klimatyzacji/);
     assert.match(prompt, /Kontrola skraplacza/);
-    const out = await handleEstimateText(input, async () => ({ raw: { operations: [], summary: '', uncertain: [], notes: [] }, model: 'test', provider: 'test' }));
+    const out = await handleEstimateText(input, { callAiText: async () => ({ result: { operations: [], summary: '', uncertain: [], notes: [] }, model: 'test', provider: 'test' }) });
     assert.equal(out.result.operations.length, 5);
     const names = out.result.operations.map((op) => op.name).join(' | ');
     assert.match(names, /Diagnostyka układu klimatyzacji/);
