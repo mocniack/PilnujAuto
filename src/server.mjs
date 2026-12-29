@@ -1143,7 +1143,7 @@ export function validatePartsResult(raw) {
   if (rejected) partName = null;
   const uncertain = raw?.uncertain === true || partName === null;
   const companionParts = list(raw?.companionParts, 8, 80)
-    .filter((x) => !isSymptomPartName(x));
+    .filter((x) => !isSymptomPartName(x)).map((x) => x.replace(/^(zestaw)\s+\1\s+/i, '$1 ')).filter((x, i, all) => all.indexOf(x) === i && x.toLowerCase() !== String(partName || '').toLowerCase());
   return {
     partName,
     interpretation: sanitizeAiAnswerText(clean(raw?.interpretation, 400) || ''),
