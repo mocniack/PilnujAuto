@@ -37,7 +37,7 @@ nav a:hover{border-color:var(--orange);color:#ffb27a}
 .cta:hover{background:#ff8f26}
 .cta.alt{background:transparent;color:var(--text);border:1.5px solid var(--gold-soft);box-shadow:none}
 .cta.alt:hover{border-color:var(--orange);color:#ffb27a}
-.badge{display:inline-block;background:rgba(255,122,0,.14);border:1px solid rgba(255,122,0,.5);color:#ffb27a;font-weight:700;border-radius:999px;padding:7px 14px;margin-top:20px}
+.badge{display:block;max-width:100%;box-sizing:border-box;background:#14161c;border:1px solid rgba(212,175,55,.55);color:#f5f2ea;font-weight:700;border-radius:24px;padding:12px 18px;margin-top:20px;line-height:1.45;overflow-wrap:break-word}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:30px 0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px}
 .card h2{margin:0 0 8px;font-size:20px}
@@ -107,22 +107,22 @@ footer .logo-frame{padding:8px 18px}footer .logo-frame img{width:min(220px,60vw)
 <div>
 <h1>Twoje auto <span>pod kontrolą.</span></h1>
 <p class="lead">PilnujAuto przypomina o terminach auta — badaniu technicznym SKP, polisie OC, wymianie oleju i rozrządzie — i prowadzi Cię krok po kroku przez obsługę, części i warsztat. Prostota to nasza renoma. Ułatwiamy, nie komplikujemy.</p>
+<figure class="phone" style="margin:0">
+<img src="assets/ekran-start.jpg" alt="Ekran startowy aplikacji PilnujAuto: Przykładowe auto pod płachtą, przebieg i przycisk Skaner zdjęć" width="921" height="1500">
+<figcaption>Tak wygląda aplikacja: Przykładowe auto, przebieg i Skaner zdjęć.</figcaption>
+</figure>
 <a class="cta" href="https://drive.google.com/uc?id=1Hm4JbNzNsAwsNFmeijH1ocSu6fWDWsHL&amp;export=download">Pobierz APK bezpośrednio (11.8)</a>
 <a class="cta alt" href="https://appdistribution.firebase.dev/i/7b520230dea6f1de">Pobierz przez Firebase (11.8)</a>
 <a class="cta alt" href="instrukcja-obslugi-apk.pdf">Instrukcja obsługi aplikacji (PDF)</a>
 <a class="cta alt" href="#jak-dziala">Zobacz, jak działa</a>
 <a class="cta alt" href="#kontakt">Formularz kontaktowy</a>
-<p><span class="badge">Testy nadal trwają i aktualizujemy wersje po zgłoszeniach jej użytkowników na bieżąco.</span></p>
+<p><span class="badge">Testy nadal trwają, a aplikację aktualizujemy na bieżąco po zgłoszeniach użytkowników.</span></p>
 </div>
-<figure class="phone" style="margin:0">
-<img src="assets/ekran-start.jpg" alt="Ekran startowy aplikacji PilnujAuto: Przykładowe auto pod płachtą, przebieg i przycisk Skaner zdjęć" width="921" height="1500">
-<figcaption>Tak wygląda aplikacja: Przykładowe auto, przebieg i Skaner zdjęć.</figcaption>
-</figure>
 </div>
 </div>
 
 <div class="grid" id="terminy">
-<div class="card"><img class="ico" src="assets/ikona-terminy.jpg" alt="Ikona Terminy z aplikacji PilnujAuto"><h2>Terminy pod kontrolą</h2><p>Badanie techniczne SKP, polisa OC/AC, olej i filtry, rozrząd, pasek osprzętu i obsługa sezonowa — z przypomnieniami, zanim coś minie.</p></div>
+<div class="card"><img class="ico" src="assets/ikona-terminy.jpg" alt="Ikona Terminy z aplikacji PilnujAuto"><h2>Terminy pod kontrolą</h2><p>Badanie techniczne SKP, polisa OC/AC, olej i filtry, rozrząd, pasek osprzętu i obsługa sezonowa — z przypomnieniami, zanim coś minie. PilnujAuto przypomina nie tylko o serwisach, ale pozwala Ci też zaoszczędzić — nawet za granicą, na przykład ostrzegając przed podwyżką cen paliwa, żebyś zatankował do pełna jeszcze przed nią.</p><video controls playsinline preload="none" poster="assets/film-terminy-tankowanie.jpg" style="width:100%;max-width:360px;border-radius:16px;margin-top:12px" aria-label="Film: PilnujAuto ostrzega przed podwyżką cen paliwa w Niemczech"><source src="assets/film-terminy-tankowanie.mp4" type="video/mp4"></video></div>
 <div class="card"><img class="ico" src="assets/ikona-start.jpg" alt="Ikona Start z aplikacji PilnujAuto"><h2>Skaner zdjęć</h2><p>Dodaj naklejki i faktury — skaner rozpozna je wszystkie, wykryje ostatnie naprawy i ustawi terminy. Odczyt zawsze trafia do Twojego potwierdzenia, nigdy nie zapisuje się sam.</p></div>
 <div class="card" id="agent-ai"><img class="ico agent" src="assets/ikona-agent.jpg" alt="Ikona Agent AI z aplikacji PilnujAuto"><h2>Agent AI</h2><p>Zapytaj głosem, co jest najpilniejsze w Twoim aucie, albo opisz objaw usterki — aplikacja pomoże przygotować zgłoszenie do warsztatu.</p></div>
 <div class="card" id="czesci"><img class="ico" src="assets/ikona-czesci.jpg" alt="Ikona Części z aplikacji PilnujAuto"><h2>Części</h2><p>Części dobierane do Twojego auta i silnika, z numerem OE, gdy da się go potwierdzić w katalogu po VIN. Bez zgadywania.</p></div>
@@ -254,7 +254,7 @@ footer .logo-frame{padding:8px 18px}footer .logo-frame img{width:min(220px,60vw)
 
 <section id="testy">
 <h2 class="big">Testy aplikacji</h2>
-<p>Szukamy 12–20 ochotników do 14-dniowych testów PilnujAuto na Androidzie. Pobierz wersję testową 11.8, dodaj swoje auto i napisz nam, co działa, a co trzeba poprawić — przez <a href="#kontakt">formularz kontaktowy</a>, e-mailem na <a href="mailto:kontakt@pilnujauto.eu">kontakt@pilnujauto.eu</a> albo przez stronę PilnujAuto na Facebooku. Testy nadal trwają i aktualizujemy wersje po zgłoszeniach jej użytkowników na bieżąco.</p>
+<p>Szukamy 12–20 ochotników do 14-dniowych testów PilnujAuto na Androidzie. Pobierz wersję testową 11.8, dodaj swoje auto i napisz nam, co działa, a co trzeba poprawić — przez <a href="#kontakt">formularz kontaktowy</a>, e-mailem na <a href="mailto:kontakt@pilnujauto.eu">kontakt@pilnujauto.eu</a> albo przez stronę PilnujAuto na Facebooku. Testy nadal trwają, a aplikację aktualizujemy na bieżąco po zgłoszeniach użytkowników.</p>
 <a class="cta" href="https://drive.google.com/uc?id=1Hm4JbNzNsAwsNFmeijH1ocSu6fWDWsHL&amp;export=download">Pobierz APK bezpośrednio (11.8)</a>
 <a class="cta alt" href="https://appdistribution.firebase.dev/i/7b520230dea6f1de">Pobierz przez Firebase (11.8-test, APK, 34 MB)</a>
 <a class="cta alt" href="https://www.facebook.com/profile.php?id=61597580201778" rel="noopener">PilnujAuto na Facebooku</a>
