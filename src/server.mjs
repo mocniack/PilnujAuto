@@ -153,7 +153,7 @@ const STATIC_FILES = new Map([
   ['/', { file: 'index.html', type: 'text/html; charset=utf-8', cache: 'no-cache' }],
   ['/index.html', { file: 'index.html', type: 'text/html; charset=utf-8', cache: 'no-cache' }],
   ['/prywatnosc.html', { file: 'prywatnosc.html', type: 'text/html; charset=utf-8', cache: 'no-cache' }],
-  ['/robots.txt', { file: 'robots.txt', type: 'text/plain; charset=utf-8', cache: 'public, max-age=3600' }],
+  ['/instrukcja-obslugi-apk.pdf', { file: 'instrukcja-obslugi-apk.pdf', type: 'application/pdf', cache: 'public, max-age=3600' }],   ['/robots.txt', { file: 'robots.txt', type: 'text/plain; charset=utf-8', cache: 'public, max-age=3600' }],
   ['/assets/logo.png', { file: 'assets/logo.png', type: 'image/png', cache: 'public, max-age=86400' }],
   ['/assets/logo-jasne.png', { file: 'assets/logo-jasne.png', type: 'image/png', cache: 'public, max-age=86400' }],
   ['/assets/ikona.png', { file: 'assets/ikona.png', type: 'image/png', cache: 'public, max-age=86400' }],
