@@ -87,6 +87,24 @@ footer .logo-frame{padding:8px 18px}footer .logo-frame img{width:min(220px,60vw)
 .bottombar a.agent img{height:38px;border-radius:50%;margin-top:-14px;box-shadow:0 0 14px rgba(255,122,0,.55)}
 @media(max-width:860px){.hero-grid,.split{grid-template-columns:1fr}.split{padding:24px 18px}}
 @media(max-width:640px){.wrap{padding:14px 14px 0}.hero{padding:30px 20px 26px}.cta{display:block;text-align:center;margin-right:0}form{padding:18px}nav a{padding:8px 11px;font-size:14px}}
+
+/* Szata jak grafiki: czerń, pomarańczowy blask, złote obwódki, mienienie */
+body{background:radial-gradient(1100px 600px at 85% -10%,rgba(255,122,0,.28),transparent 60%),radial-gradient(900px 520px at -10% 30%,rgba(212,175,55,.14),transparent 55%),radial-gradient(1000px 700px at 50% 110%,rgba(255,90,0,.16),transparent 60%),#030303}
+.logo-frame{position:relative;background:linear-gradient(#000,#000) padding-box,linear-gradient(120deg,#8a6420,#ffe9a8,#d4af37,#fff3c4,#8a6420) border-box;border:2px solid transparent;box-shadow:0 0 26px rgba(212,175,55,.45),inset 0 0 18px rgba(255,122,0,.12)}
+nav a{background:linear-gradient(160deg,#1b1e27,#101218);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 4px 14px rgba(0,0,0,.45)}
+nav a:hover{box-shadow:0 0 16px rgba(255,122,0,.45)}
+.hero,.split{background:linear-gradient(160deg,rgba(32,34,45,.96),rgba(10,10,14,.98)) padding-box,linear-gradient(130deg,rgba(255,233,168,.9),rgba(212,175,55,.35),rgba(255,122,0,.75),rgba(212,175,55,.35)) border-box;border:2px solid transparent;box-shadow:0 24px 60px rgba(0,0,0,.7),0 0 34px rgba(255,122,0,.18)}
+.hero h1 span,.split h2 span{background:linear-gradient(95deg,#ffb27a,#ff7a00 45%,#ffd27a 70%,#ff7a00);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 26px rgba(255,122,0,.25)}
+.cta{background:linear-gradient(180deg,#ffa53d,#ff7a00 55%,#e65f00);box-shadow:0 10px 30px rgba(255,122,0,.5),inset 0 1px 0 rgba(255,255,255,.45)}
+.cta.alt{background:linear-gradient(160deg,#1b1e27,#0d0f14);border:1.5px solid rgba(212,175,55,.7);box-shadow:0 0 16px rgba(212,175,55,.18)}
+.card,details,.pakiet,form{background:linear-gradient(165deg,#1c1f29,#0e1016 70%);border:1px solid rgba(212,175,55,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 14px 34px rgba(0,0,0,.55)}
+.card:hover,details:hover{border-color:rgba(255,160,60,.85);box-shadow:0 0 24px rgba(255,122,0,.28),0 16px 38px rgba(0,0,0,.6)}
+.card h2,h2.big{color:#fff;text-shadow:0 2px 14px rgba(255,122,0,.18)}
+h2.big:after{background:linear-gradient(90deg,#ff7a00,#ffd27a,#ff7a00);box-shadow:0 0 14px rgba(255,122,0,.65)}
+.badge{background:linear-gradient(160deg,#1c1f29,#0e1016);border:1.5px solid rgba(212,175,55,.75);box-shadow:0 0 20px rgba(212,175,55,.22),inset 0 1px 0 rgba(255,255,255,.06)}
+.phone,.cennik-grafika{box-shadow:0 26px 64px rgba(0,0,0,.75),0 0 34px rgba(212,175,55,.35),0 0 60px rgba(255,122,0,.16)}
+.cennik-info{background:linear-gradient(160deg,#1c1f29,#0e1016);box-shadow:0 0 26px rgba(255,122,0,.2)}
+.bottombar{background:rgba(3,3,3,.96);border-top:1px solid rgba(212,175,55,.5);box-shadow:0 -8px 30px rgba(255,122,0,.14)}
 </style>
 </head>
 <body id="start">
@@ -109,20 +127,20 @@ footer .logo-frame{padding:8px 18px}footer .logo-frame img{width:min(220px,60vw)
 <p class="lead">PilnujAuto przypomina o terminach auta — badaniu technicznym SKP, polisie OC, wymianie oleju i rozrządzie — i prowadzi Cię krok po kroku przez obsługę, części i warsztat. Prostota to nasza renoma. Ułatwiamy, nie komplikujemy.</p>
 <figure class="phone" style="margin:0">
 <img src="assets/ekran-start.jpg" alt="Ekran startowy aplikacji PilnujAuto: Przykładowe auto pod płachtą, przebieg i przycisk Skaner zdjęć" width="921" height="1500">
-<figcaption>Tak wygląda aplikacja: Przykładowe auto, przebieg i Skaner zdjęć.</figcaption>
+<figcaption>Tak wygląda wersja beta aplikacji: Przykładowe auto, przebieg i Skaner zdjęć.</figcaption>
 </figure>
 <a class="cta" href="https://drive.google.com/uc?id=1Hm4JbNzNsAwsNFmeijH1ocSu6fWDWsHL&amp;export=download">Pobierz APK bezpośrednio (11.8)</a>
 <a class="cta alt" href="https://appdistribution.firebase.dev/i/7b520230dea6f1de">Pobierz przez Firebase (11.8)</a>
 <a class="cta alt" href="instrukcja-obslugi-apk.pdf">Instrukcja obsługi aplikacji (PDF)</a>
 <a class="cta alt" href="#jak-dziala">Zobacz, jak działa</a>
 <a class="cta alt" href="#kontakt">Formularz kontaktowy</a>
-<p><span class="badge">Testy nadal trwają, a aplikację aktualizujemy na bieżąco po zgłoszeniach użytkowników.</span></p>
+<p><span class="badge">Testy nadal trwają, a aplikację aktualizujemy na bieżąco po zgłoszeniach użytkowników. Bezustannie pracujemy też nad zmianami szaty graficznej, przystosowanej do nowoczesnych standardów.</span></p>
 </div>
 </div>
 </div>
 
 <div class="grid" id="terminy">
-<div class="card"><img class="ico" src="assets/ikona-terminy.jpg" alt="Ikona Terminy z aplikacji PilnujAuto"><h2>Terminy pod kontrolą</h2><p>Badanie techniczne SKP, polisa OC/AC, olej i filtry, rozrząd, pasek osprzętu i obsługa sezonowa — z przypomnieniami, zanim coś minie. PilnujAuto przypomina nie tylko o serwisach, ale pozwala Ci też zaoszczędzić — nawet za granicą, na przykład ostrzegając przed podwyżką cen paliwa, żebyś zatankował do pełna jeszcze przed nią.</p><video controls playsinline preload="none" poster="assets/film-terminy-tankowanie.jpg" style="width:100%;max-width:360px;border-radius:16px;margin-top:12px" aria-label="Film: PilnujAuto ostrzega przed podwyżką cen paliwa w Niemczech"><source src="assets/film-terminy-tankowanie.mp4" type="video/mp4"></video></div>
+<div class="card"><img class="ico" src="assets/ikona-terminy.jpg" alt="Ikona Terminy z aplikacji PilnujAuto"><h2>Terminy pod kontrolą</h2><p>Badanie techniczne SKP, polisa OC/AC, olej i filtry, rozrząd, pasek osprzętu i obsługa sezonowa — z przypomnieniami, zanim coś minie. PilnujAuto przypomina nie tylko o serwisach, ale pozwala Ci też zaoszczędzić — nawet za granicą, na przykład ostrzegając przed podwyżką cen paliwa, żebyś zatankował do pełna jeszcze przed nią.</p><div style="width:100%;max-width:360px;aspect-ratio:9/16;margin-top:12px"><iframe src="https://www.youtube-nocookie.com/embed/M0vmHerPHMY" title="PilnujAuto ostrzega przed podwyżką cen paliwa — zatankuj do pełna" style="width:100%;height:100%;border:0;border-radius:16px" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div></div>
 <div class="card"><img class="ico" src="assets/ikona-start.jpg" alt="Ikona Start z aplikacji PilnujAuto"><h2>Skaner zdjęć</h2><p>Dodaj naklejki i faktury — skaner rozpozna je wszystkie, wykryje ostatnie naprawy i ustawi terminy. Odczyt zawsze trafia do Twojego potwierdzenia, nigdy nie zapisuje się sam.</p></div>
 <div class="card" id="agent-ai"><img class="ico agent" src="assets/ikona-agent.jpg" alt="Ikona Agent AI z aplikacji PilnujAuto"><h2>Agent AI</h2><p>Zapytaj głosem, co jest najpilniejsze w Twoim aucie, albo opisz objaw usterki — aplikacja pomoże przygotować zgłoszenie do warsztatu.</p></div>
 <div class="card" id="czesci"><img class="ico" src="assets/ikona-czesci.jpg" alt="Ikona Części z aplikacji PilnujAuto"><h2>Części</h2><p>Części dobierane do Twojego auta i silnika, z numerem OE, gdy da się go potwierdzić w katalogu po VIN. Bez zgadywania.</p></div>
