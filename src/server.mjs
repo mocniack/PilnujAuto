@@ -149,6 +149,7 @@ const STATIC_FILES = new Map([
   ['/assets/ikona-agent.jpg', { file: 'assets/ikona-agent.jpg', type: 'image/jpeg', cache: 'public, max-age=86400' }],
   ['/assets/ikona-czesci.jpg', { file: 'assets/ikona-czesci.jpg', type: 'image/jpeg', cache: 'public, max-age=86400' }],
   ['/assets/ikona-warsztat.jpg', { file: 'assets/ikona-warsztat.jpg', type: 'image/jpeg', cache: 'public, max-age=86400' }],
+  ['/assets/cennik-pakiety.jpg', { file: 'assets/cennik-pakiety.jpg', type: 'image/jpeg', cache: 'public, max-age=86400' }],
 ]);
 const staticCache = new Map();
 
