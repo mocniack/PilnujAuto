@@ -3,11 +3,10 @@
 // - logi bez treści: tylko typ skanu, status, czas i rozmiar w KB
 // - klucz AI tylko w zmiennych środowiskowych serwera
 import http from 'node:http';
-import{handleContactForm}from'./contactBrevo.mjs';
 import crypto from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { SCAN_TYPES, buildPrompt, BODY_TERMINOLOGY_RULE as BODY_TERMINOLOGY_RULE_PROMPT } from './prompts.mjs';
-import { validateResult, fixBodyTerminology as fixBodyTerminologyImpl } from './validate.mjs';
+import { SCAN_TYPES, buildPrompt } from './prompts.mjs';
+import { validateResult } from './validate.mjs';
 import { getFuelPrices } from './fuelPrices.mjs';
 import { getGermanStations, tankerkoenigConfigured } from './tankerkoenig.mjs';
 import { planRoute, tomtomConfigured } from './tomtomRoute.mjs';
@@ -19,28 +18,11 @@ import { generateEngineGuide, generateEngineGuides } from './engineGuides.mjs';
 import { authorAuth, AUTHOR_PASSWORD_MIN } from './authorAuth.mjs';
 import { searchPartsSubstitutes } from './partsWebSearch.mjs';
 import { fetchAutokarma, formatAutokarmaContext, autokarmaStatus } from './autokarma.mjs';
-
-// Terminologia błotnik/nadkole: kontrolujemy tylko błotniki i ranty
-// błotników, bo one korodują; nadkole wewnętrzne to plastikowa osłona
-// pod błotnikiem (pęknięta/brakująca/źle zamocowana, nie skorodowana).
-export const AI_ANSWER_FORMAT_RULE =
-  'Format odpowiedzi dostosowany do okna aplikacji PilnujAuto: pierwsza linia to krótki, bezpośredni werdykt albo odpowiedź na pytanie użytkownika (np. „Nie zalewaj tego oleju”, „Ten produkt pasuje”, „Możesz jechać do warsztatu”), potem powód w 1-2 zdaniach, potem następny krok. ' +
-  'Tłumaczenie o VIN, instrukcji obsługi, bazie wiedzy i źródłach może być na końcu, krótko — aplikacja pokaże je drobną czcionką w szarej ramce pod wyraźną odpowiedzią. ' +
-  'Nigdy nie zaczynaj od „Asystent AI rozumie”, nie pisz ściany tekstu, nie podawaj w tekście numeru VIN, tablicy rejestracyjnej ani telefonu. Pisz personalnie, prosto, poprawną polszczyzną, na „Ty”. ';
-export function sanitizeAiAnswerText(text) {
-  return String(text ?? '')
-    .replace(/^\s*Asystent AI rozumie:\s*/i, '')
-    .replace(/\b[A-HJ-NPR-Z0-9]{17}\b/g, '')
-    .replace(/\b(?:\+48[\s-]?)?(?:\d{3}[\s-]){2}\d{3}\b/g, '')
-    .replace(/[ \t]{2,}/g, ' ')
-    .trim();
-}
-
-export const BODY_TERMINOLOGY_RULE = BODY_TERMINOLOGY_RULE_PROMPT;
-
-export function fixBodyTerminology(text) {
-  return fixBodyTerminologyImpl(text);
-}
+import { validateContactPayload, isHoneypotFilled, createContactMailer } from './contactBrevo.mjs';
+import { aiTaskPolicy, aiCacheKey, aiCacheGet, aiCacheSet, dedupeInFlight,
+  withUserSlot, withAiQueue, recordAiUsage, aiUsageSummary, aiUsageRecent,
+  estimateTokens, trimContextForQuestion, capKnowledgeContext,
+  aiTestModeRequested, mockResultFor } from './aiBudget.mjs';
 
 const PORT = Number(process.env.PORT || 8080);
 const MAX_BODY = Number(process.env.MAX_BODY_BYTES || 8 * 1024 * 1024);
@@ -153,8 +135,9 @@ const STATIC_FILES = new Map([
   ['/', { file: 'index.html', type: 'text/html; charset=utf-8', cache: 'no-cache' }],
   ['/index.html', { file: 'index.html', type: 'text/html; charset=utf-8', cache: 'no-cache' }],
   ['/prywatnosc.html', { file: 'prywatnosc.html', type: 'text/html; charset=utf-8', cache: 'no-cache' }],
-  ['/instrukcja-obslugi-apk.pdf', { file: 'instrukcja-obslugi-apk.pdf', type: 'application/pdf', cache: 'public, max-age=3600' }],   ['/robots.txt', { file: 'robots.txt', type: 'text/plain; charset=utf-8', cache: 'public, max-age=3600' }],
-  ['/robots.txt', { file: 'robots.txt', type: 'text/plain; charset=utf-8', cache: 'public, max-age=3600' }], ['/assets/logo.png', { file: 'assets/logo.png', type: 'image/png', cache: 'public, max-age=86400' }],
+  ['/instrukcja-obslugi-apk.pdf', { file: 'instrukcja-obslugi-apk.pdf', type: 'application/pdf', cache: 'public, max-age=3600' }],
+  ['/robots.txt', { file: 'robots.txt', type: 'text/plain; charset=utf-8', cache: 'public, max-age=3600' }],
+  ['/assets/logo.png', { file: 'assets/logo.png', type: 'image/png', cache: 'public, max-age=86400' }],
   ['/assets/logo-jasne.png', { file: 'assets/logo-jasne.png', type: 'image/png', cache: 'public, max-age=86400' }],
   ['/assets/ikona.png', { file: 'assets/ikona.png', type: 'image/png', cache: 'public, max-age=86400' }],
   ['/favicon.ico', { file: 'assets/ikona.png', type: 'image/png', cache: 'public, max-age=86400' }],
@@ -188,6 +171,12 @@ const BUCKET_LIMITS = {
   write: {
     install: Number(process.env.INSTALL_WRITE_RATE_LIMIT_PER_HOUR || 120),
     ip: Number(process.env.WRITE_RATE_LIMIT_PER_HOUR || RATE_LIMIT * 4),
+  },
+  // Publiczny formularz kontaktowy strony: niski limit per IP,
+  // osobny od aplikacji, żeby spam z formularza nie odcinał APK.
+  contact: {
+    install: 5,
+    ip: Number(process.env.CONTACT_RATE_LIMIT_PER_HOUR || 5),
   },
 };
 // Licznik limitów tylko w RAM: klucz = kubełek + skrót IP/instalacji.
@@ -234,6 +223,14 @@ function authError(req, bucket = 'ai') {
   return null;
 }
 
+// Skrót instalacji do deduplikacji/kolejki AI (jedno zapytanie w toku
+// na użytkownika i funkcję) — bez zapisywania identyfikatora.
+function installKey(req, task) {
+  const id = String(req.headers['x-pilnujauto-install'] || '');
+  if (!id) return '';
+  return task + ':' + crypto.createHash('sha256').update(id).digest('hex').slice(0, 16);
+}
+
 // APK działa w WebView z origin file:// (Origin: null), więc fetch
 // z nagłówkiem Authorization wywołuje preflight OPTIONS. Bez CORS
 // przeglądarka blokowała każdy skan i APK cicho spadał na offline OCR.
@@ -242,7 +239,7 @@ function authError(req, bucket = 'ai') {
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-PilnujAuto-Install, X-PilnujAuto-App',
+  'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-PilnujAuto-Install, X-PilnujAuto-App, X-PilnujAuto-Ai-Test',
   'Access-Control-Max-Age': '86400',
 };
 
@@ -385,18 +382,22 @@ async function callGeminiOnce(model, type, mimeType, imageBase64, context = '') 
         ] }],
         // Bez temperature/topP/topK: modele Gemini 3.x je ignorują
         // (wycofane), a przyszłe generacje mają je odrzucać błędem 400.
-        generationConfig: { responseMimeType: 'application/json' },
+        generationConfig: { responseMimeType: 'application/json',
+          maxOutputTokens: aiTaskPolicy('scan').maxTokens },
       }),
     });
     if (!r.ok) {
       const err = new Error('ai_http_' + r.status);
       err.status = r.status;
+      err.retryAfterSec = Number(r.headers?.get('retry-after')) || undefined;
       err.detail = await aiErrorDetail(r);
       throw err;
     }
     const data = await r.json();
     const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
-    return parseAiJson(text);
+    return { result: parseAiJson(text),
+      usage: { tokensIn: data?.usageMetadata?.promptTokenCount,
+        tokensOut: data?.usageMetadata?.candidatesTokenCount } };
   } finally {
     clearTimeout(timer);
   }
@@ -416,8 +417,8 @@ async function callGemini(type, mimeType, imageBase64, context = '') {
   let firstError;
   for (const model of modelsFor(type)) {
     try {
-      const result = await callGeminiOnce(model, type, mimeType, imageBase64, context);
-      return { result, model };
+      const { result, usage } = await callGeminiOnce(model, type, mimeType, imageBase64, context);
+      return { result, model, usage };
     } catch (e) {
       if (!firstError) firstError = e;
       if (!geminiModelFallback(e)) throw e;
@@ -553,7 +554,9 @@ async function callCloudflareModel(model, type, mimeType, imageBase64, context =
       ...(isQwen ? { reasoning_effort: 'low' } : {}),
       max_tokens: isQwen ? (strictJsonRetry ? 4000 : 3000) : (type === 'estimate' ? 1200 : 1500),
     }, 45_000);
-    return { result: parseAiJson(cloudflareResponseText(data)), model };
+    return { result: parseAiJson(cloudflareResponseText(data)), model,
+      usage: { tokensIn: data?.result?.usage?.prompt_tokens ?? data?.usage?.prompt_tokens,
+        tokensOut: data?.result?.usage?.completion_tokens ?? data?.usage?.completion_tokens } };
   };
   return cloudflareWithAgree(model, async () => {
     try {
@@ -583,12 +586,15 @@ async function groqRequest(model, messages, timeoutMs, maxTokens) {
     if (!r.ok) {
       const err = new Error('ai_http_' + r.status);
       err.status = r.status;
+      err.retryAfterSec = Number(r.headers?.get('retry-after')) || undefined;
       err.detail = await aiErrorDetail(r);
       throw err;
     }
     const data = await r.json().catch(() => null);
     const text = data?.choices?.[0]?.message?.content || '';
-    return parseAiJson(text);
+    return { result: parseAiJson(text),
+      usage: { tokensIn: data?.usage?.prompt_tokens,
+        tokensOut: data?.usage?.completion_tokens } };
   } finally { clearTimeout(timer); }
 }
 
@@ -618,7 +624,9 @@ export async function callDeepSeekText(prompt, timeoutMs = 45_000, maxTokens = 2
     const text = Array.isArray(content)
       ? content.map((part) => part?.text || '').join('')
       : String(content || '');
-    return { result: parseAiJson(text), model: DEEPSEEK_MODEL, provider: 'deepseek' };
+    return { result: parseAiJson(text), model: DEEPSEEK_MODEL, provider: 'deepseek',
+      usage: { tokensIn: data?.usage?.prompt_tokens,
+        tokensOut: data?.usage?.completion_tokens } };
   } finally { clearTimeout(timer); }
 }
 
@@ -630,10 +638,12 @@ export async function callGroq(type, mimeType, imageBase64, context = '') {
     { type: 'image_url', image_url: { url: `data:${mimeType};base64,${imageBase64}` } },
   ] }], 45_000, 3000);
   try {
-    return { result: await attempt(false), model: GROQ_MODEL_VISION };
+    const { result, usage } = await attempt(false);
+    return { result, model: GROQ_MODEL_VISION, usage };
   } catch (e) {
     if (e?.message !== 'ai_bad_json') throw e;
-    return { result: await attempt(true), model: GROQ_MODEL_VISION };
+    const { result, usage } = await attempt(true);
+    return { result, model: GROQ_MODEL_VISION, usage };
   }
 }
 
@@ -644,6 +654,19 @@ export async function callGroq(type, mimeType, imageBase64, context = '') {
 // Gemini głównym zostaje Cloudflare, jak przed przełączeniem; bez
 // Cloudflare działa samo Gemini.
 export async function callAi(type, mimeType, imageBase64, context = '', deps = {}) {
+  if (context && typeof context === 'object') { deps = context; context = ''; }
+  // Deduplikacja identycznego skanu w toku (podwójne kliknięcie) —
+  // bez cache po zakończeniu: serwer nie przechowuje dokumentów.
+  const dedupeKey = 'scan:' + aiCacheKey(type,
+    crypto.createHash('sha256').update(imageBase64).digest('hex') + context);
+  const run = () => withAiQueue(
+    () => callAiInner(type, mimeType, imageBase64, context, deps), { task: 'scan' });
+  return withUserSlot(deps.userKey || '', () =>
+    deps.callGemini || deps.callCloudflare || deps.callGroq
+      ? run() : dedupeInFlight(dedupeKey, run));
+}
+
+async function callAiInner(type, mimeType, imageBase64, context = '', deps = {}) {
   if (context && typeof context === 'object') { deps = context; context = ''; }
   const useCloudflare = deps.cloudflareConfigured ?? cloudflareConfigured();
   const geminiReady = deps.geminiConfigured ?? geminiConfigured();
@@ -660,8 +683,14 @@ export async function callAi(type, mimeType, imageBase64, context = '', deps = {
   if (!order.length) order.push('gemini'); // brak konfiguracji: błąd jak dotąd
   let primaryError = null;
   for (const provider of order) {
+    const startedAt = Date.now();
     try {
-      const { result, model } = await runners[provider](type, mimeType, imageBase64, context);
+      const { result, model, usage } = await runners[provider](type, mimeType, imageBase64, context);
+      recordAiUsage({ task: `scan:${type}`, provider, model, result: 'ok',
+        tokensIn: usage?.tokensIn ?? estimateTokens(buildPrompt(type, context)),
+        tokensOut: usage?.tokensOut ?? estimateTokens(JSON.stringify(result)),
+        tokensEstimated: !(usage?.tokensIn || usage?.tokensOut),
+        ms: Date.now() - startedAt });
       if (!primaryError) return { result, model, provider };
       return { result, model, provider, fallbackFrom: order[0],
         fallbackError: primaryError.code,
@@ -669,6 +698,8 @@ export async function callAi(type, mimeType, imageBase64, context = '', deps = {
         [`${order[0]}Detail`]: primaryError.detail };
     } catch (e) {
       const code = String(e?.message || 'ai_error');
+      recordAiUsage({ task: `scan:${type}`, provider, result: code,
+        ms: Date.now() - startedAt });
       const detail = cleanAiDetail(e?.detail);
       // Błąd każdego dostawcy logujemy (kod + komunikat, bez kluczy
       // i bez zdjęcia) — inaczej w logach Rendera widać tylko błąd
@@ -894,10 +925,10 @@ async function callAiTextOnce(prompt, strong = false, attempt = 0, opts = {}) {
     let firstError;
     for (const model of models) {
       try {
-        const result = await groqRequest(model,
+        const { result, usage } = await groqRequest(model,
           [{ role: 'user', content: prompt + strict }], timeoutMs,
           (opts.maxTokens ?? (strong ? 3000 : 1500)) + attempt * (opts.maxTokensStep ?? 1500));
-        return { result, model, provider: 'groq' };
+        return { result, model, provider: 'groq', usage };
       } catch (e) {
         const err = normalizeAiError(e);
         if (!firstError) firstError = err;
@@ -917,7 +948,9 @@ async function callAiTextOnce(prompt, strong = false, attempt = 0, opts = {}) {
       // zjadło limit) był przyczyną ai_bad_json w /v1/parts 2026-12-24.
       max_tokens: (opts.maxTokens ?? (strong ? 3000 : 1500)) + attempt * (opts.maxTokensStep ?? 1500),
     }, timeoutMs)).catch((e) => { throw normalizeAiError(e); });
-    return { result: parseAiJson(cloudflareResponseText(data)), model, provider: 'cloudflare' };
+    return { result: parseAiJson(cloudflareResponseText(data)), model, provider: 'cloudflare',
+      usage: { tokensIn: data?.result?.usage?.prompt_tokens ?? data?.usage?.prompt_tokens,
+        tokensOut: data?.result?.usage?.completion_tokens ?? data?.usage?.completion_tokens } };
   }
   // Mocny model najpierw (kosztorys, części), przy wyczerpanej quocie
   // mocnego (429 per model, 2026-12-25) lekki — i odwrotnie dla
@@ -935,18 +968,23 @@ async function callAiTextOnce(prompt, strong = false, attempt = 0, opts = {}) {
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt + strict }] }],
-          generationConfig: { responseMimeType: 'application/json' },
+          generationConfig: { responseMimeType: 'application/json',
+            maxOutputTokens: (opts.maxTokens ?? (strong ? 3000 : 1500)) +
+              attempt * (opts.maxTokensStep ?? 1000) },
         }),
       });
       if (!r.ok) {
         const e = new Error('ai_http_' + r.status);
         e.status = r.status;
+        e.retryAfterSec = Number(r.headers?.get('retry-after')) || undefined;
         e.detail = await aiErrorDetail(r);
         throw e;
       }
       const data = await r.json();
       const text = data?.candidates?.[0]?.content?.parts?.map((x) => x.text || '').join('') || '';
-      return { result: parseAiJson(text), model, provider: 'gemini' };
+      return { result: parseAiJson(text), model, provider: 'gemini',
+        usage: { tokensIn: data?.usageMetadata?.promptTokenCount,
+          tokensOut: data?.usageMetadata?.candidatesTokenCount } };
     } catch (e) {
       const err = normalizeAiError(e);
       if (!firstError) firstError = err;
@@ -965,7 +1003,38 @@ async function callAiTextOnce(prompt, strong = false, attempt = 0, opts = {}) {
 // (2026-12-25). deps tylko do testów.
 export async function callAiText(prompt, strong = false, deps = {}) {
   const opts = deps.opts || {};
-  const attempts = deps.attempts ?? opts.attempts ?? 3;
+  const task = opts.task || 'text';
+  const policy = aiTaskPolicy(task);
+  const effectiveStrong = opts.strong ?? strong;
+  const effectiveOpts = { ...opts, task,
+    maxTokens: opts.maxTokens ?? policy.maxTokens };
+  const testDeps = Boolean(deps.callOnce || deps.callGeminiText ||
+    deps.callCloudflareText || deps.callGroqText || deps.callDeepSeekText);
+  const cacheable = policy.cacheable && !opts.noCache && !testDeps;
+  const key = aiCacheKey(task, prompt, effectiveStrong);
+  if (cacheable) {
+    const hit = aiCacheGet(key);
+    if (hit) {
+      recordAiUsage({ task, provider: 'cache', model: hit.model || '',
+        result: 'ok', cacheHit: true });
+      return { ...hit, cached: true };
+    }
+  }
+  const run = async () => {
+    const out = await withAiQueue(
+      () => callAiTextInner(prompt, effectiveStrong,
+        { ...deps, opts: effectiveOpts }), { task });
+    if (cacheable) aiCacheSet(key, out);
+    return out;
+  };
+  return withUserSlot(opts.userKey || '', () =>
+    testDeps || task === 'vin' ? run() : dedupeInFlight(key, run));
+}
+
+async function callAiTextInner(prompt, strong = false, deps = {}) {
+  const opts = deps.opts || {};
+  let attempts = deps.attempts ?? opts.attempts ?? 3;
+  let waitedForMinuteLimit = false;
   // Budżet czasu całego zapytania: pojedynczy timeout może być dłuższy
   // (rozmowa 60 s), ale suma prób nie może wisieć w nieskończoność —
   // APK ma własny timeout i ponowienie, użytkownik nie może czekać minut.
@@ -994,6 +1063,7 @@ export async function callAiText(prompt, strong = false, deps = {}) {
     for (let attempt = 0; attempt < attempts; attempt += 1) {
       const remaining = deadline ? deadline - Date.now() : null;
       if (remaining !== null && remaining < 5_000 && lastError) break;
+      const startedAt = Date.now();
       try {
         const out = await once(prompt, strong, attempt, {
           ...opts,
@@ -1002,11 +1072,39 @@ export async function callAiText(prompt, strong = false, deps = {}) {
             ? Math.min(opts.timeoutMs ?? 45_000, Math.max(5_000, remaining))
             : opts.timeoutMs,
         });
+        recordAiUsage({ task: opts.task || 'text',
+          provider: out.provider || provider || 'unknown', model: out.model || '',
+          result: 'ok',
+          tokensIn: out.usage?.tokensIn ?? estimateTokens(prompt),
+          tokensOut: out.usage?.tokensOut ?? estimateTokens(JSON.stringify(out.result)),
+          tokensEstimated: !(out.usage?.tokensIn || out.usage?.tokensOut),
+          ms: Date.now() - startedAt });
         if (!primaryError) return out;
         return { ...out, fallbackFrom: order[0], fallbackError: primaryError.code,
           [`${order[0]}Error`]: primaryError.code };
       } catch (e) {
         lastError = normalizeAiError(e);
+        recordAiUsage({ task: opts.task || 'text',
+          provider: provider || 'unknown',
+          result: String(lastError?.message || 'ai_error'),
+          ms: Date.now() - startedAt });
+        // Kolejka zamiast błędu przy limicie minutowym: gdy nie ma
+        // już kolejnego dostawcy, czekamy raz (Retry-After, maks.
+        // 15 s, w budżecie deadline) i ponawiamy tego samego —
+        // zamiast od razu zwracać błąd. Limit dzienny obsługuje
+        // przejście na kolejnego dostawcę w pętli order.
+        if ((lastError?.status === 429 || lastError?.message === 'ai_http_429') &&
+            provider === order[order.length - 1] && !waitedForMinuteLimit) {
+          const waitMs = Math.min(15, Math.max(1,
+            Number(lastError.retryAfterSec) || 5)) * 1000;
+          const remainingMs = deadline ? deadline - Date.now() : waitMs + 5000;
+          if (remainingMs > waitMs + 5000) {
+            waitedForMinuteLimit = true;
+            attempts += 1;
+            await new Promise((r) => setTimeout(r, waitMs));
+            continue;
+          }
+        }
         const retryable = lastError?.message === 'ai_bad_json' ||
           lastError?.message === 'ai_timeout' ||
           /^ai_http_5\d\d$/.test(String(lastError?.message || ''));
@@ -1103,7 +1201,7 @@ export function partsPrompt(input) {
   const car = [input.make, input.model, input.year, input.engine,
     input.engineCode ? `kod silnika ${input.engineCode}` : '',
     input.fuel, input.gearbox].filter(Boolean).join(' ');
-  return BODY_TERMINOLOGY_RULE + ' Jesteś doświadczonym mechanikiem samochodowym. Użytkownik opisuje objawy usterki albo nazwę części, ' +
+  return 'Jesteś doświadczonym mechanikiem samochodowym. Użytkownik opisuje objawy usterki albo nazwę części, ' +
     `a Ty dobierasz konkretną część do auta: ${car || 'auto nieznane'}. ` +
     `Wpis użytkownika: „${input.query}”. ` +
     'Zinterpretuj objawy jak mechanik: np. drgania na postoju i stukot cichnący po wciśnięciu sprzęgła w dieslu ' +
@@ -1128,6 +1226,7 @@ export function partsPrompt(input) {
     (input.knowledgeContext ? `${input.knowledgeContext} ` + KNOWLEDGE_RULE : '') +
     (assistantFullKnowledge(input) ? '' : FREE_KNOWLEDGE_RULE) +
     'Wszystkie teksty po polsku, zwracaj się do użytkownika na „Ty”, krótko i konkretnie. ' + AI_ANSWER_FORMAT_RULE +
+    'Pytanie o konstrukcję nadwozia (np. czy tylne błotniki można odkręcić) to nie dobór części ani zgodność produktu: odpowiedz wprost regułą konstrukcji nadwozia, bez werdyktu produktu. ' + BODY_TERMINOLOGY_RULE +
     'Pytanie o zgodność konkretnego produktu: interpretation zaczyna się bezpośrednim werdyktem („Nie zalewaj tego oleju” albo „Ten produkt pasuje”), potem powód i wymagana specyfikacja; nie udawaj diagnozy ani zestawu, gdy użytkownik pyta tylko o zgodność.';
 }
 export function validatePartsResult(raw) {
@@ -1144,11 +1243,13 @@ export function validatePartsResult(raw) {
   if (rejected) partName = null;
   const uncertain = raw?.uncertain === true || partName === null;
   const companionParts = list(raw?.companionParts, 8, 80)
-    .filter((x) => !isSymptomPartName(x)).map((x) => x.replace(/^(zestaw)\s+\1\s+/i, '$1 ')).filter((x, i, all) => all.indexOf(x) === i && x.toLowerCase() !== String(partName || '').toLowerCase());
+    .filter((x) => !isSymptomPartName(x))
+    .map((x) => x.replace(/^(zestaw)\s+\1\s+/i, '$1 '))
+    .filter((x, i, all) => all.indexOf(x) === i && x.toLowerCase() !== String(partName || '').toLowerCase());
   return {
     partName,
-    interpretation: sanitizeAiAnswerText(clean(raw?.interpretation, 400) || ''),
-    whyThisPart: sanitizeAiAnswerText(clean(raw?.whyThisPart, 400) || ''),
+    interpretation: fixBodyTerminology(sanitizeAiAnswerText(clean(raw?.interpretation, 400) || '')),
+    whyThisPart: fixBodyTerminology(sanitizeAiAnswerText(clean(raw?.whyThisPart, 400) || '')),
     companionParts: uncertain ? [] : companionParts,
     fitWarnings: list(raw?.fitWarnings, 6, 240),
     checkBeforeBuy: list(raw?.checkBeforeBuy, 8, 240),
@@ -1201,7 +1302,7 @@ export function estimateTextPrompt(input) {
     input.fuel, input.gearbox ? `skrzynia ${input.gearbox}` : '',
     input.mileageKm ? `przebieg ${input.mileageKm} km` : '']
     .filter(Boolean).join(' ');
-  return BODY_TERMINOLOGY_RULE + 'Odpowiedz wyłącznie JSON-em kosztorysu, bez wstępu i bez werdyktu. ' + 'W kosztorysie część „nadkole” to wyłącznie wewnętrzna, zazwyczaj plastikowa osłona pod błotnikiem, bez lakierowania (paintPln 0); błotnik to element zewnętrzny (przód/tył, lewa/prawa) z ewentualnym lakierowaniem. Nie mieszaj cen ani robocizny błotnika i nadkola wewnętrznego — to osobne pozycje. ' + 'Jesteś doświadczonym mechanikiem i kosztorysantem niezależnego warsztatu w Polsce. ' +
+  return 'Jesteś doświadczonym mechanikiem i kosztorysantem niezależnego warsztatu w Polsce. ' +
     `Ułóż orientacyjny kosztorys naprawy auta: ${car || 'auto nieznane'} ` +
     'wyłącznie na podstawie opisu usterki użytkownika' +
     (input.photoCount > 0
@@ -1211,7 +1312,6 @@ export function estimateTextPrompt(input) {
     'Zinterpretuj objawy jak mechanik: np. głośne koło dwumasowe / stukot na postoju cichnący po wciśnięciu sprzęgła w dieslu ' +
     'to wymiana koła dwumasowego wraz z zestawem sprzęgła, wysprzęglikiem, śrubami koła zamachowego i uszczelniaczem wału korbowego; ' +
     'stuki na nierównościach to wahacz/łącznik stabilizatora; huczenie rosnące z prędkością to łożysko koła. ' +
-    'KLIMATYZACJA: opis, że klimatyzacja nie chłodzi (też: nawiew a/c działa, nie słychać aby włączał się kompresor, klimatyzacja ustawiona na LoW nie chłodzi, ciepłe powietrze z nawiewu, prawdopodobny ubytek czynnika chłodniczego i sprawdzenie szczelności przed nabiciem) to KONKRETNY objaw — NIGDY nie zwracaj wtedy operations = []. Nie zgaduj od razu wymiany kompresora ani samego nabicia czynnika. Ułóż kosztorys diagnostyki układu klimatyzacji jako osobne pozycje action naprawa, paintPln 0, side puste, z widełkami i pewnością: 1) Diagnostyka układu klimatyzacji (odczyt błędów i parametrów), part układ klimatyzacji, hours 1, partsPln 0, totalLowPln 150, totalHighPln 250, confidence wysoka; 2) Sprawdzenie ciśnienia i ilości czynnika chłodniczego, part czynnik chłodniczy, hours 0.5, partsPln 50, totalLowPln 100, totalHighPln 190, confidence wysoka; 3) Test szczelności układu klimatyzacji przed nabiciem (azot albo UV), part układ klimatyzacji, hours 1, partsPln 50, totalLowPln 160, totalHighPln 300, confidence wysoka; 4) Sprawdzenie kompresora klimatyzacji (zasilanie, sprzęgło albo zawór sterujący, czujnik ciśnienia), part kompresor klimatyzacji, hours 1, partsPln 0, totalLowPln 120, totalHighPln 250, confidence srednia; 5) Kontrola skraplacza i wentylatora chłodnicy, part skraplacz klimatyzacji, hours 0.5, partsPln 0, totalLowPln 60, totalHighPln 130, confidence srednia. W summary napisz, że to kosztorys diagnostyki, a naprawa (uszczelnienie, nabicie czynnika, wymiana kompresora albo skraplacza) zależy od wyniku sprawdzenia ciśnienia i szczelności; w uncertain wpisz ubytek czynnika, nieszczelność, kompresor i skraplacz jako przyczyny do potwierdzenia. ' +
     'Dopasuj części i czasy do tego konkretnego auta i silnika (kod silnika rozstrzyga wariant — inny silnik to inne części i ceny). ' +
     'Zwróć WYŁĄCZNIE JSON: {"operations":[{"part":string,"side":string,"action":"wymiana"|"naprawa"|"lakierowanie",' +
     '"name":string,"hours":number,"partsPln":number,"paintPln":number,"totalLowPln":number,"totalHighPln":number,' +
@@ -1228,65 +1328,22 @@ export function estimateTextPrompt(input) {
     'confidence: wysoka (usterka jednoznaczna z opisu), srednia, niska (objawy niejednoznaczne albo możliwa przyczyna ukryta). ' +
     'confidenceReason = krótki powód po polsku, np. „objawy typowe dla koła dwumasowego” albo ' +
     '„przyczyna niepewna — do potwierdzenia na oględzinach”. ' +
+    BODY_TERMINOLOGY_RULE + AI_ANSWER_FORMAT_RULE + 'W kosztorysie część „nadkole” oznacza wyłącznie wewnętrzną osłonę (bez lakierowania), a „błotnik” element zewnętrzny z podziałem przód/tył i lewa/prawa strona; cen i robocizny błotnika i nadkola nie mieszaj w jednej pozycji. ' +
     'Objawy niejednoznaczne: licz najbardziej prawdopodobną naprawę, ale confidence niska i w summary wymień inne możliwe przyczyny ' +
     'oraz co warsztat ma sprawdzić przed wymianą części. Ukrytych uszkodzeń nie zgaduj jako pewnych. ' +
-    'operations = [] TYLKO gdy opis jest pusty, niezrozumiały albo w ogóle nie dotyczy auta. Konkretny objaw (układ albo część + co się dzieje, np. klimatyzacja nie chłodzi, kompresor się nie włącza, ubytek czynnika chłodniczego) NIGDY nie daje pustej listy — gdy przyczyna jest niepewna, licz diagnostykę i sprawdzenia z confidence srednia albo niska, zamiast pustego kosztorysu. ' +
+    'Gdy opis jest pusty, niezrozumiały albo nie dotyczy naprawy auta, operations = [] i summary prosi o doprecyzowanie objawów. ' +
     'summary: 1-2 zdania po polsku, co liczysz i że kosztorys jest orientacyjny, ostateczna cena po oględzinach. ' +
     (input.knowledgeContext ? `${input.knowledgeContext} ` + KNOWLEDGE_RULE : '') +
     'Pisz poprawną polszczyzną, zwracaj się do użytkownika na „Ty”.';
 }
-// Konkretny objaw klimatyzacji (nie chłodzi, kompresor się nie włącza,
-// ubytek czynnika i szczelność przed nabiciem z diagnozy) ma dać kosztorys
-// diagnostyki nawet wtedy, gdy AI zwróci pustą listę operacji. Inaczej
-// aplikacja pokazuje „AI nie ułożyło kosztorysu” mimo konkretnego opisu.
-export function isAcEstimateDescription(description) {
-  const q = foldPlText(description);
-  const ac = /klimatyzac|kompresor|skraplacz|czynnik chlodnicz/.test(q);
-  const symptom = /nie chlodzi|nie wlacza|nie dziala|slabo chlodzi|cieple powietrze|brak chlodzenia|ubytek czynnika|szczelnosc|nabici|nawiew|low/.test(q);
-  return ac && symptom;
-}
-
-export function acEstimateFallback(description) {
-  if (!isAcEstimateDescription(description)) return null;
-  return validateResult('estimate', {
-    operations: [
-      { part: 'układ klimatyzacji', side: '', action: 'naprawa', name: 'Diagnostyka układu klimatyzacji', hours: 1, partsPln: 0, paintPln: 0, totalLowPln: 150, totalHighPln: 250, confidence: 'wysoka', confidenceReason: 'Nawiew działa, ale brak chłodzenia — najpierw odczyt błędów i parametrów układu.' },
-      { part: 'czynnik chłodniczy', side: '', action: 'naprawa', name: 'Sprawdzenie ciśnienia i ilości czynnika chłodniczego', hours: 0.5, partsPln: 50, paintPln: 0, totalLowPln: 100, totalHighPln: 190, confidence: 'wysoka', confidenceReason: 'Kompresor może się nie włączać przy za niskim ciśnieniu albo ubytku czynnika.' },
-      { part: 'układ klimatyzacji', side: '', action: 'naprawa', name: 'Test szczelności układu klimatyzacji przed nabiciem', hours: 1, partsPln: 50, paintPln: 0, totalLowPln: 160, totalHighPln: 300, confidence: 'wysoka', confidenceReason: 'Przed nabiciem czynnika trzeba wykluczyć nieszczelność układu.' },
-      { part: 'kompresor klimatyzacji', side: '', action: 'naprawa', name: 'Sprawdzenie kompresora klimatyzacji', hours: 1, partsPln: 0, paintPln: 0, totalLowPln: 120, totalHighPln: 250, confidence: 'srednia', confidenceReason: 'Nie słychać włączania kompresora — do sprawdzenia zasilanie, sprzęgło albo zawór sterujący i czujnik ciśnienia.' },
-      { part: 'skraplacz klimatyzacji', side: '', action: 'naprawa', name: 'Kontrola skraplacza i wentylatora chłodnicy', hours: 0.5, partsPln: 0, paintPln: 0, totalLowPln: 60, totalHighPln: 130, confidence: 'srednia', confidenceReason: 'Uszkodzony skraplacz albo wentylator chłodnicy też daje brak chłodzenia.' },
-    ],
-    summary: 'Klimatyzacja nie chłodzi, więc najpierw liczona jest diagnostyka: ciśnienie i ilość czynnika, szczelność przed nabiciem, kompresor oraz skraplacz z wentylatorem. Kosztorys orientacyjny — naprawa i ostateczna cena po wyniku diagnostyki.',
-    uncertain: [
-      'Ubytek czynnika chłodniczego — do potwierdzenia pomiarem ciśnienia',
-      'Nieszczelność układu klimatyzacji — do potwierdzenia testem szczelności',
-      'Kompresor, jego zasilanie albo czujnik ciśnienia — do sprawdzenia',
-      'Skraplacz albo wentylator chłodnicy — do kontroli',
-    ],
-    notes: [
-      'Nie nabijaj czynnika przed sprawdzeniem szczelności.',
-      'Wymiana kompresora albo skraplacza tylko po potwierdzeniu w diagnostyce.',
-    ],
-  });
-}
-
 export async function handleEstimateText(input, deps = {}) {
   input.knowledgeContext = deps.mock ? knowledgeContextFor(input) : await knowledgeContextForAsync(input);
   const runAiText = deps.callAiText || callAiText;
   const { result: raw, model, provider } = deps.mock
-    ? { result: { operations: [], summary: 'Tryb testowy MOCK_AI.', uncertain: [], notes: [] },
-        model: 'mock', provider: 'mock' }
-    : await runAiText(estimateTextPrompt(input), true);
-  const result = validateResult('estimate', raw);
-  // AI czasem zwraca pustą listę dla konkretnego objawu klimatyzacji
-  // (brak chłodzenia, kompresor się nie włącza, ubytek czynnika z diagnozy).
-  // Wtedy dokładamy kosztorys diagnostyki AC, żeby aplikacja nie pokazała
-  // komunikatu o braku kosztorysu mimo konkretnego opisu.
-  if (!result.operations?.length) {
-    const fallback = acEstimateFallback(input.description);
-    if (fallback?.operations?.length) return { result: fallback, model, provider };
-  }
-  return { result, model, provider };
+    ? { result: mockResultFor('estimate-text'), model: 'mock', provider: 'mock' }
+    : await runAiText(estimateTextPrompt(input), true,
+        { opts: { task: 'estimate-text', userKey: deps.userKey || '' } });
+  return { result: validateResult('estimate', raw), model, provider };
 }
 
 // Rozmowa bota DIAGNOZA AI (APK 5.11): bot odpowiada na DOWOLNE
@@ -1348,26 +1405,63 @@ export function knowledgeContextFor(input) {
     : knowledgeBase.find(car);
   return formatKnowledgeContext(entry);
 }
-// AutoKarma serwerowo bez nowej APK (Michał 2026-12-29): dokładny
-// wariant po marce/modelu/mocy/skrzyni (6MT manual, 6AT automat)
-// dokłada harmonogram, interwały i typowe usterki do kontekstu AI.
-// Brak pewnego dopasowania = brak danych AutoKarma, bez zgadywania.
-// Błąd sieci AutoKarma nigdy nie blokuje odpowiedzi aplikacji.
 export async function knowledgeContextForAsync(input) {
   const base = knowledgeContextFor(input);
   if (!assistantFullKnowledge(input) || !input?.make || !input?.model)
     return base;
   try {
-    const result = await fetchAutokarma(input);
-    const ak = formatAutokarmaContext(result);
-    return [base, ak].filter(Boolean).join(' ');
-  } catch {
-    return base;
-  }
+    const ak = formatAutokarmaContext(await fetchAutokarma(input));
+    // Krótki kontekst: tylko potrzebny fragment bazy wiedzy
+    // i AutoKarma, nie całość przy każdym pytaniu.
+    return capKnowledgeContext([base, ak].filter(Boolean).join(' '));
+  } catch { return capKnowledgeContext(base); }
 }
-const KNOWLEDGE_RULE =
+const BODY_RULE = 'Konstrukcja nadwozia: przednie błotniki zwykle przykręcane, tylne zwykle zintegrowane z nadwoziem i spawane; wymiana tylnego to wycięcie i wspawanie reperaturki rantu albo poszycia boku. Bez źródła dla konkretnego modelu nie twierdź demontowalności tylnego błotnika. Opel Vectra C kombi i Fiat Freemont: przednie przykręcane, tylne zintegrowane (Freemont zgrzewane/klejone). Wyjątek ze źródłem: Saturn S-Series 1997–2002 (SC1/SC2, SL/SL1/SL2, SW2 do 2001) ma przykręcane tylne błotniki — polimerowe poszycie na stalowej ramie przestrzennej, panel można odkręcić bez cięcia i spawania (źródło: go-parts.com). Wyjątek dotyczy tylko tego modelu i roczników, nie innych aut. ';
+const KNOWLEDGE_RULE = BODY_RULE +
   'Korzystaj z bazy wiedzy PilnujAuto o tym aucie, jeśli jest podana: liczby z bazy (olej, interwały, płyny, ciśnienie) podawaj wprost i powołuj się na bazę wiedzy; ' +
   'danych spoza bazy i danych panelu nie zgaduj. ';
+
+export const AI_ANSWER_FORMAT_RULE =
+  'Format odpowiedzi dostosowany do okna aplikacji PilnujAuto: pierwsza linia to krótki, bezpośredni werdykt albo odpowiedź na pytanie użytkownika (np. „Nie zalewaj tego oleju”, „Ten produkt pasuje”, „Możesz jechać do warsztatu”), potem powód w 1-2 zdaniach, potem następny krok. ' +
+  'Tłumaczenie o VIN, instrukcji obsługi, bazie wiedzy i źródłach może być na końcu, krótko — aplikacja pokaże je drobną czcionką w szarej ramce pod wyraźną odpowiedzią. ' +
+  'Nigdy nie zaczynaj od „Asystent AI rozumie”, nie pisz ściany tekstu, nie podawaj w tekście numeru VIN, tablicy rejestracyjnej ani telefonu. Pisz personalnie, prosto, poprawną polszczyzną, na „Ty”. ';
+export function sanitizeAiAnswerText(text) {
+  return String(text ?? '')
+    .replace(/^\s*Asystent AI rozumie:\s*/i, '')
+    .replace(/\b[A-HJ-NPR-Z0-9]{17}\b/g, '')
+    .replace(/\b(?:\+48[\s-]?)?(?:\d{3}[\s-]){2}\d{3}\b/g, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+}
+
+export const BODY_TERMINOLOGY_RULE = 'Terminologia nadwozia: błotnik to zewnętrzny element karoserii nad kołem (przedni albo tylny, lewy albo prawy) i to jego rant koroduje; nadkole to wewnętrzna, zazwyczaj plastikowa osłona pod błotnikiem i nie jest punktem kontroli korozji. Korozję przy kołach zawsze przypisuj rantowi błotnika i nie zgaduj strony ani osi. Konstrukcja nadwozia: przednie błotniki zwykle przykręcane, tylne zwykle zintegrowane z nadwoziem i spawane; bez źródła dla konkretnego modelu nie twierdź demontowalności tylnego błotnika. Opel Vectra C kombi i Fiat Freemont: przednie przykręcane, tylne zintegrowane (Freemont zgrzewane/klejone). Wyjątek ze źródłem: Saturn S-Series 1997–2002 (SC1/SC2, SL/SL1/SL2, SW2 do 2001) ma przykręcane tylne błotniki — polimerowe poszycie na stalowej ramie przestrzennej, panel można odkręcić bez cięcia i spawania (źródło: go-parts.com). Wyjątek dotyczy tylko tego modelu i roczników, nie innych aut. ';
+export function fixBodyTerminology(text) {
+  return String(text ?? '')
+    .replace(/korozj\w*\s+(?:rant\w*\s+)?nadkol\w*/gi, 'korozja rantu błotnika')
+    .replace(/skorodowan\w*\s+nadkol\w*/gi, 'skorodowany rant błotnika')
+    .replace(/rdz\w*\s+na\s+nadkol\w*/gi, 'rdza na rancie błotnika')
+    .replace(/rant\w*\s+nadkol\w*/gi, 'rant błotnika')
+    .replace(/nadkol\w*\s+bez\s+mocnej\s+korozji/gi, 'ranty błotników bez mocnej korozji')
+    .replace(/[^.!?]*(?:tyln\w*\s+błotnik\w*[^.!?]*(?:demontowaln\w*|odkręc\w*|bez cięcia|śrub\w*|klips\w*|zdjąć|zdejm\w*|przykręcan\w*)|(?:demontowaln\w*|śrub\w*|klips\w*)[^.!?]*tyln\w*\s+błotnik\w*)[^.!?]*[.!?]/gi,
+      (m) => /Saturn S-Series 1997/i.test(m) ? m : 'Tylne błotniki są zintegrowane z nadwoziem i spawane albo zgrzewane, więc nie odkręca się ich na śrubach ani klipsach; wymiana oznacza wycięcie i wspawanie reperaturki rantu błotnika albo poszycia boku.');
+}
+
+/** Pytanie o konstrukcję nadwozia to nie dobór części (Michał
+ * 2026-12-27 18:56, Freemont): deterministyczna odpowiedź dla
+ * wszystkich aut, bez AI i bez werdyktu produktu. */
+export function isBodyConstructionQuestion(query) {
+  const f = foldPlText(query);
+  return /blotnik/.test(f) &&
+    /(odkrec|demont|zdjac|zdejm|przykrecon|przykreca|srub|klips|spawan|zgrzew|ciec|wycin|bez ciecia|zintegrowan)/.test(f);
+}
+export function bodyConstructionAnswer(query) {
+  const f = foldPlText(query);
+  if (/tyln/.test(f))
+    return 'Zwykle nie. W większości aut tylne błotniki są zintegrowane z nadwoziem i spawane albo zgrzewane, więc wymiana oznacza wycięcie i wspawanie reperaturki rantu błotnika albo poszycia boku. Niektóre auta mają demontowalne tylne błotniki, ale to wyjątek tylko ze źródłem dla dokładnego modelu — bez takiego źródła sprawdź dokumentację nadwozia tego modelu i nie zakładaj śrub ani klipsów. Przykład wyjątku ze źródłem: Saturn S-Series 1997–2002 ma przykręcane tylne błotniki z polimerowego poszycia na stalowej ramie przestrzennej (go-parts.com) — tylko ten model i roczniki. Przykręcane są zwykle błotniki przednie.';
+  if (/przedn/.test(f))
+    return 'Przednie błotniki są zwykle przykręcane i demontowalne. Tylne błotniki są zintegrowane z nadwoziem i spawane, więc ich wymiana oznacza wycięcie i wspawanie reperaturki albo poszycia boku.';
+  return 'Przednie błotniki są zwykle przykręcane i demontowalne, a tylne są zintegrowane z nadwoziem i spawane. Wymiana tylnego błotnika oznacza wycięcie i wspawanie reperaturki rantu błotnika albo poszycia boku, nie odkręcenie.';
+}
 
 export function sanitizeDiagnosisChatInput(payload) {
   const cleanIn = (v, max) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
@@ -1502,18 +1596,17 @@ export function diagnosisChatPrompt(input) {
         'Jeśli fragmentów instrukcji brakuje albo nie zawierają odpowiedzi, powiedz to wprost po polsku i nie zgaduj danych. '
       : '';
     const freePanel = !assistantFullKnowledge(input);
-    const bodyNote = /sprzedaz|zakup|czesci|antykoroz|diagnoz/.test(input.panel) ? BODY_TERMINOLOGY_RULE + ' ' : '';
     return `Jesteś asystentem AI ${freePanel ? 'w wersji darmowej (wiedza ogólna, obcięta)' : 'PRO (pełna wiedza)'} w panelu „${input.panelLabel || input.panel}” aplikacji PilnujAuto. ` +
       `Zadanie w tym panelu: ${input.panelTask || 'pomóż właścicielowi auta w zakresie tego panelu.'} ` +
       'Odpowiadaj wyłącznie poprawną polszczyzną, na „Ty”, konkretnie i uprzejmie. ' +
       'Zakaz angielskich wstawek i nazw pól technicznych (nigdy: canDrive, expertUnlocked, photoCount); ' +
       'poprawne formy: „powinieneś”, „możesz”, „sprawdź” — nigdy „powinnoś”. ' +
       'Odpowiadaj tylko w zakresie tego panelu i tego auta; nie pisz o kosztorysie, zdjęciach uszkodzeń ani diagnozie usterki, chyba że użytkownik o to wprost pyta. ' +
-      'Liczb, cen, ofert ani danych, których nie podano, nie zgaduj — powiedz wprost, czego brakuje. ' +
+      'Liczb, cen, ofert ani danych, których nie podano, nie zgaduj — powiedz wprost, czego brakuje. ' + BODY_TERMINOLOGY_RULE + AI_ANSWER_FORMAT_RULE +
       'Format odpowiedzi ma być czytelny jak w nowoczesnym czacie: krótki wstęp, potem kroki albo punkty, każdy w osobnej linii zaczynającej się od „•” albo numeru, pusta linia między sekcjami, nagłówek sekcji w osobnej linii zakończonej dwukropkiem. Nigdy jeden długi akapit ani ciąg zdań bez podziału. ' +
-      manualNote + bodyNote + AI_ANSWER_FORMAT_RULE +
+      manualNote +
       (input.panelContext
-        ? `Dane z tego panelu zapisane przy aucie (analizuj całość): ${input.panelContext} ` +
+        ? `Dane z tego panelu zapisane przy aucie (analizuj całość): ${trimContextForQuestion(input.panelContext, input.history.at(-1)?.text || '')} ` +
           'Jeśli odpowiedź jest w tych danych, podaj ją wprost — nie twierdź, że danych brakuje ani że ich nie widzisz. '
         : 'Aplikacja nie przekazała danych z tego panelu — jeśli pytanie dotyczy konkretnych danych auta, powiedz wprost po polsku, że ich tu nie widzisz, zamiast zgadywać. ') +
       (input.knowledgeContext ? `${input.knowledgeContext} ` + KNOWLEDGE_RULE : '') +
@@ -1535,8 +1628,8 @@ export function diagnosisChatPrompt(input) {
         ? `Dane z tego panelu zapisane przy aucie (pełny zapis, analizuj całość, nie tylko początek): ${input.panelContext} ` +
           'Jeśli odpowiedź jest w tych danych (np. liczba rejestracji, zmiany właścicieli, odczyty licznika), podaj ją wprost z liczbami — nie twierdź, że danych brakuje. '
         : 'Aplikacja nie przekazała danych z tego panelu — jeśli pytanie dotyczy konkretnych danych auta, powiedz wprost, że ich tu nie widzisz, zamiast zgadywać. ')
-    : 'Jesteś botem DIAGNOZA AI w PilnujAuto — mechanikiem i doradcą właściciela auta. ' + BODY_TERMINOLOGY_RULE + ' ';
-  return panelContext + AI_ANSWER_FORMAT_RULE +
+    : 'Jesteś botem DIAGNOZA AI w PilnujAuto — mechanikiem i doradcą właściciela auta. ';
+  return panelContext + BODY_TERMINOLOGY_RULE + AI_ANSWER_FORMAT_RULE +
     (input.knowledgeContext ? `${input.knowledgeContext} ` + KNOWLEDGE_RULE : '') +
     (assistantFullKnowledge(input) ? '' : FREE_KNOWLEDGE_RULE) +
     `Auto: ${car || 'nieznane'}. Kategoria: ${input.category || 'brak'}. Objawy: „${(input.symptom || 'brak').slice(0, 300)}”. ` +
@@ -1562,8 +1655,8 @@ export function validateDiagnosisChatResult(raw, input) {
   // Ucinanie do 1200 znaków i sklejanie białych znaków niszczyło opis
   // (Michał 2026-12-26 23:48: agent niedostępny po jednej uwadze).
   if (input.panel === 'sprzedaz') {
-    const reply = String(raw?.reply ?? '').trim().slice(0, 7000);
-    if (reply) return { reply: fixBodyTerminology(reply), action: 'none', question: null };
+    const reply = fixBodyTerminology(String(raw?.reply ?? '').trim()).slice(0, 7000);
+    if (reply) return { reply, action: 'none', question: null };
     return degradedDiagnosisChatReply(input);
   }
   const clean = (v, max) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
@@ -1600,14 +1693,22 @@ export function validateDiagnosisChatResult(raw, input) {
 }
 
 // Gdy AI padnie po wszystkich próbach, endpoint NIE zwraca 502:
-// użytkownik dostaje wyłącznie jasny komunikat niedostępności AI
-// (AI_UNAVAILABLE_MESSAGE), bez nazw dostawców, kodów błędów ani
-// przyczyny; akcja z deterministycznego fallbacku zostaje zachowana
-// poza panelami, a odpowiedź nadal ma degraded:true i status 200.
-export const AI_UNAVAILABLE_MESSAGE = 'Bot AI jest na ten moment niedostępny. Staramy się przywrócić jego działanie najszybciej, jak to możliwe. Spróbuj ponownie za chwilę.';
+// deterministyczna odpowiedź zależna od intencji (ta sama co fallback
+// walidacji) z degraded:true. APK nie spada wtedy do lokalnego
+// „offline gada głupoty”, skoro serwer żyje (zgłoszenie 2026-12-24).
+// Dla dowolnego pytania bez intencji: uczciwie, że asystent chwilowo
+// niedostępny i prośba o ponowienie — też 200, nie błąd sieciowy.
+export const AI_UNAVAILABLE_MESSAGE =
+  'Bot AI jest na ten moment niedostępny. Staramy się przywrócić jego działanie najszybciej, jak to możliwe. Spróbuj ponownie za chwilę.';
 export function degradedDiagnosisChatReply(input, aiError = '') {
+  const lastUser = [...input.history].reverse().find((t) => t.role === 'user')?.text || '';
   if (input.panel) {
-    return { reply: AI_UNAVAILABLE_MESSAGE, action: 'none', question: null, degraded: true };
+    // Jeden jasny komunikat dla użytkownika (Michał 2026-12-27 12:47).
+    // Techniczna przyczyna zostaje w logach serwera, nie w odpowiedzi.
+    return {
+      reply: AI_UNAVAILABLE_MESSAGE,
+      action: 'none', question: null, degraded: true,
+    };
   }
   const fallback = fallbackDiagnosisChatReply(input);
   return { ...fallback, reply: AI_UNAVAILABLE_MESSAGE, degraded: true };
@@ -1621,31 +1722,42 @@ export async function handleDiagnosisChat(input, deps = {}) {
     return { result: fallbackDiagnosisChatReply(input), model: 'mock', provider: 'mock' };
   }
   const runAiText = deps.callAiText || callAiText;
-  // Czat bot na darmowym DeepSeek (Michał 2026-12-27 00:08):
-  // DeepSeek V4.1 Flash odpowiada pierwszy w rozmowie diagnozy
-  // i paneli, w tym w panelu sprzedaży. Działający zapas zostaje:
-  // mocny/lekki Gemini, Groq i Cloudflare przejmują rozmowę przy
-  // limicie albo błędzie DeepSeeka, a bez klucza DeepSeek na
-  // Renderze kolejność jest jak dotąd (sprzedaż: mocny Gemini
-  // strong=true, lekki Gemini, Groq GPT-OSS 120B, mocny
-  // Cloudflare Qwen — słaby Llama 3.1 8B nie pisze już opisu).
+  // Stała kolejność dostawców AI (Michał 2026-12-27 12:47):
+  // nie przestawiamy głównego dostawcy ręcznie przy każdym limicie.
+  // Automatyczny fallback przejmuje rozmowę, a użytkownik widzi
+  // tylko jeden jasny komunikat niedostępności bota AI.
   const salePanel = input.panel === 'sprzedaz';
   if (!assistantFullKnowledge(input)) {
     // Asystenci tylko w PRO: bez pakietu serwer nie woła AI,
     // niezależnie od tego, co wyśle aplikacja.
     return { result: { reply: salePanel
         ? 'Opis auta tworzy agent AI w pakiecie PilnujAuto PRO. Za darmo w panelu sprzedaży masz listę portali i formalności po sprzedaży.'
-        : 'Asystenci AI są tylko w PilnujAuto PRO. W wersji darmowej masz tylko podstawowe dane i podstawę tego panelu oraz darmową instrukcję obsługi i interwały wymian zapisane przy aucie.',
+        : input.panel === 'przed-zakupem'
+          ? 'Cały panel Sprawdź auto przed zakupem jest tylko w PilnujAuto PRO. Ekspertyza ze zdjęć i porównanie ogłoszenia są w PRO + EXPERT.'
+          : 'Asystenci AI są tylko w PilnujAuto PRO. W wersji darmowej masz tylko podstawowe dane i podstawę tego panelu oraz darmową instrukcję obsługi i interwały wymian zapisane przy aucie.',
         action: 'none', question: null },
       model: 'tier', provider: 'tier' };
   }
   input.knowledgeContext = await knowledgeContextForAsync(input);
+  const lastUserText = [...input.history].reverse()
+    .find((t) => t.role === 'user')?.text || '';
+  // Mocny model tylko do dyskusji o zakresie naprawy (i opisu
+  // sprzedaży); zwykła rozmowa diagnozy idzie lekką trasą.
+  const estimateDiscussion = !salePanel &&
+    (/kosztorys/.test(String(input.panel || '')) ||
+     (/zakres|wystarczy|czy trzeba|wybierak/i.test(lastUserText) &&
+      /kosztorys|napraw|wymien/i.test(lastUserText + ' ' + (input.symptom || ''))));
+  const chatTask = salePanel ? 'sale-description'
+    : estimateDiscussion ? 'estimate-discussion' : 'diagnosis-chat';
   try {
     const aiOut = await runAiText(
-      diagnosisChatPrompt(input), salePanel, {
+      diagnosisChatPrompt(input), aiTaskPolicy(chatTask).strong, {
         opts: {
+          task: chatTask, userKey: deps.userKey || '',
           cloudflareModel: salePanel ? CLOUDFLARE_MODEL_STRONG : CLOUDFLARE_MODEL_CHAT,
-          // Sprzedaż: DeepSeek przez Vaaya zwraca na żywo 403 (diagnoza 2026-12-27 12:28), więc opis pisze najpierw Gemini, potem Groq i Cloudflare, DeepSeek ostatni.
+          // Sprzedaż: DeepSeek przez Vaaya zwraca na żywo 403
+          // (diagnoza 2026-12-27 12:28), więc opis pisze najpierw
+          // Gemini, potem Groq i Cloudflare, DeepSeek ostatni.
           providerOrder: salePanel
             ? ['gemini', 'groq', 'cloudflare', 'deepseek']
             : ['deepseek', 'gemini', 'cloudflare', 'groq'],
@@ -1664,8 +1776,12 @@ export async function handleDiagnosisChat(input, deps = {}) {
       ...(aiOut.fallbackFrom ? { fallbackFrom: aiOut.fallbackFrom,
         fallbackError: aiOut.fallbackError || '' } : {}) };
   } catch (e) {
-    const providerErrors = ['deepseek','gemini','groq','cloudflare'].map((name) => e?.[`${name}Error`] ? `${name}:${e[`${name}Error`]}` : '').filter(Boolean).join(' ');
-    const aiError = (providerErrors || String(normalizeAiError(e)?.message || 'ai_error')).replace(/[^a-z0-9_: ]/gi,'').slice(0,120);
+    const providerErrors = ['deepseek', 'gemini', 'groq', 'cloudflare']
+      .map((name) => e?.[`${name}Error`] ? `${name}:${e[`${name}Error`]}` : '')
+      .filter(Boolean).join(' ');
+    const aiError = (providerErrors ||
+      String(normalizeAiError(e)?.message || 'ai_error'))
+      .replace(/[^a-z0-9_: ]/gi, '').slice(0, 120);
     console.error(JSON.stringify({ t: new Date().toISOString(), path: '/v1/diagnosis-chat', aiError, degraded: true }));
     return {
       result: degradedDiagnosisChatReply(input, aiError),
@@ -1832,6 +1948,20 @@ const aiStatus = () => ({
   documentModel: GEMINI_MODEL_STRONG,
 });
 
+// Formularz kontaktowy strony wysyła serwer (Michał 2026-12-27:
+// bez otwierania poczty użytkownika). Sekrety tylko w env Rendera:
+// Gmail API OAuth (HTTPS, darmowy Render) albo hasło aplikacji
+// SMTP (płatny Render, darmowy blokuje porty SMTP). Bez sekretów
+// endpoint uczciwie zwraca 503 zamiast udawać wysyłkę.
+const contactMailer = createContactMailer();
+const contactSeen = new Map(); // skrót treści -> czas, tylko RAM
+export { validateContactPayload, isHoneypotFilled };
+
+// Baza wiedzy z Dysku Google (plan 2026-12-28): konto usługi tylko
+// do odczytu jednego pliku, sprawdzanie zmiany co 15 minut, seed
+// jako fallback. Bez zmiennych env synchronizacja jest wyłączona
+// i serwer działa jak dotąd. Start tylko przy uruchomieniu serwera,
+// nie przy imporcie w testach.
 export const knowledgeDrive = createKnowledgeDriveSync({ knowledgeBase });
 
 export const server = http.createServer(async (req, res) => {
@@ -1860,7 +1990,7 @@ export const server = http.createServer(async (req, res) => {
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'no-referrer',
         'X-Frame-Options': 'DENY',
-        'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+        'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
       });
       return res.end(req.method === 'HEAD' ? undefined : body);
     } catch {
@@ -1874,7 +2004,7 @@ export const server = http.createServer(async (req, res) => {
     res.writeHead(204, { ...CORS_HEADERS, 'Content-Length': '0' });
     return res.end();
   }
-if(req.method==='POST'&&path==='/v1/contact'){const r=await handleContactForm(req);return done(r.status,r.body);}
+
   // Ceny paliw i ładowania (Koszty podróży, Michał 2026-12-25):
   // publiczne obwieszczenia CPN i mediany EIPA, cache w RAM, bez
   // danych klientów. Autoryzacja jak skany (instalacja aplikacji).
@@ -2093,18 +2223,13 @@ if(req.method==='POST'&&path==='/v1/contact'){const r=await handleContactForm(re
       powerKm: Number(params.get('powerKm')) || null,
     };
     const entry = knowledgeBase.find(car);
-    // AutoKarma bez nowej APK: stare APK ignoruje dodatkowe pole,
-    // a serwer zwraca dokładny wariant albo listę wariantów bez
-    // zgadywania skrzyni (6MT manual, 6AT automat).
     let autokarma = null;
     try {
       const result = await fetchAutokarma(car);
       autokarma = result.status === 'matched'
         ? { status: 'matched', variant: result.variant, data: result.data }
         : { status: result.status, variants: result.variants || [] };
-    } catch {
-      autokarma = { status: 'unavailable', variants: [] };
-    }
+    } catch { autokarma = { status: 'unavailable', variants: [] }; }
     return done(200, entry
       ? { found: true, entry, autokarma }
       : { found: false, autokarma });
@@ -2235,9 +2360,60 @@ if(req.method==='POST'&&path==='/v1/contact'){const r=await handleContactForm(re
     }
     return done(404, { error: 'not_found' });
   }
+  // Formularz kontaktowy strony (publiczny, bez tokenu aplikacji):
+  // walidacja, honeypot, limit per IP i globalny, deduplikacja
+  // identycznej treści, wysyłka serwerowa na pilnujauto@gmail.com.
+  // Treść nie trafia do logów ani na dysk.
+  if (req.method === 'POST' && path === '/v1/contact') {
+    type = 'contact';
+    const origin = String(req.headers.origin || '');
+    if (origin) {
+      let originHost = '';
+      try { originHost = new URL(origin).host; } catch { originHost = ''; }
+      if (!originHost || originHost !== String(req.headers.host || ''))
+        return done(403, { error: 'bad_origin', message: 'Formularz działa tylko ze strony PilnujAuto.' });
+    }
+    if (!String(req.headers['content-type'] || '').toLowerCase().startsWith('application/json'))
+      return done(415, { error: 'bad_content_type', message: 'Odśwież stronę i wyślij formularz ponownie.' });
+    if (rateLimited(req, 'contact') || overLimit(hits, 'contact:global', Number(process.env.CONTACT_GLOBAL_RATE_LIMIT_PER_HOUR || 30)))
+      return done(429, { error: 'rate_limited', message: 'Za dużo wiadomości z formularza. Odczekaj chwilę i spróbuj ponownie.' });
+    const chunks = [];
+    for await (const chunk of req) { bytes += chunk.length; if (bytes <= 16384) chunks.push(chunk); }
+    if (bytes > 16384) return done(413, { error: 'too_large', message: 'Wiadomość jest za długa. Skróć ją i wyślij ponownie.' });
+    let payload;
+    try { payload = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+    catch { return done(400, { error: 'bad_json', message: 'Odśwież stronę i wyślij formularz ponownie.' }); }
+    // Honeypot: bot wypełnia ukryte pole — udajemy sukces, nic nie wysyłamy.
+    if (isHoneypotFilled(payload))
+      return done(200, { ok: true, message: 'Wiadomość wysłana. Dziękujemy!' });
+    const checked = validateContactPayload(payload);
+    if (!checked.ok)
+      return done(400, { error: checked.error, message: checked.message, field: checked.field || null });
+    const dedupeKey = crypto.createHash('sha256')
+      .update(`${checked.value.email}\n${checked.value.category}\n${checked.value.message}`).digest('hex');
+    const now = Date.now();
+    for (const [key, at] of contactSeen) if (now - at > 600_000) contactSeen.delete(key);
+    if (contactSeen.has(dedupeKey))
+      return done(429, { error: 'duplicate', message: 'Ta wiadomość już do nas trafiła. Nie musisz wysyłać jej drugi raz.' });
+    if (!contactMailer.configured)
+      return done(503, { error: 'contact_mail_not_configured',
+        message: 'Formularz chwilowo nie wysyła wiadomości. Napisz do nas na Facebooku PilnujAuto.' });
+    try {
+      await contactMailer.send(checked.value);
+    } catch (e) {
+      console.error(JSON.stringify({ t: new Date().toISOString(), path, contactError: String(e?.code || 'contact_send_failed') }));
+      return done(502, { error: 'contact_send_failed',
+        message: 'Nie udało się wysłać wiadomości. Spróbuj ponownie za chwilę albo napisz na Facebooku PilnujAuto.' });
+    }
+    contactSeen.set(dedupeKey, now);
+    return done(200, { ok: true, transport: contactMailer.transport,
+      message: checked.value.email
+        ? 'Wiadomość wysłana. Dziękujemy — odpowiemy na podany e-mail.'
+        : 'Wiadomość wysłana. Dziękujemy!' });
+  }
   if (req.method === 'GET' && path === '/health') {
     return done(200, { ok: true, service: 'pilnujauto-scan', storage: 'none', consentVersion: CONSENT_VERSION,
-      tokenRequired: false, contactMailConfigured: Boolean(process.env.BREVO_API_KEY), installScan: true, vinDecode: true, partsAssistant: true, partsWebSearch: true, diagnosisChat: true, estimateText: true, fuelPrices: true, germanFuelPrices: tankerkoenigConfigured(), routePlanner: true, tomtomConfigured: tomtomConfigured(), googleWorkshops: true, googleWorkshopMap: true, workshopContact: true, googlePlacesConfigured: googlePlacesConfigured(), knowledgeBase: true, autokarma: autokarmaStatus(), knowledgeDrive: knowledgeDrive.status(), panelKnowledge: true, assistantKnowledgeTiers: true, proGuides: true, engineGuides: true, authorAuth: true, ...aiStatus() });
+      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, partsWebSearch: true, diagnosisChat: true, estimateText: true, fuelPrices: true, germanFuelPrices: tankerkoenigConfigured(), routePlanner: true, tomtomConfigured: tomtomConfigured(), googleWorkshops: true, googleWorkshopMap: true, workshopContact: true, googlePlacesConfigured: googlePlacesConfigured(), knowledgeBase: true, autokarma: autokarmaStatus(), knowledgeDrive: knowledgeDrive.status(), panelKnowledge: true, assistantKnowledgeTiers: true, proGuides: true, engineGuides: true, authorAuth: true, contactForm: true, contactMailConfigured: contactMailer.configured, contactMailTransport: contactMailer.transport, aiSaving: true, aiUsage: aiUsageSummary(), ...aiStatus() });
   }
   // Diagnostyka tokenu bez zdjęcia: APK sprawdza, czy wpisany token
   // zgadza się z APP_TOKEN na Renderze i czy klucz Gemini jest ustawiony.
@@ -2256,6 +2432,14 @@ if(req.method==='POST'&&path==='/v1/contact'){const r=await handleContactForm(re
     return done(200, { ok: true, tokenOk: true, ...aiStatus(), ...ai });
   }
 
+  // Licznik zużycia AI (Michał 2026-12-31): agregaty i ostatnie
+  // wpisy z RAM, bez VIN, tablic i danych osobowych.
+  if (req.method === 'GET' && path === '/v1/ai-usage') {
+    const denied = authError(req, 'read');
+    if (denied) return done(denied.status, { error: denied.error });
+    return done(200, { ok: true, usage: aiUsageSummary(),
+      recent: aiUsageRecent(50) });
+  }
   if (req.method === 'POST' && path === '/v1/vin') {
     const denied = authError(req, 'ai');
     if (denied) return done(denied.status, { error: denied.error });
@@ -2273,9 +2457,12 @@ if(req.method==='POST'&&path==='/v1/contact'){const r=await handleContactForm(re
       model: String(payload.model || '').trim().slice(0, 60),
     };
     try {
-      const { result: raw, model, provider } = MOCK
-        ? { result: { make: null, model: null, year: null, engineVariants: [], uncertain: ['make', 'model', 'year'] }, model: 'mock', provider: 'mock' }
-        : await callAiText(vinPrompt(vin, known));
+      const testMode = MOCK || aiTestModeRequested(req);
+      if (testMode) recordAiUsage({ task: 'vin', provider: 'mock', result: 'test-mode' });
+      const { result: raw, model, provider } = testMode
+        ? { result: mockResultFor('vin'), model: 'mock', provider: 'mock' }
+        : await callAiText(vinPrompt(vin, known), false,
+            { opts: { task: 'vin', userKey: installKey(req, 'vin') } });
       return done(200, { ok: true, result: validateVinResult(raw, vin, known), stored: false, model, provider });
     } catch (e) {
       const aiError = String(e?.message || 'ai_error').replace(/[^a-z0-9_]/gi, '').slice(0, 40);
@@ -2325,14 +2512,24 @@ if(req.method==='POST'&&path==='/v1/contact'){const r=await handleContactForm(re
           question: 'Odblokuj PilnujAuto PRO, żeby asystent dobrał część po objawach.',
           questionOptions: [] }) });
     }
+    if (isBodyConstructionQuestion(input.query)) {
+      return done(200, { ok: true, stored: false, model: 'rule', provider: 'rule',
+        result: { ...validatePartsResult({ partName: null, uncertain: false,
+          interpretation: bodyConstructionAnswer(input.query),
+          whyThisPart: 'To pytanie o konstrukcję nadwozia, nie dobór części, więc nie pokazuję werdyktu produktu ani fraz sklepowych.',
+          question: null, questionOptions: [] }),
+          substitutes: [], webSearch: { status: 'no_results', queries: [], message: 'Pytanie o konstrukcję nadwozia — bez doboru części.' } } });
+    }
     try {
-      const knowledgeContext = MOCK ? knowledgeContextFor(input)
+      const testMode = MOCK || aiTestModeRequested(req);
+      const knowledgeContext = testMode ? knowledgeContextFor(input)
         : await knowledgeContextForAsync(input);
-      const { result: raw, model, provider } = MOCK
-        ? { result: { partName: null, interpretation: 'Tryb testowy MOCK_AI.', whyThisPart: '',
-            companionParts: [], fitWarnings: [], checkBeforeBuy: [], avoid: [],
-            question: null, questionOptions: [], uncertain: true }, model: 'mock', provider: 'mock' }
-        : await callAiText(partsPrompt({ ...input, knowledgeContext }), true);
+      if (testMode) recordAiUsage({ task: 'parts', provider: 'mock', result: 'test-mode' });
+      const { result: raw, model, provider } = testMode
+        ? { result: mockResultFor('parts'), model: 'mock', provider: 'mock' }
+        : await callAiText(partsPrompt({ ...input, knowledgeContext }),
+            aiTaskPolicy('parts').strong,
+            { opts: { task: 'parts', userKey: installKey(req, 'parts') } });
       const validated = validatePartsResult(raw);
       // Zamienniki z prawdziwego wyszukiwania internetowego, nie z modelu
       // językowego (Michał 2026-12-27 11:51). VIN nie trafia do zapytań.
@@ -2379,7 +2576,10 @@ if(req.method==='POST'&&path==='/v1/contact'){const r=await handleContactForm(re
           summary: 'Kosztorys naprawy robi moduł EXPERT w pakiecie PRO + EXPERT (19,99 zł/mies.).' } });
     }
     try {
-      const { result, model, provider } = await handleEstimateText(input, { mock: MOCK });
+      const testMode = MOCK || aiTestModeRequested(req);
+      if (testMode) recordAiUsage({ task: 'estimate-text', provider: 'mock', result: 'test-mode' });
+      const { result, model, provider } = await handleEstimateText(input,
+        { mock: testMode, userKey: installKey(req, 'estimate-text') });
       return done(200, { ok: true, result, stored: false, model, provider });
     } catch (e) {
       const aiError = String(e?.message || 'ai_error').replace(/[^a-z0-9_]/gi, '').slice(0, 40);
@@ -2408,8 +2608,11 @@ if(req.method==='POST'&&path==='/v1/contact'){const r=await handleContactForm(re
     // Nigdy 502: przy padniętym AI handleDiagnosisChat zwraca
     // deterministyczną odpowiedź degraded, żeby APK nie spadała
     // do fallbacku offline, gdy serwer żyje.
+    const testMode = MOCK || aiTestModeRequested(req);
+    if (testMode) recordAiUsage({ task: 'diagnosis-chat', provider: 'mock', result: 'test-mode' });
     const { result, model, provider, degraded, aiError, fallbackFrom, fallbackError } =
-      await handleDiagnosisChat(input);
+      await handleDiagnosisChat(input,
+        { mock: testMode, userKey: installKey(req, 'diagnosis-chat') });
     return done(200, { ok: true, result, stored: false, model, provider,
       ...(degraded ? { degraded: true, aiError } : {}),
       ...(fallbackFrom ? { fallbackFrom, fallbackError: fallbackError || '' } : {}) });
@@ -2441,6 +2644,17 @@ if(req.method==='POST'&&path==='/v1/contact'){const r=await handleContactForm(re
     return done(400, { error: 'consent_required', consentVersion: CONSENT_VERSION,
       message: 'Brak zgody na jednorazowe przetworzenie zdjęcia. Zdjęcie nie jest przechowywane.' });
   }
+  // Cały panel zakupu jest PRO, ekspertyza ze zdjęć PRO + EXPERT
+  // (Michał 2026-12-28 07:40): serwer nie woła AI bez pakietu,
+  // także gdy aplikacja wyśle żądanie z pominięciem paywalla.
+  const scanPro = payload.proUnlocked === true || payload.expertUnlocked === true;
+  const scanContextRaw = String(payload.context || '');
+  if ((type === 'purchase-document' || (type === 'registration' && scanContextRaw === 'Panel zakupu PRO')) && !scanPro) {
+    return done(403, { error: 'pro_required', message: 'Panel Sprawdź auto przed zakupem jest tylko w PilnujAuto PRO.' });
+  }
+  if (type === 'element-state' && scanContextRaw.startsWith('Element oględzin przed zakupem') && payload.expertUnlocked !== true) {
+    return done(403, { error: 'expert_required', message: 'Ekspertyza ze zdjęć przed zakupem jest tylko w pakiecie PRO + EXPERT.' });
+  }
   const mimeType = String(payload.mimeType || 'image/jpeg');
   if (!['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(mimeType)) {
     return done(400, { error: 'bad_mime' });
@@ -2454,11 +2668,14 @@ if(req.method==='POST'&&path==='/v1/contact'){const r=await handleContactForm(re
   if (imageBase64.length < 100) return done(400, { error: 'no_image' });
 
   try {
-    const { result: raw, model, provider, fallbackFrom, fallbackError } = MOCK
-      ? { result: { uncertain: [], notes: ['Tryb testowy MOCK_AI — brak prawdziwego odczytu.'] },
+    const testMode = MOCK || aiTestModeRequested(req);
+    if (testMode) recordAiUsage({ task: `scan:${type}`, provider: 'mock', result: 'test-mode' });
+    const { result: raw, model, provider, fallbackFrom, fallbackError } = testMode
+      ? { result: mockResultFor('scan'),
           model: primaryProvider() === 'gemini' ? modelFor(type) : cloudflareModelFor(type),
-          provider: primaryProvider() }
-      : await callAi(type, mimeType, imageBase64, scanContext);
+          provider: 'mock' }
+      : await callAi(type, mimeType, imageBase64, scanContext,
+          { userKey: installKey(req, 'scan') });
     const result = validateResult(type, raw);
     return done(200, { ok: true, type, result, stored: false, model, provider,
       ...(fallbackFrom ? { fallbackFrom, fallbackError } : {}) });
@@ -2487,5 +2704,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (!MOCK && geminiConfigured() && !cloudflareConfigured()) console.error('Gemini bez zapasu Cloudflare — przy limicie Gemini skany spadną na offline OCR.');
   if (!APP_TOKEN) console.error('BRAK APP_TOKEN — endpoint bez tokenu, tylko do testów lokalnych.');
   knowledgeDrive.start();
-server.listen(PORT, () => console.log(`pilnujauto-scan listening on ${PORT}, storage=none`));
+  server.listen(PORT, () => console.log(`pilnujauto-scan listening on ${PORT}, storage=none`));
 }
