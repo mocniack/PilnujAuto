@@ -3,63 +3,114 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PilnujAuto — kompleksowa obsługa auta w jednej aplikacji</title>
-<meta name="description" content="PilnujAuto przypomina o terminach auta i prowadzi krok po kroku przez ubezpieczenia, mechanikę, blacharkę i zgłaszanie szkód komunikacyjnych.">
-<meta property="og:title" content="PilnujAuto. Kompleksowa obsługa auta w jednej aplikacji.">
-<meta property="og:description" content="Terminy, polisa OC/AC, mechanika, blacharka i zgłaszanie szkód — w jednej aplikacji.">
+<title>PilnujAuto — Twoje auto pod kontrolą</title>
+<meta name="description" content="PilnujAuto przypomina o terminach auta: badanie techniczne SKP, polisa OC, olej, rozrząd. Skaner zdjęć, Agent AI, części, warsztat i kosztorys w jednej aplikacji.">
+<link rel="canonical" href="https://pilnujauto.eu/">
+<meta property="og:title" content="PilnujAuto — Twoje auto pod kontrolą">
+<meta property="og:description" content="Terminy SKP i OC, olej i rozrząd, Skaner zdjęć, Agent AI, części i warsztat — w jednej aplikacji.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://pilnujauto.eu/">
+<meta property="og:image" content="https://pilnujauto.eu/assets/ikona.png">
 <link rel="icon" type="image/png" href="assets/ikona.png?v=20261226">
-<meta name="theme-color" content="#132c5b">
-<meta property="og:image" content="assets/ikona.png?v=20261226">
+<meta name="theme-color" content="#050505">
 <style>
-:root{--navy:#132c5b;--navy-dark:#0d2147;--orange:#e87010;--orange-dark:#c95d08;--bg:#f7f9fc;--card:#fff;--text:#132c5b;--muted:#52627d;--line:#dbe3ef;--soft:#eef3fa}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
-.wrap{max-width:1040px;margin:0 auto;padding:24px}
-header{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:8px 0 20px;border-bottom:3px solid var(--orange)}
-header .logo{display:block;width:min(300px,68vw);height:auto}
-.slogan{font-weight:700;color:var(--muted);text-align:right}
-.hero{position:relative;overflow:hidden;margin-top:28px;padding:48px 42px 38px;background:var(--card);border:1px solid var(--line);border-radius:26px;box-shadow:0 18px 45px rgba(19,44,91,.10)}
-.hero:before{content:"";position:absolute;width:360px;height:360px;right:-150px;top:-235px;border:34px solid rgba(232,112,16,.16);border-bottom-color:transparent;border-left-color:transparent;border-radius:50%;transform:rotate(-18deg)}
-.hero>*{position:relative}.hero h1{font-size:clamp(34px,6vw,58px);line-height:1.06;margin:0 0 16px;letter-spacing:-.025em}
-.hero h1 span{color:var(--orange)}.hero p{font-size:20px;color:var(--muted);max-width:760px}
-.cta{display:inline-block;background:var(--orange);color:#fff;font-weight:800;padding:14px 22px;border-radius:14px;text-decoration:none;margin:12px 12px 0 0;box-shadow:0 8px 20px rgba(232,112,16,.25)}
-.cta:hover{background:var(--orange-dark)}.cta.alt{background:#fff;color:var(--navy);border:2px solid var(--navy);box-shadow:none}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:32px 0}
-.card{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--orange);border-radius:18px;padding:20px;box-shadow:0 8px 24px rgba(19,44,91,.06)}
-.card h2{margin:0 0 8px;font-size:20px}.card p{margin:0;color:var(--muted)}
-.badge{display:inline-block;background:var(--soft);color:var(--navy);font-weight:800;border-radius:999px;padding:7px 12px}
-section{margin:44px 0}h2.big{font-size:32px;margin-bottom:14px}h2.big:after{content:"";display:block;width:64px;height:5px;margin-top:8px;border-radius:99px;background:var(--orange)}
-ul{color:var(--muted)}li{margin:7px 0}li::marker{color:var(--orange)}
-footer{margin:48px calc(50% - 50vw) -24px;padding:34px max(24px,calc(50vw - 496px));background:var(--navy-dark);color:#dbe5f5}
-footer .logo{display:block;width:min(280px,72vw);height:auto;margin-bottom:14px}footer a{color:#ffb27a}
-a{color:var(--orange-dark);font-weight:700}
-form{display:grid;gap:12px;max-width:640px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 8px 24px rgba(19,44,91,.06)}
-label{font-weight:800}input,select,textarea{width:100%;margin-top:6px;padding:12px;border-radius:12px;border:1px solid #b9c6da;background:#fff;color:var(--text);font:inherit}
-input:focus,select:focus,textarea:focus{outline:3px solid rgba(232,112,16,.28);border-color:var(--orange)}
-button.cta{border:0;cursor:pointer;font:inherit;justify-self:start}.hint{color:var(--muted);font-size:14px}
-@media(max-width:640px){.wrap{padding:18px}header{align-items:flex-start;flex-direction:column}.slogan{text-align:left}.hero{padding:34px 24px 30px}.cta{display:block;text-align:center;margin-right:0}form{padding:18px}}
+:root{--bg:#050505;--panel:#12141a;--panel2:#191c24;--text:#f5f5f7;--muted:#b8bcc7;--orange:#ff7a00;--orange2:#f97316;--gold:#d4af37;--gold-soft:rgba(212,175,55,.55);--line:rgba(212,175,55,.35);--ok:#4ade80;--err:#f87171}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 85% -10%,rgba(255,122,0,.16),transparent 60%),var(--bg);color:var(--text);line-height:1.55}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 20px 0}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:6px 0 18px}
+.logo-frame{display:inline-block;background:#000;border:1.5px solid var(--gold);border-radius:22px;padding:10px 22px;box-shadow:0 0 18px rgba(212,175,55,.28)}
+.logo-frame img{display:block;width:min(260px,62vw);height:auto}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav a{color:var(--text);text-decoration:none;font-weight:700;padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
+nav a:hover{border-color:var(--orange);color:#ffb27a}
+.hero{margin-top:10px;padding:42px 38px 34px;background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--gold-soft);border-radius:28px;box-shadow:0 18px 45px rgba(0,0,0,.55)}
+.hero h1{font-size:clamp(34px,6vw,56px);line-height:1.06;margin:0 0 14px;letter-spacing:-.02em}
+.hero h1 span{color:var(--orange)}
+.hero p.lead{font-size:20px;color:var(--muted);max-width:760px;margin:0 0 8px}
+.car{margin:26px auto 6px;max-width:640px;border:1px solid var(--gold-soft);border-radius:24px;background:radial-gradient(420px 200px at 50% 30%,#23262f,#0a0a0d 75%);padding:18px 12px 8px}
+.car svg{display:block;width:100%;height:auto}
+.cta{display:inline-block;background:var(--orange);color:#111;font-weight:800;padding:15px 24px;border-radius:999px;text-decoration:none;margin:14px 12px 0 0;box-shadow:0 8px 24px rgba(255,122,0,.35)}
+.cta:hover{background:#ff8f26}
+.cta.alt{background:transparent;color:var(--text);border:1.5px solid var(--gold-soft);box-shadow:none}
+.cta.alt:hover{border-color:var(--orange);color:#ffb27a}
+.badge{display:inline-block;background:rgba(255,122,0,.14);border:1px solid rgba(255,122,0,.5);color:#ffb27a;font-weight:700;border-radius:999px;padding:7px 14px;margin-top:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:30px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px}
+.card h2{margin:0 0 8px;font-size:20px}
+.card h2 .dot{color:var(--orange)}
+.card p{margin:0;color:var(--muted)}
+section{margin:44px 0}
+h2.big{font-size:32px;margin:0 0 14px}
+h2.big:after{content:"";display:block;width:64px;height:5px;margin-top:8px;border-radius:99px;background:var(--orange)}
+ul{color:var(--muted);padding-left:22px}li{margin:7px 0}li::marker{color:var(--orange)}
+p{color:var(--muted)}strong{color:var(--text)}
+a{color:#ffb27a;font-weight:700}
+details{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin:10px 0}
+summary{cursor:pointer;font-weight:800;color:var(--text)}
+details p{margin:10px 0 4px}
+.pakiety{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.pakiet{background:var(--panel);border:1px solid var(--gold-soft);border-radius:22px;padding:22px}
+.pakiet .cena{font-size:34px;font-weight:800;color:var(--orange)}
+.pakiet h3{margin:0 0 4px;font-size:22px;letter-spacing:.04em}
+form{display:grid;gap:12px;max-width:640px;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:22px}
+label{font-weight:800;color:var(--text)}
+input,select,textarea{width:100%;margin-top:6px;padding:12px;border-radius:14px;border:1px solid #343845;background:#0b0c10;color:var(--text);font:inherit}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(255,122,0,.35);border-color:var(--orange)}
+button.cta{border:0;cursor:pointer;font:inherit;justify-self:start}
+button.cta[disabled]{opacity:.65;cursor:wait}
+.hint{color:var(--muted);font-size:14px}.hint.ok{color:var(--ok);font-weight:800}.hint.err{color:var(--err);font-weight:800}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+footer{margin:48px calc(50% - 50vw) 0;padding:34px max(24px,calc(50vw - 496px)) 90px;background:#000;border-top:1px solid var(--line);color:var(--muted)}
+footer .logo-frame{padding:8px 18px}footer .logo-frame img{width:min(220px,60vw)}
+.bottombar{position:fixed;left:0;right:0;bottom:0;background:rgba(5,5,5,.94);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:10}
+.bottombar a{color:var(--muted);text-decoration:none;font-weight:700;font-size:13px;text-align:center;padding:4px 6px}
+.bottombar a b{display:block;font-size:18px;line-height:1.2}
+.bottombar a.agent{color:var(--orange)}
+@media(max-width:640px){.wrap{padding:14px 14px 0}.hero{padding:30px 20px 26px}.cta{display:block;text-align:center;margin-right:0}form{padding:18px}nav a{padding:8px 11px;font-size:14px}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<header><a href="./" aria-label="PilnujAuto — strona główna"><img class="logo" src="assets/logo.png?v=20261226" alt="PilnujAuto"></a><div class="slogan">Prostota to nasza renoma</div></header>
+<header>
+<a href="./" aria-label="PilnujAuto — strona główna"><span class="logo-frame"><img src="assets/logo-jasne.png?v=20261226" alt="PilnujAuto"></span></a>
+<nav aria-label="Sekcje strony">
+<a href="#terminy">Terminy</a>
+<a href="#agent-ai">Agent AI</a>
+<a href="#czesci">Części</a>
+<a href="#warsztat">Warsztat</a>
+<a href="#kontakt">Kontakt</a>
+</nav>
+</header>
 
 <div class="hero">
-<h1>Brak czasu? <span>Auto ogarnięte.</span></h1>
-<p>PilnujAuto przypomina o najważniejszych terminach pojazdu i prowadzi Cię krok po kroku — zarówno pod kątem ubezpieczeń, jak i mechaniki oraz blacharki, a także zgłaszania szkód komunikacyjnych.</p>
-<a class="cta alt" href="https://drive.google.com/uc?id=1Hm4JbNzNsAwsNFmeijH1ocSu6fWDWsHL&export=download">Pobierz APK bezpośrednio (11.8)</a> <a class="cta" href="https://appdistribution.firebase.dev/i/7b520230dea6f1de">Pobierz przez Firebase (11.8)</a>
+<h1>Twoje auto <span>pod kontrolą.</span></h1>
+<p class="lead">PilnujAuto przypomina o terminach auta — badaniu technicznym SKP, polisie OC, wymianie oleju i rozrządzie — i prowadzi Cię krok po kroku przez obsługę, części i warsztat. Prostota to nasza renoma. Ułatwiamy, nie komplikujemy.</p>
+<div class="car" aria-hidden="true">
+<svg viewBox="0 0 640 240" role="img" aria-label="Auto pod płachtą PilnujAuto">
+<defs><linearGradient id="cover" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3e49"/><stop offset=".55" stop-color="#1b1e26"/><stop offset="1" stop-color="#0c0d11"/></linearGradient></defs>
+<ellipse cx="320" cy="212" rx="270" ry="16" fill="#000" opacity=".65"/>
+<path d="M52 196 C58 150 92 132 150 122 C196 78 252 52 330 52 C414 52 468 84 512 120 C560 130 592 152 590 196 L566 196 A44 44 0 0 0 478 196 L196 196 A44 44 0 0 0 108 196 Z" fill="url(#cover)" stroke="rgba(212,175,55,.5)" stroke-width="1.5"/>
+<path d="M150 122 C196 78 252 52 330 52 C414 52 468 84 512 120" fill="none" stroke="rgba(255,122,0,.45)" stroke-width="2"/>
+<circle cx="152" cy="196" r="30" fill="#08090c" stroke="#2c303c" stroke-width="3"/>
+<circle cx="522" cy="196" r="30" fill="#08090c" stroke="#2c303c" stroke-width="3"/>
+<text x="336" y="150" text-anchor="middle" font-family="system-ui,sans-serif" font-size="34" font-weight="800" fill="#e8e8ec">Pilnuj<tspan fill="#ff7a00">Auto</tspan></text>
+</svg>
+</div>
+<a class="cta" href="https://drive.google.com/uc?id=1Hm4JbNzNsAwsNFmeijH1ocSu6fWDWsHL&amp;export=download">Pobierz APK bezpośrednio (11.8)</a>
+<a class="cta alt" href="https://appdistribution.firebase.dev/i/7b520230dea6f1de">Pobierz przez Firebase (11.8)</a>
+<a class="cta alt" href="instrukcja-obslugi-apk.pdf">Instrukcja obsługi aplikacji (PDF)</a>
 <a class="cta alt" href="#jak-dziala">Zobacz, jak działa</a>
-<a class="cta alt" href="#kontakt">Formularz kontaktowy</a> <a class="cta alt" href="instrukcja-obslugi-apk.pdf">Instrukcja obsługi aplikacji (PDF)</a>
-<p class="badge">Aplikacja jest w fazie testów z pierwszymi użytkownikami.</p>
+<a class="cta alt" href="#kontakt">Formularz kontaktowy</a>
+<p><span class="badge">Testy nadal trwają i aktualizujemy wersje po zgłoszeniach jej użytkowników na bieżąco.</span></p>
 </div>
 
-<div class="grid">
-<div class="card"><h2>Terminy pod kontrolą</h2><p>Badanie techniczne SKP, polisa OC/AC, olej i filtry, rozrząd, pasek osprzętu i obsługa sezonowa — z przypomnieniami, zanim coś minie.</p></div>
-<div class="card"><h2>Ubezpieczenia</h2><p>Umowa polisy OC/AC w aplikacji, analiza warunków osobno dla OC i AC, pojazd zastępczy, udział własny i franczyza — oraz wykup polisy przez porównywarki.</p></div>
-<div class="card"><h2>Mechanika</h2><p>Instrukcje wymiany i napraw krok po kroku, części dobierane po numerze OEM i zgłoszenie do warsztatu z gotowym opisem usterki.</p></div>
-<div class="card"><h2>Blacharka i antykorozja</h2><p>Zdjęcia progów, błotników i podwozia, ocena korozji, kod lakieru z tabliczki i wycena naprawy blacharsko-lakierniczej.</p></div>
-<div class="card"><h2>Zgłaszanie szkód</h2><p>Stłuczka albo awaria: zdjęcia uszkodzeń, skan polisy sprawcy, oświadczenie i zgłoszenie szkody do właściwego towarzystwa.</p></div>
-<div class="card"><h2>Asystent głosowy AI</h2><p>Zapytaj głosem, co jest najpilniejsze w Twoim aucie, albo zgłoś usterkę opisem objawu — aplikacja przygotuje zgłoszenie do warsztatu.</p></div>
+<div class="grid" id="terminy">
+<div class="card"><h2><span class="dot">●</span> Terminy pod kontrolą</h2><p>Badanie techniczne SKP, polisa OC/AC, olej i filtry, rozrząd, pasek osprzętu i obsługa sezonowa — z przypomnieniami, zanim coś minie.</p></div>
+<div class="card"><h2><span class="dot">●</span> Skaner zdjęć</h2><p>Dodaj naklejki i faktury — skaner rozpozna je wszystkie, wykryje ostatnie naprawy i ustawi terminy. Odczyt zawsze trafia do Twojego potwierdzenia, nigdy nie zapisuje się sam.</p></div>
+<div class="card" id="agent-ai"><h2><span class="dot">●</span> Agent AI</h2><p>Zapytaj głosem, co jest najpilniejsze w Twoim aucie, albo opisz objaw usterki — aplikacja pomoże przygotować zgłoszenie do warsztatu.</p></div>
+<div class="card" id="czesci"><h2><span class="dot">●</span> Części</h2><p>Części dobierane do Twojego auta i silnika, z numerem OE, gdy da się go potwierdzić w katalogu po VIN. Bez zgadywania.</p></div>
+<div class="card" id="warsztat"><h2><span class="dot">●</span> Warsztat</h2><p>Znajdź najbliższy warsztat, ASO, stację kontroli pojazdów albo wulkanizację i zgłoś naprawę z gotowym opisem usterki.</p></div>
+<div class="card"><h2><span class="dot">●</span> Kosztorys EXPERT</h2><p>Orientacyjny kosztorys naprawy ze zdjęć uszkodzeń: operacje, części i robocizna w widełkach netto i brutto, do pobrania jako PDF.</p></div>
 </div>
 
 <section id="jak-dziala">
@@ -70,14 +121,39 @@ button.cta{border:0;cursor:pointer;font:inherit;justify-self:start}.hint{color:v
 <li>Naklejki serwisowe, licznik i polisę odczytuje ze zdjęcia; przy wątpliwościach prosi o ręczne wpisanie, nigdy nie zgaduje.</li>
 <li>Dane auta i dokumenty zostają na Twoim telefonie. Serwer odczytu zdjęć nie przechowuje polis ani dokumentów klientów.</li>
 </ul>
+<details>
+<summary>Ubezpieczenia, blacharka i zgłaszanie szkód</summary>
+<p>Umowa polisy OC/AC w aplikacji z analizą warunków osobno dla OC i AC. Zdjęcia progów, błotników i podwozia z oceną korozji i kodem lakieru z tabliczki. Przy stłuczce aplikacja prowadzi przez zdjęcia uszkodzeń, skan polisy sprawcy, oświadczenie i zgłoszenie szkody, w tym przygotowanie do oficjalnej ścieżki mStłuczka w mObywatelu.</p>
+</details>
+<details>
+<summary>Sprawdzenie auta przed zakupem i sprzedaż</summary>
+<p>Po wpisaniu VIN aplikacja pokazuje dane auta i jego największe bolączki, a oględziny na modelu auta pomagają ocenić stan przed zakupem. Przy sprzedaży przygotujesz szkic ogłoszenia na podstawie danych zapisanych przy aucie.</p>
+</details>
+</section>
+
+<section id="pakiety">
+<h2 class="big">Pakiety</h2>
+<div class="pakiety">
+<div class="pakiet">
+<h3>PRO</h3>
+<div class="cena">9,99 zł<span style="font-size:16px;color:var(--muted)"> / miesiąc</span></div>
+<p>Pełne terminy i przypomnienia, Skaner zdjęć, Agent AI, części, warsztat oraz panel sprawdzenia auta przed zakupem.</p>
+</div>
+<div class="pakiet">
+<h3>EXPERT</h3>
+<div class="cena">19,99 zł<span style="font-size:16px;color:var(--muted)"> / miesiąc</span></div>
+<p>Wszystko z pakietu PRO, a do tego ekspertyza ze zdjęć, kosztorys naprawy i porównanie ogłoszenia ze stanem faktycznym auta.</p>
+</div>
+</div>
+<p class="hint">Ceny pakietów obowiązują po zakończeniu testów. Wersja testowa jest bezpłatna.</p>
 </section>
 
 <section id="kontakt">
 <h2 class="big">Formularz kontaktowy</h2>
-<p>Masz pytanie, opinię albo znalazłeś błąd? Wypełnij formularz — wiadomość wyślemy z serwera PilnujAuto, poczta się nie otworzy.</p>
-<form id="kontakt-form">
-<label>Imię (opcjonalnie)<input name="imie" autocomplete="name" placeholder="Np. Jan"></label>
-<label>Twój e-mail do odpowiedzi (opcjonalnie)<input name="email" type="email" autocomplete="email" placeholder="Np. jan.kowalski@poczta.pl"></label>
+<p>Masz pytanie, opinię albo znalazłeś błąd? Wypełnij formularz i naciśnij „Wyślij wiadomość” — wiadomość wyśle nasza strona prosto na oficjalny adres <a href="mailto:pilnujauto@gmail.com">pilnujauto@gmail.com</a>. Twoja poczta się nie otworzy. Możesz też napisać do nas na <a href="https://www.facebook.com/profile.php?id=61597580201778" rel="noopener">Facebooku PilnujAuto</a>.</p>
+<form id="kontakt-form" novalidate>
+<label>Imię (opcjonalnie)<input name="imie" autocomplete="name" maxlength="80" placeholder="Np. Jan"></label>
+<label>Twój e-mail do odpowiedzi (opcjonalnie)<input name="email" type="email" autocomplete="email" maxlength="254" placeholder="Np. jan.kowalski@poczta.pl"></label>
 <label>Rodzaj wiadomości
 <select name="rodzaj">
 <option>Kontakt / pytanie</option>
@@ -86,44 +162,86 @@ button.cta{border:0;cursor:pointer;font:inherit;justify-self:start}.hint{color:v
 <option>Pomysł na funkcję</option>
 <option>Testy aplikacji</option>
 </select></label>
-<label>Wiadomość<textarea name="wiadomosc" rows="6" required minlength="5" placeholder="Napisz, o co chodzi. Przy błędzie podaj ekran i co poszło nie tak. Nie wpisuj numeru VIN ani danych polisy, jeśli nie są potrzebne."></textarea></label>
-<p class="hint">Wiadomość trafia na pilnujauto@gmail.com. Jeśli podasz e-mail, odpowiemy na ten adres.</p>
-<input type="text" name="firma" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0"><button class="cta" type="submit">Wyślij wiadomość</button>
-<p class="hint" id="kontakt-status" role="status"></p>
+<label>Wiadomość<textarea name="wiadomosc" rows="6" required minlength="5" maxlength="4000" placeholder="Napisz, o co chodzi. Przy błędzie podaj ekran i co poszło nie tak. Nie wpisuj numeru VIN ani danych polisy, jeśli nie są potrzebne."></textarea></label>
+<label class="hp" aria-hidden="true">Firma<input name="firma" tabindex="-1" autocomplete="off"></label>
+<p class="hint" id="kontakt-status" role="status" aria-live="polite"></p>
+<button class="cta" type="submit" id="kontakt-wyslij">Wyślij wiadomość</button>
 </form>
 <script>
-document.getElementById('kontakt-form').addEventListener('submit', async function(e) {
-  e.preventDefault();
-  var f = new FormData(e.target);
-  var rodzaj = String(f.get('rodzaj') || 'Kontakt / pytanie');
-var payload={imie:String(f.get('imie')||'').trim(),email:String(f.get('email')||'').trim(),rodzaj:rodzaj,wiadomosc:String(f.get('wiadomosc')||'').trim(),firma:String(f.get('firma')||'')};var status=document.getElementById('kontakt-status');var btn=e.target.querySelector('button[type="submit"]');
-// Wysyłka serwerowa przez /v1/contact (Brevo po stronie serwera).
- 
- 
- 
- 
- 
- 
-status.textContent='Wysyłam wiadomość...';btn.disabled=true;
-try{var r=await fetch('/v1/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)throw new Error('send');status.textContent='Dziękujemy! Wiadomość została wysłana.';e.target.reset();}catch(err){status.textContent='Nie udało się wysłać. Spróbuj ponownie lub napisz na pilnujauto@gmail.com.';}btn.disabled=false;
-});
+(function () {
+  var form = document.getElementById('kontakt-form');
+  var status = document.getElementById('kontakt-status');
+  var button = document.getElementById('kontakt-wyslij');
+  var startedAt = Date.now();
+  function pokaz(tekst, klasa) {
+    status.textContent = tekst;
+    status.className = 'hint' + (klasa ? ' ' + klasa : '');
+  }
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (button.disabled) return;
+    var f = new FormData(form);
+    var wiadomosc = String(f.get('wiadomosc') || '').trim();
+    var email = String(f.get('email') || '').trim();
+    if (wiadomosc.length < 5) { pokaz('Napisz wiadomość — co najmniej kilka słów, żebyśmy wiedzieli, o co chodzi.', 'err'); return; }
+    if (email && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(email)) { pokaz('Podany e-mail do odpowiedzi wygląda na nieprawidłowy. Popraw go albo zostaw pole puste.', 'err'); return; }
+    button.disabled = true;
+    button.textContent = 'Wysyłanie…';
+    pokaz('Wysyłamy wiadomość przez stronę PilnujAuto…');
+    fetch('/v1/contact', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        imie: String(f.get('imie') || '').trim(),
+        email: email,
+        rodzaj: String(f.get('rodzaj') || 'Kontakt / pytanie'),
+        wiadomosc: wiadomosc,
+        firma: String(f.get('firma') || ''),
+        startedAt: startedAt
+      })
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, json: j }; });
+    }).then(function (out) {
+      if (out.status === 200 && out.json.ok) {
+        pokaz(out.json.message || 'Wiadomość wysłana. Dziękujemy!', 'ok');
+        form.reset();
+        startedAt = Date.now();
+      } else {
+        pokaz(out.json.message || 'Nie udało się wysłać wiadomości. Spróbuj ponownie za chwilę albo napisz na Facebooku PilnujAuto.', 'err');
+      }
+    }).catch(function () {
+      pokaz('Nie udało się wysłać wiadomości. Sprawdź internet i spróbuj ponownie albo napisz na Facebooku PilnujAuto.', 'err');
+    }).finally(function () {
+      button.disabled = false;
+      button.textContent = 'Wyślij wiadomość';
+    });
+  });
+})();
 </script>
 </section>
 
 <section id="testy">
 <h2 class="big">Testy aplikacji</h2>
-<p>Szukamy 12–20 ochotników do 14-dniowych testów PilnujAuto na Androidzie. Pobierz wersję testową 11.8, dodaj swoje auto i napisz nam, co działa, a co trzeba poprawić — przez <a href="#kontakt">formularz kontaktowy</a>, e-mailem na <a href="mailto:pilnujauto@gmail.com">pilnujauto@gmail.com</a> albo przez stronę PilnujAuto na Facebooku.</p>
-<a class="cta alt" href="https://drive.google.com/uc?id=1Hm4JbNzNsAwsNFmeijH1ocSu6fWDWsHL&export=download">Pobierz APK bezpośrednio (11.8)</a> <a class="cta" href="https://appdistribution.firebase.dev/i/7b520230dea6f1de">Pobierz przez Firebase (11.8-test, APK, 34 MB)</a>
+<p>Szukamy 12–20 ochotników do 14-dniowych testów PilnujAuto na Androidzie. Pobierz wersję testową 11.8, dodaj swoje auto i napisz nam, co działa, a co trzeba poprawić — przez <a href="#kontakt">formularz kontaktowy</a>, e-mailem na <a href="mailto:pilnujauto@gmail.com">pilnujauto@gmail.com</a> albo przez stronę PilnujAuto na Facebooku. Testy nadal trwają i aktualizujemy wersje po zgłoszeniach jej użytkowników na bieżąco.</p>
+<a class="cta" href="https://drive.google.com/uc?id=1Hm4JbNzNsAwsNFmeijH1ocSu6fWDWsHL&amp;export=download">Pobierz APK bezpośrednio (11.8)</a>
+<a class="cta alt" href="https://appdistribution.firebase.dev/i/7b520230dea6f1de">Pobierz przez Firebase (11.8-test, APK, 34 MB)</a>
 <a class="cta alt" href="https://www.facebook.com/profile.php?id=61597580201778" rel="noopener">PilnujAuto na Facebooku</a>
 <p class="hint">To wersja testowa spoza Sklepu Play — Android może poprosić o zgodę na instalację z przeglądarki. Po zakończeniu testów aplikacja trafi do Sklepu Play, a wersja testowa straci autoryzację do serwera.</p>
 </section>
 
 <footer>
-<img class="logo" src="assets/logo-jasne.png?v=20261226" alt="PilnujAuto">
-<p>Kompleksowa obsługa auta w jednej aplikacji. Prostota to nasza renoma.</p>
-<p>Kontakt: <a href="mailto:pilnujauto@gmail.com">pilnujauto@gmail.com</a> · <a href="#kontakt">Formularz kontaktowy</a> · <a href="https://www.facebook.com/profile.php?id=61597580201778" rel="noopener">Facebook</a></p>
+<span class="logo-frame"><img src="assets/logo-jasne.png?v=20261226" alt="PilnujAuto"></span>
+<p>Twoje auto pod kontrolą. Prostota to nasza renoma.</p>
+<p>Strona: <a href="https://pilnujauto.eu/">pilnujauto.eu</a> · Kontakt: <a href="mailto:pilnujauto@gmail.com">pilnujauto@gmail.com</a> · <a href="#kontakt">Formularz kontaktowy</a> · <a href="https://www.facebook.com/profile.php?id=61597580201778" rel="noopener">Facebook</a></p>
 <p><a href="prywatnosc.html">Polityka prywatności</a></p>
 </footer>
 </div>
+<nav class="bottombar" aria-label="Skróty">
+<a href="#terminy"><b>⌂</b>Start</a>
+<a href="#terminy"><b>▦</b>Terminy</a>
+<a class="agent" href="#agent-ai"><b>●</b>Agent AI</a>
+<a href="#czesci"><b>▤</b>Części</a>
+<a href="#warsztat"><b>◎</b>Warsztat</a>
+</nav>
 </body>
 </html>
