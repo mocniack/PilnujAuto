@@ -56,6 +56,7 @@ details p{margin:10px 0 4px}
 .pakiet{background:var(--panel);border:1px solid var(--gold-soft);border-radius:22px;padding:22px}
 .pakiet .cena{font-size:34px;font-weight:800;color:var(--orange)}
 .pakiet h3{margin:0 0 4px;font-size:22px;letter-spacing:.04em}
+.cennik-grafika{display:block;width:100%;max-width:640px;height:auto;margin:0 auto;border:1.5px solid var(--gold);border-radius:22px;box-shadow:0 0 28px rgba(212,175,55,.22)}
 .cennik-info{margin-top:16px;background:linear-gradient(160deg,var(--panel2),var(--panel));border:1.5px solid var(--gold);border-radius:22px;padding:20px 22px;box-shadow:0 0 22px rgba(212,175,55,.18);font-size:17px;line-height:1.55}
 .cennik-info strong{color:var(--orange)}
 form{display:grid;gap:12px;max-width:640px;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:22px}
@@ -169,18 +170,7 @@ footer .logo-frame{padding:8px 18px}footer .logo-frame img{width:min(220px,60vw)
 
 <section id="pakiety">
 <h2 class="big">Pakiety</h2>
-<div class="pakiety">
-<div class="pakiet">
-<h3>PRO</h3>
-<div class="cena">9,99 zł<span style="font-size:16px;color:var(--muted)"> / miesiąc</span></div>
-<p>Pełne terminy i przypomnienia, Skaner zdjęć, Agent AI, części, warsztat oraz panel sprawdzenia auta przed zakupem.</p>
-</div>
-<div class="pakiet">
-<h3>EXPERT</h3>
-<div class="cena">19,99 zł<span style="font-size:16px;color:var(--muted)"> / miesiąc</span></div>
-<p>Wszystko z pakietu PRO, a do tego ekspertyza ze zdjęć, kosztorys naprawy i porównanie ogłoszenia ze stanem faktycznym auta.</p>
-</div>
-</div>
+<img class="cennik-grafika" src="assets/cennik-pakiety.jpg" alt="Pakiety PilnujAuto: PRO 9,99 zł miesięcznie i EXPERT 19,99 zł miesięcznie. Darmowe testy trwają, cennik jeszcze nie obowiązuje, a po publikacji w Google Play każdy użytkownik otrzyma 30 dni PRO i EXPERT za darmo." loading="lazy">
 <div class="cennik-info" role="note"><strong>Darmowe testy trwają. Cennik PRO i EXPERT jeszcze nie obowiązuje. Po publikacji w Google Play każdy użytkownik otrzyma 30 dni PRO i EXPERT za darmo.</strong></div>
 </section>
 
