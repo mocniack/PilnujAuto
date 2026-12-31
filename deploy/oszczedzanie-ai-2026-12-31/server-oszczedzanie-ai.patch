@@ -1,0 +1,494 @@
+--- /tmp/pilnujauto-serwer/src/server.mjs	2026-12-31 10:41:06.000000000 +0000
++++ pilnujauto-serwer/src/server.mjs	2026-12-31 11:39:57.456854129 +0000
+@@ -19,6 +19,10 @@
+ import { searchPartsSubstitutes } from './partsWebSearch.mjs';
+ import { fetchAutokarma, formatAutokarmaContext, autokarmaStatus } from './autokarma.mjs';
+ import { validateContactPayload, isHoneypotFilled, createContactMailer } from './contactForm.mjs';
++import { aiTaskPolicy, aiCacheKey, aiCacheGet, aiCacheSet, dedupeInFlight,
++  withUserSlot, withAiQueue, recordAiUsage, aiUsageSummary, aiUsageRecent,
++  estimateTokens, trimContextForQuestion, capKnowledgeContext,
++  aiTestModeRequested, mockResultFor } from './aiBudget.mjs';
+ 
+ const PORT = Number(process.env.PORT || 8080);
+ const MAX_BODY = Number(process.env.MAX_BODY_BYTES || 8 * 1024 * 1024);
+@@ -219,6 +223,14 @@
+   return null;
+ }
+ 
++// Skrót instalacji do deduplikacji/kolejki AI (jedno zapytanie w toku
++// na użytkownika i funkcję) — bez zapisywania identyfikatora.
++function installKey(req, task) {
++  const id = String(req.headers['x-pilnujauto-install'] || '');
++  if (!id) return '';
++  return task + ':' + crypto.createHash('sha256').update(id).digest('hex').slice(0, 16);
++}
++
+ // APK działa w WebView z origin file:// (Origin: null), więc fetch
+ // z nagłówkiem Authorization wywołuje preflight OPTIONS. Bez CORS
+ // przeglądarka blokowała każdy skan i APK cicho spadał na offline OCR.
+@@ -227,7 +239,7 @@
+ const CORS_HEADERS = {
+   'Access-Control-Allow-Origin': '*',
+   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+-  'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-PilnujAuto-Install, X-PilnujAuto-App',
++  'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-PilnujAuto-Install, X-PilnujAuto-App, X-PilnujAuto-Ai-Test',
+   'Access-Control-Max-Age': '86400',
+ };
+ 
+@@ -370,18 +382,22 @@
+         ] }],
+         // Bez temperature/topP/topK: modele Gemini 3.x je ignorują
+         // (wycofane), a przyszłe generacje mają je odrzucać błędem 400.
+-        generationConfig: { responseMimeType: 'application/json' },
++        generationConfig: { responseMimeType: 'application/json',
++          maxOutputTokens: aiTaskPolicy('scan').maxTokens },
+       }),
+     });
+     if (!r.ok) {
+       const err = new Error('ai_http_' + r.status);
+       err.status = r.status;
++      err.retryAfterSec = Number(r.headers?.get('retry-after')) || undefined;
+       err.detail = await aiErrorDetail(r);
+       throw err;
+     }
+     const data = await r.json();
+     const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+-    return parseAiJson(text);
++    return { result: parseAiJson(text),
++      usage: { tokensIn: data?.usageMetadata?.promptTokenCount,
++        tokensOut: data?.usageMetadata?.candidatesTokenCount } };
+   } finally {
+     clearTimeout(timer);
+   }
+@@ -401,8 +417,8 @@
+   let firstError;
+   for (const model of modelsFor(type)) {
+     try {
+-      const result = await callGeminiOnce(model, type, mimeType, imageBase64, context);
+-      return { result, model };
++      const { result, usage } = await callGeminiOnce(model, type, mimeType, imageBase64, context);
++      return { result, model, usage };
+     } catch (e) {
+       if (!firstError) firstError = e;
+       if (!geminiModelFallback(e)) throw e;
+@@ -538,7 +554,9 @@
+       ...(isQwen ? { reasoning_effort: 'low' } : {}),
+       max_tokens: isQwen ? (strictJsonRetry ? 4000 : 3000) : (type === 'estimate' ? 1200 : 1500),
+     }, 45_000);
+-    return { result: parseAiJson(cloudflareResponseText(data)), model };
++    return { result: parseAiJson(cloudflareResponseText(data)), model,
++      usage: { tokensIn: data?.result?.usage?.prompt_tokens ?? data?.usage?.prompt_tokens,
++        tokensOut: data?.result?.usage?.completion_tokens ?? data?.usage?.completion_tokens } };
+   };
+   return cloudflareWithAgree(model, async () => {
+     try {
+@@ -568,12 +586,15 @@
+     if (!r.ok) {
+       const err = new Error('ai_http_' + r.status);
+       err.status = r.status;
++      err.retryAfterSec = Number(r.headers?.get('retry-after')) || undefined;
+       err.detail = await aiErrorDetail(r);
+       throw err;
+     }
+     const data = await r.json().catch(() => null);
+     const text = data?.choices?.[0]?.message?.content || '';
+-    return parseAiJson(text);
++    return { result: parseAiJson(text),
++      usage: { tokensIn: data?.usage?.prompt_tokens,
++        tokensOut: data?.usage?.completion_tokens } };
+   } finally { clearTimeout(timer); }
+ }
+ 
+@@ -603,7 +624,9 @@
+     const text = Array.isArray(content)
+       ? content.map((part) => part?.text || '').join('')
+       : String(content || '');
+-    return { result: parseAiJson(text), model: DEEPSEEK_MODEL, provider: 'deepseek' };
++    return { result: parseAiJson(text), model: DEEPSEEK_MODEL, provider: 'deepseek',
++      usage: { tokensIn: data?.usage?.prompt_tokens,
++        tokensOut: data?.usage?.completion_tokens } };
+   } finally { clearTimeout(timer); }
+ }
+ 
+@@ -615,10 +638,12 @@
+     { type: 'image_url', image_url: { url: `data:${mimeType};base64,${imageBase64}` } },
+   ] }], 45_000, 3000);
+   try {
+-    return { result: await attempt(false), model: GROQ_MODEL_VISION };
++    const { result, usage } = await attempt(false);
++    return { result, model: GROQ_MODEL_VISION, usage };
+   } catch (e) {
+     if (e?.message !== 'ai_bad_json') throw e;
+-    return { result: await attempt(true), model: GROQ_MODEL_VISION };
++    const { result, usage } = await attempt(true);
++    return { result, model: GROQ_MODEL_VISION, usage };
+   }
+ }
+ 
+@@ -630,6 +655,19 @@
+ // Cloudflare działa samo Gemini.
+ export async function callAi(type, mimeType, imageBase64, context = '', deps = {}) {
+   if (context && typeof context === 'object') { deps = context; context = ''; }
++  // Deduplikacja identycznego skanu w toku (podwójne kliknięcie) —
++  // bez cache po zakończeniu: serwer nie przechowuje dokumentów.
++  const dedupeKey = 'scan:' + aiCacheKey(type,
++    crypto.createHash('sha256').update(imageBase64).digest('hex') + context);
++  const run = () => withAiQueue(
++    () => callAiInner(type, mimeType, imageBase64, context, deps), { task: 'scan' });
++  return withUserSlot(deps.userKey || '', () =>
++    deps.callGemini || deps.callCloudflare || deps.callGroq
++      ? run() : dedupeInFlight(dedupeKey, run));
++}
++
++async function callAiInner(type, mimeType, imageBase64, context = '', deps = {}) {
++  if (context && typeof context === 'object') { deps = context; context = ''; }
+   const useCloudflare = deps.cloudflareConfigured ?? cloudflareConfigured();
+   const geminiReady = deps.geminiConfigured ?? geminiConfigured();
+   const useGroq = deps.groqConfigured ?? groqConfigured();
+@@ -645,8 +683,14 @@
+   if (!order.length) order.push('gemini'); // brak konfiguracji: błąd jak dotąd
+   let primaryError = null;
+   for (const provider of order) {
++    const startedAt = Date.now();
+     try {
+-      const { result, model } = await runners[provider](type, mimeType, imageBase64, context);
++      const { result, model, usage } = await runners[provider](type, mimeType, imageBase64, context);
++      recordAiUsage({ task: `scan:${type}`, provider, model, result: 'ok',
++        tokensIn: usage?.tokensIn ?? estimateTokens(buildPrompt(type, context)),
++        tokensOut: usage?.tokensOut ?? estimateTokens(JSON.stringify(result)),
++        tokensEstimated: !(usage?.tokensIn || usage?.tokensOut),
++        ms: Date.now() - startedAt });
+       if (!primaryError) return { result, model, provider };
+       return { result, model, provider, fallbackFrom: order[0],
+         fallbackError: primaryError.code,
+@@ -654,6 +698,8 @@
+         [`${order[0]}Detail`]: primaryError.detail };
+     } catch (e) {
+       const code = String(e?.message || 'ai_error');
++      recordAiUsage({ task: `scan:${type}`, provider, result: code,
++        ms: Date.now() - startedAt });
+       const detail = cleanAiDetail(e?.detail);
+       // Błąd każdego dostawcy logujemy (kod + komunikat, bez kluczy
+       // i bez zdjęcia) — inaczej w logach Rendera widać tylko błąd
+@@ -879,10 +925,10 @@
+     let firstError;
+     for (const model of models) {
+       try {
+-        const result = await groqRequest(model,
++        const { result, usage } = await groqRequest(model,
+           [{ role: 'user', content: prompt + strict }], timeoutMs,
+           (opts.maxTokens ?? (strong ? 3000 : 1500)) + attempt * (opts.maxTokensStep ?? 1500));
+-        return { result, model, provider: 'groq' };
++        return { result, model, provider: 'groq', usage };
+       } catch (e) {
+         const err = normalizeAiError(e);
+         if (!firstError) firstError = err;
+@@ -902,7 +948,9 @@
+       // zjadło limit) był przyczyną ai_bad_json w /v1/parts 2026-12-24.
+       max_tokens: (opts.maxTokens ?? (strong ? 3000 : 1500)) + attempt * (opts.maxTokensStep ?? 1500),
+     }, timeoutMs)).catch((e) => { throw normalizeAiError(e); });
+-    return { result: parseAiJson(cloudflareResponseText(data)), model, provider: 'cloudflare' };
++    return { result: parseAiJson(cloudflareResponseText(data)), model, provider: 'cloudflare',
++      usage: { tokensIn: data?.result?.usage?.prompt_tokens ?? data?.usage?.prompt_tokens,
++        tokensOut: data?.result?.usage?.completion_tokens ?? data?.usage?.completion_tokens } };
+   }
+   // Mocny model najpierw (kosztorys, części), przy wyczerpanej quocie
+   // mocnego (429 per model, 2026-12-25) lekki — i odwrotnie dla
+@@ -920,18 +968,23 @@
+         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+         body: JSON.stringify({
+           contents: [{ parts: [{ text: prompt + strict }] }],
+-          generationConfig: { responseMimeType: 'application/json' },
++          generationConfig: { responseMimeType: 'application/json',
++            maxOutputTokens: (opts.maxTokens ?? (strong ? 3000 : 1500)) +
++              attempt * (opts.maxTokensStep ?? 1000) },
+         }),
+       });
+       if (!r.ok) {
+         const e = new Error('ai_http_' + r.status);
+         e.status = r.status;
++        e.retryAfterSec = Number(r.headers?.get('retry-after')) || undefined;
+         e.detail = await aiErrorDetail(r);
+         throw e;
+       }
+       const data = await r.json();
+       const text = data?.candidates?.[0]?.content?.parts?.map((x) => x.text || '').join('') || '';
+-      return { result: parseAiJson(text), model, provider: 'gemini' };
++      return { result: parseAiJson(text), model, provider: 'gemini',
++        usage: { tokensIn: data?.usageMetadata?.promptTokenCount,
++          tokensOut: data?.usageMetadata?.candidatesTokenCount } };
+     } catch (e) {
+       const err = normalizeAiError(e);
+       if (!firstError) firstError = err;
+@@ -950,7 +1003,38 @@
+ // (2026-12-25). deps tylko do testów.
+ export async function callAiText(prompt, strong = false, deps = {}) {
+   const opts = deps.opts || {};
+-  const attempts = deps.attempts ?? opts.attempts ?? 3;
++  const task = opts.task || 'text';
++  const policy = aiTaskPolicy(task);
++  const effectiveStrong = opts.strong ?? strong;
++  const effectiveOpts = { ...opts, task,
++    maxTokens: opts.maxTokens ?? policy.maxTokens };
++  const testDeps = Boolean(deps.callOnce || deps.callGeminiText ||
++    deps.callCloudflareText || deps.callGroqText || deps.callDeepSeekText);
++  const cacheable = policy.cacheable && !opts.noCache && !testDeps;
++  const key = aiCacheKey(task, prompt, effectiveStrong);
++  if (cacheable) {
++    const hit = aiCacheGet(key);
++    if (hit) {
++      recordAiUsage({ task, provider: 'cache', model: hit.model || '',
++        result: 'ok', cacheHit: true });
++      return { ...hit, cached: true };
++    }
++  }
++  const run = async () => {
++    const out = await withAiQueue(
++      () => callAiTextInner(prompt, effectiveStrong,
++        { ...deps, opts: effectiveOpts }), { task });
++    if (cacheable) aiCacheSet(key, out);
++    return out;
++  };
++  return withUserSlot(opts.userKey || '', () =>
++    testDeps || task === 'vin' ? run() : dedupeInFlight(key, run));
++}
++
++async function callAiTextInner(prompt, strong = false, deps = {}) {
++  const opts = deps.opts || {};
++  let attempts = deps.attempts ?? opts.attempts ?? 3;
++  let waitedForMinuteLimit = false;
+   // Budżet czasu całego zapytania: pojedynczy timeout może być dłuższy
+   // (rozmowa 60 s), ale suma prób nie może wisieć w nieskończoność —
+   // APK ma własny timeout i ponowienie, użytkownik nie może czekać minut.
+@@ -979,6 +1063,7 @@
+     for (let attempt = 0; attempt < attempts; attempt += 1) {
+       const remaining = deadline ? deadline - Date.now() : null;
+       if (remaining !== null && remaining < 5_000 && lastError) break;
++      const startedAt = Date.now();
+       try {
+         const out = await once(prompt, strong, attempt, {
+           ...opts,
+@@ -987,11 +1072,39 @@
+             ? Math.min(opts.timeoutMs ?? 45_000, Math.max(5_000, remaining))
+             : opts.timeoutMs,
+         });
++        recordAiUsage({ task: opts.task || 'text',
++          provider: out.provider || provider || 'unknown', model: out.model || '',
++          result: 'ok',
++          tokensIn: out.usage?.tokensIn ?? estimateTokens(prompt),
++          tokensOut: out.usage?.tokensOut ?? estimateTokens(JSON.stringify(out.result)),
++          tokensEstimated: !(out.usage?.tokensIn || out.usage?.tokensOut),
++          ms: Date.now() - startedAt });
+         if (!primaryError) return out;
+         return { ...out, fallbackFrom: order[0], fallbackError: primaryError.code,
+           [`${order[0]}Error`]: primaryError.code };
+       } catch (e) {
+         lastError = normalizeAiError(e);
++        recordAiUsage({ task: opts.task || 'text',
++          provider: provider || 'unknown',
++          result: String(lastError?.message || 'ai_error'),
++          ms: Date.now() - startedAt });
++        // Kolejka zamiast błędu przy limicie minutowym: gdy nie ma
++        // już kolejnego dostawcy, czekamy raz (Retry-After, maks.
++        // 15 s, w budżecie deadline) i ponawiamy tego samego —
++        // zamiast od razu zwracać błąd. Limit dzienny obsługuje
++        // przejście na kolejnego dostawcę w pętli order.
++        if ((lastError?.status === 429 || lastError?.message === 'ai_http_429') &&
++            provider === order[order.length - 1] && !waitedForMinuteLimit) {
++          const waitMs = Math.min(15, Math.max(1,
++            Number(lastError.retryAfterSec) || 5)) * 1000;
++          const remainingMs = deadline ? deadline - Date.now() : waitMs + 5000;
++          if (remainingMs > waitMs + 5000) {
++            waitedForMinuteLimit = true;
++            attempts += 1;
++            await new Promise((r) => setTimeout(r, waitMs));
++            continue;
++          }
++        }
+         const retryable = lastError?.message === 'ai_bad_json' ||
+           lastError?.message === 'ai_timeout' ||
+           /^ai_http_5\d\d$/.test(String(lastError?.message || ''));
+@@ -1227,9 +1340,9 @@
+   input.knowledgeContext = deps.mock ? knowledgeContextFor(input) : await knowledgeContextForAsync(input);
+   const runAiText = deps.callAiText || callAiText;
+   const { result: raw, model, provider } = deps.mock
+-    ? { result: { operations: [], summary: 'Tryb testowy MOCK_AI.', uncertain: [], notes: [] },
+-        model: 'mock', provider: 'mock' }
+-    : await runAiText(estimateTextPrompt(input), true);
++    ? { result: mockResultFor('estimate-text'), model: 'mock', provider: 'mock' }
++    : await runAiText(estimateTextPrompt(input), true,
++        { opts: { task: 'estimate-text', userKey: deps.userKey || '' } });
+   return { result: validateResult('estimate', raw), model, provider };
+ }
+ 
+@@ -1298,8 +1411,10 @@
+     return base;
+   try {
+     const ak = formatAutokarmaContext(await fetchAutokarma(input));
+-    return [base, ak].filter(Boolean).join(' ');
+-  } catch { return base; }
++    // Krótki kontekst: tylko potrzebny fragment bazy wiedzy
++    // i AutoKarma, nie całość przy każdym pytaniu.
++    return capKnowledgeContext([base, ak].filter(Boolean).join(' '));
++  } catch { return capKnowledgeContext(base); }
+ }
+ const BODY_RULE = 'Konstrukcja nadwozia: przednie błotniki zwykle przykręcane, tylne zwykle zintegrowane z nadwoziem i spawane; wymiana tylnego to wycięcie i wspawanie reperaturki rantu albo poszycia boku. Bez źródła dla konkretnego modelu nie twierdź demontowalności tylnego błotnika. Opel Vectra C kombi i Fiat Freemont: przednie przykręcane, tylne zintegrowane (Freemont zgrzewane/klejone). Wyjątek ze źródłem: Saturn S-Series 1997–2002 (SC1/SC2, SL/SL1/SL2, SW2 do 2001) ma przykręcane tylne błotniki — polimerowe poszycie na stalowej ramie przestrzennej, panel można odkręcić bez cięcia i spawania (źródło: go-parts.com). Wyjątek dotyczy tylko tego modelu i roczników, nie innych aut. ';
+ const KNOWLEDGE_RULE = BODY_RULE +
+@@ -1491,7 +1606,7 @@
+       'Format odpowiedzi ma być czytelny jak w nowoczesnym czacie: krótki wstęp, potem kroki albo punkty, każdy w osobnej linii zaczynającej się od „•” albo numeru, pusta linia między sekcjami, nagłówek sekcji w osobnej linii zakończonej dwukropkiem. Nigdy jeden długi akapit ani ciąg zdań bez podziału. ' +
+       manualNote +
+       (input.panelContext
+-        ? `Dane z tego panelu zapisane przy aucie (analizuj całość): ${input.panelContext} ` +
++        ? `Dane z tego panelu zapisane przy aucie (analizuj całość): ${trimContextForQuestion(input.panelContext, input.history.at(-1)?.text || '')} ` +
+           'Jeśli odpowiedź jest w tych danych, podaj ją wprost — nie twierdź, że danych brakuje ani że ich nie widzisz. '
+         : 'Aplikacja nie przekazała danych z tego panelu — jeśli pytanie dotyczy konkretnych danych auta, powiedz wprost po polsku, że ich tu nie widzisz, zamiast zgadywać. ') +
+       (input.knowledgeContext ? `${input.knowledgeContext} ` + KNOWLEDGE_RULE : '') +
+@@ -1624,10 +1739,21 @@
+       model: 'tier', provider: 'tier' };
+   }
+   input.knowledgeContext = await knowledgeContextForAsync(input);
++  const lastUserText = [...input.history].reverse()
++    .find((t) => t.role === 'user')?.text || '';
++  // Mocny model tylko do dyskusji o zakresie naprawy (i opisu
++  // sprzedaży); zwykła rozmowa diagnozy idzie lekką trasą.
++  const estimateDiscussion = !salePanel &&
++    (/kosztorys/.test(String(input.panel || '')) ||
++     (/zakres|wystarczy|czy trzeba|wybierak/i.test(lastUserText) &&
++      /kosztorys|napraw|wymien/i.test(lastUserText + ' ' + (input.symptom || ''))));
++  const chatTask = salePanel ? 'sale-description'
++    : estimateDiscussion ? 'estimate-discussion' : 'diagnosis-chat';
+   try {
+     const aiOut = await runAiText(
+-      diagnosisChatPrompt(input), salePanel, {
++      diagnosisChatPrompt(input), aiTaskPolicy(chatTask).strong, {
+         opts: {
++          task: chatTask, userKey: deps.userKey || '',
+           cloudflareModel: salePanel ? CLOUDFLARE_MODEL_STRONG : CLOUDFLARE_MODEL_CHAT,
+           // Sprzedaż: DeepSeek przez Vaaya zwraca na żywo 403
+           // (diagnoza 2026-12-27 12:28), więc opis pisze najpierw
+@@ -2287,7 +2413,7 @@
+   }
+   if (req.method === 'GET' && path === '/health') {
+     return done(200, { ok: true, service: 'pilnujauto-scan', storage: 'none', consentVersion: CONSENT_VERSION,
+-      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, partsWebSearch: true, diagnosisChat: true, estimateText: true, fuelPrices: true, germanFuelPrices: tankerkoenigConfigured(), routePlanner: true, tomtomConfigured: tomtomConfigured(), googleWorkshops: true, googleWorkshopMap: true, workshopContact: true, googlePlacesConfigured: googlePlacesConfigured(), knowledgeBase: true, autokarma: autokarmaStatus(), knowledgeDrive: knowledgeDrive.status(), panelKnowledge: true, assistantKnowledgeTiers: true, proGuides: true, engineGuides: true, authorAuth: true, contactForm: true, contactMailConfigured: contactMailer.configured, contactMailTransport: contactMailer.transport, ...aiStatus() });
++      tokenRequired: false, installScan: true, vinDecode: true, partsAssistant: true, partsWebSearch: true, diagnosisChat: true, estimateText: true, fuelPrices: true, germanFuelPrices: tankerkoenigConfigured(), routePlanner: true, tomtomConfigured: tomtomConfigured(), googleWorkshops: true, googleWorkshopMap: true, workshopContact: true, googlePlacesConfigured: googlePlacesConfigured(), knowledgeBase: true, autokarma: autokarmaStatus(), knowledgeDrive: knowledgeDrive.status(), panelKnowledge: true, assistantKnowledgeTiers: true, proGuides: true, engineGuides: true, authorAuth: true, contactForm: true, contactMailConfigured: contactMailer.configured, contactMailTransport: contactMailer.transport, aiSaving: true, aiUsage: aiUsageSummary(), ...aiStatus() });
+   }
+   // Diagnostyka tokenu bez zdjęcia: APK sprawdza, czy wpisany token
+   // zgadza się z APP_TOKEN na Renderze i czy klucz Gemini jest ustawiony.
+@@ -2306,6 +2432,14 @@
+     return done(200, { ok: true, tokenOk: true, ...aiStatus(), ...ai });
+   }
+ 
++  // Licznik zużycia AI (Michał 2026-12-31): agregaty i ostatnie
++  // wpisy z RAM, bez VIN, tablic i danych osobowych.
++  if (req.method === 'GET' && path === '/v1/ai-usage') {
++    const denied = authError(req, 'read');
++    if (denied) return done(denied.status, { error: denied.error });
++    return done(200, { ok: true, usage: aiUsageSummary(),
++      recent: aiUsageRecent(50) });
++  }
+   if (req.method === 'POST' && path === '/v1/vin') {
+     const denied = authError(req, 'ai');
+     if (denied) return done(denied.status, { error: denied.error });
+@@ -2322,20 +2456,13 @@
+       make: String(payload.make || '').trim().slice(0, 40),
+       model: String(payload.model || '').trim().slice(0, 60),
+     };
+-    if (isBodyConstructionQuestion(input.query)) {
+-      return done(200, { ok: true, stored: false, model: 'rule', provider: 'rule',
+-        result: { ...validatePartsResult({ partName: null, uncertain: false,
+-          interpretation: bodyConstructionAnswer(input.query),
+-          whyThisPart: 'To pytanie o konstrukcję nadwozia, nie dobór części, więc nie pokazuję werdyktu produktu ani fraz sklepowych.',
+-          question: null, questionOptions: [] }),
+-          substitutes: [], webSearch: { status: 'no_results', queries: [], message: 'Pytanie o konstrukcję nadwozia — bez doboru części.' } } });
+-    }
+     try {
+-      const knowledgeContext = MOCK ? knowledgeContextFor(input)
+-        : await knowledgeContextForAsync(input);
+-      const { result: raw, model, provider } = MOCK
+-        ? { result: { make: null, model: null, year: null, engineVariants: [], uncertain: ['make', 'model', 'year'] }, model: 'mock', provider: 'mock' }
+-        : await callAiText(vinPrompt(vin, known));
++      const testMode = MOCK || aiTestModeRequested(req);
++      if (testMode) recordAiUsage({ task: 'vin', provider: 'mock', result: 'test-mode' });
++      const { result: raw, model, provider } = testMode
++        ? { result: mockResultFor('vin'), model: 'mock', provider: 'mock' }
++        : await callAiText(vinPrompt(vin, known), false,
++            { opts: { task: 'vin', userKey: installKey(req, 'vin') } });
+       return done(200, { ok: true, result: validateVinResult(raw, vin, known), stored: false, model, provider });
+     } catch (e) {
+       const aiError = String(e?.message || 'ai_error').replace(/[^a-z0-9_]/gi, '').slice(0, 40);
+@@ -2385,14 +2512,24 @@
+           question: 'Odblokuj PilnujAuto PRO, żeby asystent dobrał część po objawach.',
+           questionOptions: [] }) });
+     }
++    if (isBodyConstructionQuestion(input.query)) {
++      return done(200, { ok: true, stored: false, model: 'rule', provider: 'rule',
++        result: { ...validatePartsResult({ partName: null, uncertain: false,
++          interpretation: bodyConstructionAnswer(input.query),
++          whyThisPart: 'To pytanie o konstrukcję nadwozia, nie dobór części, więc nie pokazuję werdyktu produktu ani fraz sklepowych.',
++          question: null, questionOptions: [] }),
++          substitutes: [], webSearch: { status: 'no_results', queries: [], message: 'Pytanie o konstrukcję nadwozia — bez doboru części.' } } });
++    }
+     try {
+-      const knowledgeContext = MOCK ? knowledgeContextFor(input)
++      const testMode = MOCK || aiTestModeRequested(req);
++      const knowledgeContext = testMode ? knowledgeContextFor(input)
+         : await knowledgeContextForAsync(input);
+-      const { result: raw, model, provider } = MOCK
+-        ? { result: { partName: null, interpretation: 'Tryb testowy MOCK_AI.', whyThisPart: '',
+-            companionParts: [], fitWarnings: [], checkBeforeBuy: [], avoid: [],
+-            question: null, questionOptions: [], uncertain: true }, model: 'mock', provider: 'mock' }
+-        : await callAiText(partsPrompt({ ...input, knowledgeContext }), true);
++      if (testMode) recordAiUsage({ task: 'parts', provider: 'mock', result: 'test-mode' });
++      const { result: raw, model, provider } = testMode
++        ? { result: mockResultFor('parts'), model: 'mock', provider: 'mock' }
++        : await callAiText(partsPrompt({ ...input, knowledgeContext }),
++            aiTaskPolicy('parts').strong,
++            { opts: { task: 'parts', userKey: installKey(req, 'parts') } });
+       const validated = validatePartsResult(raw);
+       // Zamienniki z prawdziwego wyszukiwania internetowego, nie z modelu
+       // językowego (Michał 2026-12-27 11:51). VIN nie trafia do zapytań.
+@@ -2439,7 +2576,10 @@
+           summary: 'Kosztorys naprawy robi moduł EXPERT w pakiecie PRO + EXPERT (19,99 zł/mies.).' } });
+     }
+     try {
+-      const { result, model, provider } = await handleEstimateText(input, { mock: MOCK });
++      const testMode = MOCK || aiTestModeRequested(req);
++      if (testMode) recordAiUsage({ task: 'estimate-text', provider: 'mock', result: 'test-mode' });
++      const { result, model, provider } = await handleEstimateText(input,
++        { mock: testMode, userKey: installKey(req, 'estimate-text') });
+       return done(200, { ok: true, result, stored: false, model, provider });
+     } catch (e) {
+       const aiError = String(e?.message || 'ai_error').replace(/[^a-z0-9_]/gi, '').slice(0, 40);
+@@ -2468,8 +2608,11 @@
+     // Nigdy 502: przy padniętym AI handleDiagnosisChat zwraca
+     // deterministyczną odpowiedź degraded, żeby APK nie spadała
+     // do fallbacku offline, gdy serwer żyje.
++    const testMode = MOCK || aiTestModeRequested(req);
++    if (testMode) recordAiUsage({ task: 'diagnosis-chat', provider: 'mock', result: 'test-mode' });
+     const { result, model, provider, degraded, aiError, fallbackFrom, fallbackError } =
+-      await handleDiagnosisChat(input);
++      await handleDiagnosisChat(input,
++        { mock: testMode, userKey: installKey(req, 'diagnosis-chat') });
+     return done(200, { ok: true, result, stored: false, model, provider,
+       ...(degraded ? { degraded: true, aiError } : {}),
+       ...(fallbackFrom ? { fallbackFrom, fallbackError: fallbackError || '' } : {}) });
+@@ -2525,11 +2668,14 @@
+   if (imageBase64.length < 100) return done(400, { error: 'no_image' });
+ 
+   try {
+-    const { result: raw, model, provider, fallbackFrom, fallbackError } = MOCK
+-      ? { result: { uncertain: [], notes: ['Tryb testowy MOCK_AI — brak prawdziwego odczytu.'] },
++    const testMode = MOCK || aiTestModeRequested(req);
++    if (testMode) recordAiUsage({ task: `scan:${type}`, provider: 'mock', result: 'test-mode' });
++    const { result: raw, model, provider, fallbackFrom, fallbackError } = testMode
++      ? { result: mockResultFor('scan'),
+           model: primaryProvider() === 'gemini' ? modelFor(type) : cloudflareModelFor(type),
+-          provider: primaryProvider() }
+-      : await callAi(type, mimeType, imageBase64, scanContext);
++          provider: 'mock' }
++      : await callAi(type, mimeType, imageBase64, scanContext,
++          { userKey: installKey(req, 'scan') });
+     const result = validateResult(type, raw);
+     return done(200, { ok: true, type, result, stored: false, model, provider,
+       ...(fallbackFrom ? { fallbackFrom, fallbackError } : {}) });
