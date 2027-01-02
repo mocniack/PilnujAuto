@@ -1,0 +1,2319 @@
+{
+ "version": "2027-01-02",
+ "dataDate": "2026-12-24",
+ "source": "Rozporządzenie Prezesa Rady Ministrów Dz.U. 2021 poz. 2484 (tabela B, zmiana 2023); punkty wg wykazu MSWiA od 3.06.2026",
+ "offenses": [
+  {
+   "lp": "72",
+   "category": "Prędkość i odstęp",
+   "name": "Prędkość do 10 km/h ponad limit",
+   "fine": "50 zł",
+   "points": "1",
+   "keywords": "prędkość przekroczenie limit fotoradar"
+  },
+  {
+   "lp": "73",
+   "category": "Prędkość i odstęp",
+   "name": "Prędkość o 11 do 15 km/h ponad limit",
+   "fine": "100 zł",
+   "points": "2",
+   "keywords": "prędkość przekroczenie limit fotoradar"
+  },
+  {
+   "lp": "74",
+   "category": "Prędkość i odstęp",
+   "name": "Prędkość o 16 do 20 km/h ponad limit",
+   "fine": "200 zł",
+   "points": "3",
+   "keywords": "prędkość przekroczenie limit fotoradar"
+  },
+  {
+   "lp": "75",
+   "category": "Prędkość i odstęp",
+   "name": "Prędkość o 21 do 25 km/h ponad limit",
+   "fine": "300 zł",
+   "points": "5",
+   "keywords": "prędkość przekroczenie limit fotoradar"
+  },
+  {
+   "lp": "76",
+   "category": "Prędkość i odstęp",
+   "name": "Prędkość o 26 do 30 km/h ponad limit",
+   "fine": "400 zł",
+   "points": "7",
+   "keywords": "prędkość przekroczenie limit fotoradar"
+  },
+  {
+   "lp": "77",
+   "category": "Prędkość i odstęp",
+   "name": "Prędkość o 31 do 40 km/h ponad limit",
+   "fine": "800 zł (1600 zł)",
+   "points": "9",
+   "keywords": "prędkość przekroczenie limit fotoradar recydywa"
+  },
+  {
+   "lp": "78",
+   "category": "Prędkość i odstęp",
+   "name": "Prędkość o 41 do 50 km/h ponad limit",
+   "fine": "1000 zł (2000 zł)",
+   "points": "11",
+   "keywords": "prędkość przekroczenie limit fotoradar recydywa"
+  },
+  {
+   "lp": "79",
+   "category": "Prędkość i odstęp",
+   "name": "Prędkość o 51 do 60 km/h ponad limit",
+   "fine": "1500 zł (3000 zł)",
+   "points": "13",
+   "keywords": "prędkość przekroczenie limit fotoradar recydywa"
+  },
+  {
+   "lp": "80",
+   "category": "Prędkość i odstęp",
+   "name": "Prędkość o 61 do 70 km/h ponad limit",
+   "fine": "2000 zł (4000 zł)",
+   "points": "14",
+   "keywords": "prędkość przekroczenie limit fotoradar recydywa"
+  },
+  {
+   "lp": "81",
+   "category": "Prędkość i odstęp",
+   "name": "Prędkość o 71 km/h i więcej ponad limit",
+   "fine": "2500 zł (5000 zł)",
+   "points": "15",
+   "keywords": "prędkość przekroczenie limit fotoradar recydywa"
+  },
+  {
+   "lp": "153",
+   "category": "Prędkość i odstęp",
+   "name": "Za mały odstęp na autostradzie lub drodze ekspresowej",
+   "fine": "300 do 500 zł",
+   "points": "5",
+   "keywords": "odstęp autostrada ekspresowa zderzak"
+  },
+  {
+   "lp": "82",
+   "category": "Prędkość i odstęp",
+   "name": "Za mały odstęp: ciężarówka, długi zestaw lub pojazd z własnym limitem prędkości",
+   "fine": "200 zł",
+   "points": "0",
+   "keywords": "odstęp ciężarówka zestaw limit"
+  },
+  {
+   "lp": "84",
+   "category": "Prędkość i odstęp",
+   "name": "Przekroczenie limitu ustalonego dla danego pojazdu",
+   "fine": "jak za prędkość",
+   "points": "1 do 15",
+   "keywords": "limit pojazdu prędkość przekroczenie"
+  },
+  {
+   "lp": "83",
+   "category": "Prędkość i odstęp",
+   "name": "Za mały odstęp w tunelu dłuższym niż 500 m poza obszarem zabudowanym",
+   "fine": "300 do 500 zł",
+   "points": "5",
+   "keywords": "odstęp tunel bezpieczeństwo"
+  },
+  {
+   "lp": "67",
+   "category": "Telefon, pasy, foteliki, kaski",
+   "name": "Telefon w ręku podczas jazdy",
+   "fine": "500 zł",
+   "points": "12",
+   "keywords": "telefon komórka rozmowa ręku"
+  },
+  {
+   "lp": "63",
+   "category": "Telefon, pasy, foteliki, kaski",
+   "name": "Jazda bez zapiętych pasów",
+   "fine": "100 zł",
+   "points": "5 (kierowca)",
+   "keywords": "pasy bezpieczeństwa bez pasów"
+  },
+  {
+   "lp": "64",
+   "category": "Telefon, pasy, foteliki, kaski",
+   "name": "Kierowca wiezie pasażera bez pasów",
+   "fine": "100 zł",
+   "points": "5 lub 8",
+   "keywords": "pasażer pasy bezpieczeństwa kierowca"
+  },
+  {
+   "lp": "65",
+   "category": "Telefon, pasy, foteliki, kaski",
+   "name": "Jazda motocyklem lub motorowerem bez kasku",
+   "fine": "100 zł",
+   "points": "5 (kierowca)",
+   "keywords": "kask motocykl motorower głowa"
+  },
+  {
+   "lp": "66",
+   "category": "Telefon, pasy, foteliki, kaski",
+   "name": "Przewóz pasażera bez kasku motocyklem lub motorowerem",
+   "fine": "100 zł",
+   "points": "5 lub 8",
+   "keywords": "pasażer kask motocykl motorower"
+  },
+  {
+   "lp": "58",
+   "category": "Telefon, pasy, foteliki, kaski",
+   "name": "Dziecko poniżej 150 cm wzrostu bez fotelika",
+   "fine": "300 zł",
+   "points": "5, 10 lub 15",
+   "keywords": "dziecko fotelik bez fotelika"
+  },
+  {
+   "lp": "59",
+   "category": "Telefon, pasy, foteliki, kaski",
+   "name": "Fotelik tyłem do kierunku jazdy przy włączonej poduszce powietrznej",
+   "fine": "300 zł",
+   "points": "5, 10 lub 15",
+   "keywords": "fotelik tyłem poduszka dziecko"
+  },
+  {
+   "lp": "60",
+   "category": "Telefon, pasy, foteliki, kaski",
+   "name": "Dziecko poniżej 3 lat w aucie bez pasów i fotelika",
+   "fine": "300 zł",
+   "points": "5, 10 lub 15",
+   "keywords": "dziecko fotelik pasy niemowlę"
+  },
+  {
+   "lp": "61",
+   "category": "Telefon, pasy, foteliki, kaski",
+   "name": "Dziecko poniżej 150 cm na przednim siedzeniu bez fotelika",
+   "fine": "300 zł",
+   "points": "5, 10 lub 15",
+   "keywords": "dziecko przód fotelik siedzenie"
+  },
+  {
+   "lp": "62",
+   "category": "Telefon, pasy, foteliki, kaski",
+   "name": "Fotelik zamontowany niezgodnie z instrukcją",
+   "fine": "300 zł",
+   "points": "5, 10 lub 15",
+   "keywords": "fotelik montaż instrukcja dziecko"
+  },
+  {
+   "lp": "229",
+   "category": "Telefon, pasy, foteliki, kaski",
+   "name": "Palenie lub jedzenie podczas jazdy, gdy przepisy tego zakazują",
+   "fine": "50 zł",
+   "points": "0",
+   "keywords": "palenie jedzenie jazda papieros"
+  },
+  {
+   "lp": "296",
+   "category": "Światła sygnalizacji i znaki",
+   "name": "Przejazd na czerwonym świetle",
+   "fine": "500 zł",
+   "points": "15",
+   "keywords": "czerwone światło sygnalizacja przejazd"
+  },
+  {
+   "lp": "282",
+   "category": "Światła sygnalizacji i znaki",
+   "name": "Brak zatrzymania przed znakiem stop",
+   "fine": "300 zł",
+   "points": "8",
+   "keywords": "stop znak zatrzymanie B-20"
+  },
+  {
+   "lp": "283",
+   "category": "Światła sygnalizacji i znaki",
+   "name": "Zatrzymanie w złym miejscu przed sygnalizatorem",
+   "fine": "100 zł",
+   "points": "1",
+   "keywords": "sygnalizator zatrzymanie linia"
+  },
+  {
+   "lp": "256",
+   "category": "Światła sygnalizacji i znaki",
+   "name": "Zakaz wjazdu określonych pojazdów (B-3, B-4, B-6, B-7)",
+   "fine": "250 zł",
+   "points": "3",
+   "keywords": "zakaz wjazdu B-3 B-4 znak"
+  },
+  {
+   "lp": "257",
+   "category": "Światła sygnalizacji i znaki",
+   "name": "Zakaz wjazdu z ładunkiem niebezpiecznym (B-13, B-14)",
+   "fine": "250 zł",
+   "points": "2",
+   "keywords": "zakaz wjazdu niebezpieczny B-13 B-14"
+  },
+  {
+   "lp": "259",
+   "category": "Światła sygnalizacji i znaki",
+   "name": "Zakaz wjazdu z powodu szerokości, wysokości lub długości (B-15, B-16, B-17)",
+   "fine": "150 zł",
+   "points": "2",
+   "keywords": "zakaz wjazdu szerokość wysokość B-15"
+  },
+  {
+   "lp": "260",
+   "category": "Światła sygnalizacji i znaki",
+   "name": "Zakaz wjazdu ciężarówek, z powodu masy lub nacisku osi (B-5, B-18, B-19)",
+   "fine": "500 zł",
+   "points": "2 lub 3",
+   "keywords": "zakaz wjazdu ciężarówka masa B-5"
+  },
+  {
+   "lp": "261",
+   "category": "Światła sygnalizacji i znaki",
+   "name": "Zakaz wjazdu rowerów, motorowerów, wózków i zaprzęgów (B-8 do B-12)",
+   "fine": "100 zł",
+   "points": "1",
+   "keywords": "zakaz wjazdu rower B-9 znak"
+  },
+  {
+   "lp": "262",
+   "category": "Światła sygnalizacji i znaki",
+   "name": "Klakson mimo znaku B-29",
+   "fine": "100 zł",
+   "points": "1",
+   "keywords": "klakson zakaz B-29 sygnał"
+  },
+  {
+   "lp": "263",
+   "category": "Światła sygnalizacji i znaki",
+   "name": "Pierwszeństwo dla nadjeżdżających z przeciwka (B-31)",
+   "fine": "100 zł",
+   "points": "4",
+   "keywords": "pierwszeństwo przeciwka B-31 zwężenie"
+  },
+  {
+   "lp": "264",
+   "category": "Światła sygnalizacji i znaki",
+   "name": "Brak zatrzymania przed znakiem B-32, na przykład do kontroli celnej",
+   "fine": "200 zł",
+   "points": "1",
+   "keywords": "B-32 kontrola celna zatrzymanie"
+  },
+  {
+   "lp": "258",
+   "category": "Światła sygnalizacji i znaki",
+   "name": "Jazda niezgodna ze znakiem ruchu okrężnego (C-12)",
+   "fine": "250 zł",
+   "points": "5",
+   "keywords": "rondo ruch okrężny C-12"
+  },
+  {
+   "lp": "269",
+   "category": "Światła sygnalizacji i znaki",
+   "name": "Nakaz jazdy w określonym kierunku (C-1 do C-11)",
+   "fine": "250 zł",
+   "points": "5",
+   "keywords": "nakaz kierunku C-2 znak"
+  },
+  {
+   "lp": "270",
+   "category": "Światła sygnalizacji i znaki",
+   "name": "Znak drogi dla rowerów (C-13)",
+   "fine": "100 zł",
+   "points": "1",
+   "keywords": "droga rowerów C-13 znak"
+  },
+  {
+   "lp": "271",
+   "category": "Światła sygnalizacji i znaki",
+   "name": "Jazda wolniej niż prędkość minimalna (C-14)",
+   "fine": "100 zł",
+   "points": "1",
+   "keywords": "prędkość minimalna C-14 wolno"
+  },
+  {
+   "lp": "272",
+   "category": "Światła sygnalizacji i znaki",
+   "name": "Nakazany kierunek dla towarów niebezpiecznych (C-17)",
+   "fine": "400 zł",
+   "points": "1",
+   "keywords": "towary niebezpieczne kierunek C-17"
+  },
+  {
+   "lp": "280",
+   "category": "Światła sygnalizacji i znaki",
+   "name": "Brak łańcuchów mimo nakazu (C-18)",
+   "fine": "200 zł",
+   "points": "1",
+   "keywords": "łańcuchy śnieg nakaz C-18"
+  },
+  {
+   "lp": "275",
+   "category": "Światła sygnalizacji i znaki",
+   "name": "Przejazd przez linię pojedynczą ciągłą (P-2)",
+   "fine": "100 zł",
+   "points": "1",
+   "keywords": "linia ciągła P-2 przejazd"
+  },
+  {
+   "lp": "276",
+   "category": "Światła sygnalizacji i znaki",
+   "name": "Przejazd przez linię jednostronnie przekraczalną (P-3)",
+   "fine": "200 zł",
+   "points": "1",
+   "keywords": "linia przekraczalna P-3 przejazd"
+  },
+  {
+   "lp": "277",
+   "category": "Światła sygnalizacji i znaki",
+   "name": "Przejazd przez linię podwójną ciągłą (P-4)",
+   "fine": "200 zł",
+   "points": "5",
+   "keywords": "podwójna ciągła P-4 linia"
+  },
+  {
+   "lp": "278",
+   "category": "Światła sygnalizacji i znaki",
+   "name": "Przejazd przez linię krawędziową ciągłą (P-7b)",
+   "fine": "100 zł",
+   "points": "1",
+   "keywords": "linia krawędziowa P-7b pobocze"
+  },
+  {
+   "lp": "281",
+   "category": "Światła sygnalizacji i znaki",
+   "name": "Wjazd na powierzchnię wyłączoną z ruchu (P-21)",
+   "fine": "100 zł",
+   "points": "1",
+   "keywords": "powierzchnia wyłączona P-21 wyspa"
+  },
+  {
+   "lp": "284",
+   "category": "Światła sygnalizacji i znaki",
+   "name": "Jazda buspasem",
+   "fine": "100 zł",
+   "points": "5",
+   "keywords": "buspas autobus pas"
+  },
+  {
+   "lp": "285",
+   "category": "Światła sygnalizacji i znaki",
+   "name": "Pas ruchu powolnego (D-13)",
+   "fine": "100 zł",
+   "points": "1",
+   "keywords": "pas powolny D-13"
+  },
+  {
+   "lp": "290",
+   "category": "Światła sygnalizacji i znaki",
+   "name": "Jazda niezgodna ze strzałkami na pasach (F-10, F-11, P-8)",
+   "fine": "250 zł",
+   "points": "5",
+   "keywords": "strzałki pasy F-10 kierunek"
+  },
+  {
+   "lp": "273",
+   "category": "Światła sygnalizacji i znaki",
+   "name": "Tramwaj: ograniczenie prędkości BT-1",
+   "fine": "100 zł",
+   "points": "1",
+   "keywords": "tramwaj prędkość BT-1"
+  },
+  {
+   "lp": "274",
+   "category": "Światła sygnalizacji i znaki",
+   "name": "Tramwaj: blokada zwrotnicy BT-3",
+   "fine": "200 zł",
+   "points": "1",
+   "keywords": "tramwaj zwrotnica BT-3"
+  },
+  {
+   "lp": "291",
+   "category": "Światła sygnalizacji i znaki",
+   "name": "Tramwaj: znak stop przy zwrotnicy BT-4",
+   "fine": "200 zł",
+   "points": "1",
+   "keywords": "tramwaj stop zwrotnica BT-4"
+  },
+  {
+   "lp": "34",
+   "category": "Kierowca wobec pieszych",
+   "name": "Nieustąpienie pieszemu na przejściu lub wchodzącemu na nie",
+   "fine": "1500 zł (3000 zł)",
+   "points": "15",
+   "keywords": "pieszy przejście nieustąpienie pasy"
+  },
+  {
+   "lp": "35",
+   "category": "Kierowca wobec pieszych",
+   "name": "Nieustąpienie pieszemu podczas skręcania",
+   "fine": "1500 zł (3000 zł)",
+   "points": "12",
+   "keywords": "pieszy skręcanie przejście ustąpienie"
+  },
+  {
+   "lp": "36",
+   "category": "Kierowca wobec pieszych",
+   "name": "Nieustąpienie pieszemu przy przejeżdżaniu przez chodnik lub na placu",
+   "fine": "1500 zł (3000 zł)",
+   "points": "8",
+   "keywords": "pieszy chodnik plac ustąpienie"
+  },
+  {
+   "lp": "37",
+   "category": "Kierowca wobec pieszych",
+   "name": "Nieustąpienie pieszemu przy włączaniu się do ruchu",
+   "fine": "1500 zł (3000 zł)",
+   "points": "8",
+   "keywords": "pieszy włączanie ruchu ustąpienie"
+  },
+  {
+   "lp": "38",
+   "category": "Kierowca wobec pieszych",
+   "name": "Nieustąpienie pieszemu podczas cofania",
+   "fine": "1500 zł (3000 zł)",
+   "points": "10",
+   "keywords": "pieszy cofanie ustąpienie"
+  },
+  {
+   "lp": "39",
+   "category": "Kierowca wobec pieszych",
+   "name": "Nieustąpienie pieszemu w strefie zamieszkania",
+   "fine": "1500 zł (3000 zł)",
+   "points": "8",
+   "keywords": "pieszy strefa zamieszkania ustąpienie"
+  },
+  {
+   "lp": "40",
+   "category": "Kierowca wobec pieszych",
+   "name": "Brak zatrzymania dla osoby z niepełnosprawnością",
+   "fine": "1500 zł (3000 zł)",
+   "points": "15",
+   "keywords": "niepełnosprawność pieszy zatrzymanie przejście"
+  },
+  {
+   "lp": "41",
+   "category": "Kierowca wobec pieszych",
+   "name": "Wyprzedzanie na przejściu, gdzie ruch nie jest kierowany, lub tuż przed nim",
+   "fine": "1500 zł (3000 zł)",
+   "points": "15",
+   "keywords": "wyprzedzanie przejście pieszy pasy"
+  },
+  {
+   "lp": "42",
+   "category": "Kierowca wobec pieszych",
+   "name": "Omijanie auta, które przepuszcza pieszego",
+   "fine": "1500 zł (3000 zł)",
+   "points": "15",
+   "keywords": "omijanie pieszy przejście przepuszcza"
+  },
+  {
+   "lp": "43",
+   "category": "Kierowca wobec pieszych",
+   "name": "Jazda wzdłuż po chodniku lub przejściu dla pieszych",
+   "fine": "1500 zł (3000 zł)",
+   "points": "8",
+   "keywords": "chodnik jazda przejście pieszy"
+  },
+  {
+   "lp": "44",
+   "category": "Kierowca wobec pieszych",
+   "name": "Brak zatrzymania przy przystanku bez wysepki",
+   "fine": "300 zł",
+   "points": "6",
+   "keywords": "przystanek tramwaj zatrzymanie wysepka"
+  },
+  {
+   "lp": "101",
+   "category": "Wyprzedzanie",
+   "name": "Wyprzedzanie na zakazie (B-25, B-26)",
+   "fine": "1000 zł (2000 zł)",
+   "points": "15",
+   "keywords": "wyprzedzanie zakaz B-25 B-26"
+  },
+  {
+   "lp": "102",
+   "category": "Wyprzedzanie",
+   "name": "Wyprzedzanie z niewłaściwej strony",
+   "fine": "1000 zł (2000 zł)",
+   "points": "8",
+   "keywords": "wyprzedzanie strona prawa lewa"
+  },
+  {
+   "lp": "94",
+   "category": "Wyprzedzanie",
+   "name": "Wyprzedzanie przed wierzchołkiem wzniesienia",
+   "fine": "1000 zł (2000 zł)",
+   "points": "10",
+   "keywords": "wyprzedzanie wzniesienie górka"
+  },
+  {
+   "lp": "95",
+   "category": "Wyprzedzanie",
+   "name": "Wyprzedzanie na oznaczonym zakręcie",
+   "fine": "1000 zł (2000 zł)",
+   "points": "10",
+   "keywords": "wyprzedzanie zakręt oznaczony"
+  },
+  {
+   "lp": "96",
+   "category": "Wyprzedzanie",
+   "name": "Wyprzedzanie na skrzyżowaniu, gdzie ruch nie jest kierowany (nie dotyczy ronda)",
+   "fine": "1000 zł (2000 zł)",
+   "points": "10",
+   "keywords": "wyprzedzanie skrzyżowanie rondo"
+  },
+  {
+   "lp": "97",
+   "category": "Wyprzedzanie",
+   "name": "Wyprzedzanie karetki, straży lub policji na sygnale w obszarze zabudowanym",
+   "fine": "1000 zł (2000 zł)",
+   "points": "10",
+   "keywords": "wyprzedzanie karetka policja sygnał"
+  },
+  {
+   "lp": "98",
+   "category": "Wyprzedzanie",
+   "name": "Wyprzedzanie na przejeździe dla rowerzystów, gdzie ruch nie jest kierowany, lub tuż przed nim",
+   "fine": "1000 zł (2000 zł)",
+   "points": "10",
+   "keywords": "wyprzedzanie przejazd rowerzystów"
+  },
+  {
+   "lp": "99",
+   "category": "Wyprzedzanie",
+   "name": "Wyprzedzanie na przejeździe kolejowym",
+   "fine": "1000 zł (2000 zł)",
+   "points": "10",
+   "keywords": "wyprzedzanie przejazd kolejowy tory"
+  },
+  {
+   "lp": "100",
+   "category": "Wyprzedzanie",
+   "name": "Wyprzedzanie przy przejeżdżaniu przez tory tramwajowe, gdzie ruch nie jest kierowany, lub tuż przed nimi",
+   "fine": "1000 zł (2000 zł)",
+   "points": "10",
+   "keywords": "wyprzedzanie tory tramwajowe"
+  },
+  {
+   "lp": "101a",
+   "category": "Wyprzedzanie",
+   "name": "Ciężarówka wyprzedza na autostradzie lub ekspresówce z dwoma pasami w jednym kierunku",
+   "fine": "1000 zł (2000 zł)",
+   "points": "8",
+   "keywords": "ciężarówka wyprzedzanie autostrada tir"
+  },
+  {
+   "lp": "91",
+   "category": "Wyprzedzanie",
+   "name": "Wyprzedzanie bez bezpiecznego odstępu",
+   "fine": "300 zł",
+   "points": "6",
+   "keywords": "wyprzedzanie odstęp bezpieczny rower"
+  },
+  {
+   "lp": "92",
+   "category": "Wyprzedzanie",
+   "name": "Przyspieszanie podczas bycia wyprzedzanym",
+   "fine": "350 zł",
+   "points": "6",
+   "keywords": "przyspieszanie wyprzedzany utrudnianie"
+  },
+  {
+   "lp": "93",
+   "category": "Wyprzedzanie",
+   "name": "Wolny pojazd nie zjeżdża na prawo, by dać się wyprzedzić",
+   "fine": "100 zł",
+   "points": "0",
+   "keywords": "wolny pojazd prawo wyprzedzić"
+  },
+  {
+   "lp": "55",
+   "category": "Manewry, pasy ruchu, autostrada",
+   "name": "Jazda korytarzem życia",
+   "fine": "500 do 2500 zł",
+   "points": "8",
+   "keywords": "korytarz życia karetka autostrada"
+  },
+  {
+   "lp": "56",
+   "category": "Manewry, pasy ruchu, autostrada",
+   "name": "Zajmowanie więcej niż jednego pasa",
+   "fine": "150 zł",
+   "points": "6",
+   "keywords": "pas ruchu zajmowanie dwóch"
+  },
+  {
+   "lp": "85",
+   "category": "Manewry, pasy ruchu, autostrada",
+   "name": "Zawracanie w niebezpiecznym miejscu",
+   "fine": "200 do 400 zł",
+   "points": "5",
+   "keywords": "zawracanie niebezpieczne miejsce"
+  },
+  {
+   "lp": "86",
+   "category": "Manewry, pasy ruchu, autostrada",
+   "name": "Zawracanie w tunelu, na moście, wiadukcie lub drodze jednokierunkowej",
+   "fine": "200 zł",
+   "points": "5",
+   "keywords": "zawracanie tunel most jednokierunkowa"
+  },
+  {
+   "lp": "87",
+   "category": "Manewry, pasy ruchu, autostrada",
+   "name": "Brak kierunkowskazu lub błędny, gdy utrudnia ruch",
+   "fine": "200 zł",
+   "points": "4",
+   "keywords": "kierunkowskaz migacz sygnalizacja manewr"
+  },
+  {
+   "lp": "88",
+   "category": "Manewry, pasy ruchu, autostrada",
+   "name": "Złe ustawienie auta przed skrętem",
+   "fine": "150 zł",
+   "points": "0",
+   "keywords": "ustawienie skręt pas pozycja"
+  },
+  {
+   "lp": "89",
+   "category": "Manewry, pasy ruchu, autostrada",
+   "name": "Omijanie z lewej auta, które skręca w lewo",
+   "fine": "100 zł",
+   "points": "6",
+   "keywords": "omijanie lewa skręca"
+  },
+  {
+   "lp": "90",
+   "category": "Manewry, pasy ruchu, autostrada",
+   "name": "Cofanie w tunelu, na moście lub wiadukcie",
+   "fine": "200 zł",
+   "points": "6",
+   "keywords": "cofanie tunel most wiadukt"
+  },
+  {
+   "lp": "103",
+   "category": "Manewry, pasy ruchu, autostrada",
+   "name": "Wjazd na skrzyżowanie bez miejsca za nim",
+   "fine": "300 zł",
+   "points": "4",
+   "keywords": "skrzyżowanie korek blokowanie wjazd"
+  },
+  {
+   "lp": "69",
+   "category": "Manewry, pasy ruchu, autostrada",
+   "name": "Wjazd na pas między jezdniami",
+   "fine": "100 zł",
+   "points": "5",
+   "keywords": "pas między jezdniami rozdzielający"
+  },
+  {
+   "lp": "154",
+   "category": "Manewry, pasy ruchu, autostrada",
+   "name": "Jazda pod prąd autostradą lub drogą ekspresową",
+   "fine": "2000 zł",
+   "points": "15",
+   "keywords": "pod prąd autostrada ekspresowa"
+  },
+  {
+   "lp": "155",
+   "category": "Manewry, pasy ruchu, autostrada",
+   "name": "Cofanie na autostradzie lub drodze ekspresowej",
+   "fine": "300 zł",
+   "points": "10",
+   "keywords": "cofanie autostrada ekspresowa"
+  },
+  {
+   "lp": "156",
+   "category": "Manewry, pasy ruchu, autostrada",
+   "name": "Wjazd na autostradę lub ekspresówkę niedozwolonym pojazdem",
+   "fine": "250 zł",
+   "points": "0",
+   "keywords": "autostrada niedozwolony pojazd wjazd"
+  },
+  {
+   "lp": "154a",
+   "category": "Manewry, pasy ruchu, autostrada",
+   "name": "Ciężarówka lub długi zestaw poza dwoma prawymi pasami autostrady albo ekspresówki (trzy pasy lub więcej)",
+   "fine": "500 zł",
+   "points": "6",
+   "keywords": "ciężarówka pas autostrada tir"
+  },
+  {
+   "lp": "210",
+   "category": "Manewry, pasy ruchu, autostrada",
+   "name": "Wjazd między rowery jadące w kolumnie",
+   "fine": "200 zł",
+   "points": "2",
+   "keywords": "rowery kolumna wjazd między"
+  },
+  {
+   "lp": "104",
+   "category": "Przejazd kolejowy i tramwajowy",
+   "name": "Objeżdżanie zapór lub wjazd, gdy się poruszają",
+   "fine": "2000 zł (4000 zł)",
+   "points": "15",
+   "keywords": "przejazd kolejowy zapory szlaban"
+  },
+  {
+   "lp": "105",
+   "category": "Przejazd kolejowy i tramwajowy",
+   "name": "Wjazd na przejazd kolejowy na czerwonym",
+   "fine": "2000 zł (4000 zł)",
+   "points": "15",
+   "keywords": "przejazd kolejowy czerwone tory"
+  },
+  {
+   "lp": "106",
+   "category": "Przejazd kolejowy i tramwajowy",
+   "name": "Wjazd na przejazd kolejowy bez miejsca za nim",
+   "fine": "2000 zł (4000 zł)",
+   "points": "15",
+   "keywords": "przejazd kolejowy miejsce tory"
+  },
+  {
+   "lp": "107",
+   "category": "Przejazd kolejowy i tramwajowy",
+   "name": "Wjazd na przejazd tramwajowy bez miejsca za nim",
+   "fine": "500 zł",
+   "points": "5",
+   "keywords": "przejazd tramwajowy miejsce tory"
+  },
+  {
+   "lp": "109",
+   "category": "Przejazd kolejowy i tramwajowy",
+   "name": "Omijanie aut czekających przed przejazdem",
+   "fine": "250 zł",
+   "points": "5",
+   "keywords": "omijanie przejazd kolejowy kolejka"
+  },
+  {
+   "lp": "110",
+   "category": "Przejazd kolejowy i tramwajowy",
+   "name": "Nieusunięcie zepsutego auta z przejazdu lub brak ostrzeżenia",
+   "fine": "300 zł",
+   "points": "0",
+   "keywords": "zepsute auto przejazd ostrzeżenie"
+  },
+  {
+   "lp": "265",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Postój na zakazie postoju (B-35)",
+   "fine": "100 zł",
+   "points": "1",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce zakaz postoju B-35"
+  },
+  {
+   "lp": "266",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Zatrzymanie na zakazie zatrzymywania się (B-36)",
+   "fine": "100 zł",
+   "points": "1",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce zakaz zatrzymywania B-36"
+  },
+  {
+   "lp": "267",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Zakaz postoju w dni parzyste lub nieparzyste (B-37, B-38)",
+   "fine": "100 zł",
+   "points": "1",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce dni parzyste B-37 B-38"
+  },
+  {
+   "lp": "268",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Strefa ograniczonego postoju (B-39)",
+   "fine": "100 zł",
+   "points": "1",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce strefa ograniczonego B-39"
+  },
+  {
+   "lp": "287",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Parking dla osób z niepełnosprawnością (tabliczka T-29)",
+   "fine": "800 zł",
+   "points": "6",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce niepełnosprawność T-29 koperta karta"
+  },
+  {
+   "lp": "288",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Koperta dla osoby z niepełnosprawnością (P-24)",
+   "fine": "800 zł",
+   "points": "6",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce niebieska koperta P-24 niepełnosprawność"
+  },
+  {
+   "lp": "293",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Zwykła koperta (P-20)",
+   "fine": "100 zł",
+   "points": "0",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce koperta P-20 stanowisko"
+  },
+  {
+   "lp": "292",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Stanowisko lub linia pasa postojowego (P-18, P-19)",
+   "fine": "100 zł",
+   "points": "0",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce stanowisko P-18 P-19"
+  },
+  {
+   "lp": "286",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Parkowanie niezgodne ze znakiem parkingu (D-18)",
+   "fine": "100 zł",
+   "points": "0",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce znak parkingu D-18"
+  },
+  {
+   "lp": "289",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Postój taksówek (D-19)",
+   "fine": "100 zł",
+   "points": "0",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce taksówki D-19 postój"
+  },
+  {
+   "lp": "279",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Linia przystankowa (P-17)",
+   "fine": "100 zł",
+   "points": "0",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce linia przystankowa P-17 przystanek"
+  },
+  {
+   "lp": "163",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Złe parkowanie na chodniku",
+   "fine": "100 zł",
+   "points": "1",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce chodnik piesi przejście"
+  },
+  {
+   "lp": "165",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Zatrzymanie na skrzyżowaniu, przejeździe albo mniej niż 10 m od nich",
+   "fine": "300 zł",
+   "points": "5",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce skrzyżowanie 10 metrów przejazd"
+  },
+  {
+   "lp": "166",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Zatrzymanie na przejściu dla pieszych albo mniej niż 10 m przed nim",
+   "fine": "100 do 300 zł",
+   "points": "5",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce przejście pieszych pasy 10"
+  },
+  {
+   "lp": "167",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Zatrzymanie w tunelu, na moście lub wiadukcie",
+   "fine": "200 zł",
+   "points": "5",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce tunel most wiadukt"
+  },
+  {
+   "lp": "168",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Zatrzymanie wzdłuż linii ciągłej, gdy zmusza to innych do najechania na nią",
+   "fine": "100 zł",
+   "points": "1",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce linia ciągła zatrzymanie"
+  },
+  {
+   "lp": "169",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Zatrzymanie przy linii wyznaczającej krawędź jezdni",
+   "fine": "100 zł",
+   "points": "1",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce krawędź jezdni linia"
+  },
+  {
+   "lp": "170",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Zasłonięcie znaku lub sygnalizatora zaparkowanym autem",
+   "fine": "100 zł",
+   "points": "1",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce zasłonięcie znaku sygnalizatora"
+  },
+  {
+   "lp": "171",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Zatrzymanie przy lewej krawędzi jezdni",
+   "fine": "100 zł",
+   "points": "1",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce lewa krawędź jezdni"
+  },
+  {
+   "lp": "172",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Zatrzymanie na pasie między jezdniami",
+   "fine": "100 zł",
+   "points": "1",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce pas między jezdniami"
+  },
+  {
+   "lp": "173",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Zatrzymanie na przystanku albo mniej niż 15 m od niego",
+   "fine": "100 zł",
+   "points": "1",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce przystanek autobus 15 metrów"
+  },
+  {
+   "lp": "174",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Zatrzymanie mniej niż 15 m od wysepki, gdy po jej prawej stronie jest tylko jeden pas",
+   "fine": "100 zł",
+   "points": "1",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce wysepka 15 metrów"
+  },
+  {
+   "lp": "175",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Zatrzymanie na drodze lub pasie dla rowerów",
+   "fine": "100 zł",
+   "points": "1",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce droga rowerów pas rowerowy"
+  },
+  {
+   "lp": "176",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Zastawienie wjazdu lub wyjazdu",
+   "fine": "100 zł",
+   "points": "1",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce zastawienie wjazdu wyjazdu brama"
+  },
+  {
+   "lp": "177",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Zastawienie innego auta",
+   "fine": "100 zł",
+   "points": "1",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce zastawienie auta blokowanie"
+  },
+  {
+   "lp": "178",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Postój przed przejazdem kolejowym lub za nim",
+   "fine": "100 zł",
+   "points": "1",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce przejazd kolejowy postój"
+  },
+  {
+   "lp": "179",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Parkowanie poza wyznaczonym miejscem w strefie zamieszkania",
+   "fine": "100 zł",
+   "points": "1",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce strefa zamieszkania wyznaczone"
+  },
+  {
+   "lp": "180",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Postój ciężarówki powyżej 16 t lub 12 m w obszarze zabudowanym",
+   "fine": "200 do 300 zł",
+   "points": "1",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce ciężarówka zabudowany tir postój"
+  },
+  {
+   "lp": "160",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Zatrzymanie w miejscu, gdzie auta nie widać lub przeszkadza",
+   "fine": "100 do 300 zł",
+   "points": "1",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce niewidoczne przeszkadza zatrzymanie"
+  },
+  {
+   "lp": "161",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Zatrzymanie zbyt daleko od krawędzi jezdni lub krzywo",
+   "fine": "100 zł",
+   "points": "1",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce krzywo krawędź jezdni"
+  },
+  {
+   "lp": "162",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Postój na jezdni poza obszarem zabudowanym",
+   "fine": "150 do 300 zł",
+   "points": "1",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce jezdnia poza zabudowanym"
+  },
+  {
+   "lp": "164",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Za mały odstęp podczas zatrzymania w tunelu",
+   "fine": "100 zł",
+   "points": "0",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce odstęp tunel zatrzymanie"
+  },
+  {
+   "lp": "157",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Zatrzymanie na autostradzie lub ekspresówce poza wyznaczonym miejscem",
+   "fine": "300 zł",
+   "points": "1",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce autostrada ekspresowa zatrzymanie"
+  },
+  {
+   "lp": "158",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Nieusunięcie zepsutego auta z autostrady lub brak ostrzeżenia",
+   "fine": "300 zł",
+   "points": "1",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce awaria autostrada ostrzeżenie"
+  },
+  {
+   "lp": "159",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Brak trójkąta po awarii na autostradzie lub ekspresówce",
+   "fine": "300 zł",
+   "points": "1",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce trójkąt awaria autostrada"
+  },
+  {
+   "lp": "181",
+   "category": "Parkowanie i zatrzymanie",
+   "name": "Brak trójkąta lub świateł awaryjnych po awarii na innej drodze",
+   "fine": "150 zł",
+   "points": "1",
+   "keywords": "parkowanie w miejscu niedozwolonym niedozwolone miejsce trójkąt światła awaryjne awaria"
+  },
+  {
+   "lp": "182",
+   "category": "Światła, tablice i stan auta",
+   "name": "Jazda bez świateł po zmierzchu",
+   "fine": "300 zł",
+   "points": "6",
+   "keywords": "światła zmierzch noc bez świateł"
+  },
+  {
+   "lp": "183",
+   "category": "Światła, tablice i stan auta",
+   "name": "Jazda bez świateł w dzień",
+   "fine": "100 zł",
+   "points": "2",
+   "keywords": "światła dzień mijania dzienne"
+  },
+  {
+   "lp": "184",
+   "category": "Światła, tablice i stan auta",
+   "name": "Jazda bez świateł pojazdem, który nie ma mijania ani dziennych",
+   "fine": "100 zł",
+   "points": "zależy",
+   "keywords": "światła mijania dzienne brak"
+  },
+  {
+   "lp": "185",
+   "category": "Światła, tablice i stan auta",
+   "name": "Jazda bez świateł w tunelu",
+   "fine": "200 zł",
+   "points": "6",
+   "keywords": "światła tunel bez świateł"
+  },
+  {
+   "lp": "111",
+   "category": "Światła, tablice i stan auta",
+   "name": "Jazda bez świateł przy słabej widoczności",
+   "fine": "200 zł",
+   "points": "4",
+   "keywords": "światła widoczność mgła deszcz"
+  },
+  {
+   "lp": "112",
+   "category": "Światła, tablice i stan auta",
+   "name": "Słaba widoczność: rower lub zaprzęg wyprzedza albo nie trzyma się pobocza",
+   "fine": "100 zł",
+   "points": "0",
+   "keywords": "widoczność rower pobocze wyprzedza"
+  },
+  {
+   "lp": "186",
+   "category": "Światła, tablice i stan auta",
+   "name": "Postój bez oświetlenia przy słabej widoczności",
+   "fine": "150 do 300 zł",
+   "points": "0 lub 3",
+   "keywords": "postój oświetlenie widoczność parkowanie"
+  },
+  {
+   "lp": "187",
+   "category": "Światła, tablice i stan auta",
+   "name": "Niewłaściwe użycie świateł drogowych",
+   "fine": "200 zł",
+   "points": "4",
+   "keywords": "światła drogowe długie oślepianie"
+  },
+  {
+   "lp": "188",
+   "category": "Światła, tablice i stan auta",
+   "name": "Przednie światła przeciwmgłowe bez potrzeby",
+   "fine": "100 zł",
+   "points": "2",
+   "keywords": "przeciwmgłowe przednie światła mgła"
+  },
+  {
+   "lp": "115",
+   "category": "Światła, tablice i stan auta",
+   "name": "Tylne światła przeciwmgłowe przy dobrej widoczności",
+   "fine": "100 zł",
+   "points": "2",
+   "keywords": "przeciwmgłowe tylne światła mgła"
+  },
+  {
+   "lp": "189",
+   "category": "Światła, tablice i stan auta",
+   "name": "Szperacz podczas jazdy",
+   "fine": "100 zł",
+   "points": "0",
+   "keywords": "szperacz światło jazda"
+  },
+  {
+   "lp": "113",
+   "category": "Światła, tablice i stan auta",
+   "name": "Nadużywanie klaksonu lub świateł",
+   "fine": "100 zł",
+   "points": "0",
+   "keywords": "klakson światła nadużywanie sygnał"
+  },
+  {
+   "lp": "114",
+   "category": "Światła, tablice i stan auta",
+   "name": "Klakson w obszarze zabudowanym",
+   "fine": "100 zł",
+   "points": "0",
+   "keywords": "klakson zabudowany miasto sygnał"
+  },
+  {
+   "lp": "196",
+   "category": "Światła, tablice i stan auta",
+   "name": "Zasłonięte światła",
+   "fine": "300 zł",
+   "points": "8",
+   "keywords": "zasłonięte światła lampy"
+  },
+  {
+   "lp": "197",
+   "category": "Światła, tablice i stan auta",
+   "name": "Zasłonięte tablice rejestracyjne",
+   "fine": "500 zł",
+   "points": "8",
+   "keywords": "tablice rejestracyjne zasłonięte numer"
+  },
+  {
+   "lp": "198",
+   "category": "Światła, tablice i stan auta",
+   "name": "Zasłonięte inne wymagane tablice lub znaki",
+   "fine": "100 zł",
+   "points": "8",
+   "keywords": "tablice znaki zasłonięte wymagane"
+  },
+  {
+   "lp": "199",
+   "category": "Światła, tablice i stan auta",
+   "name": "Ozdobione tablice lub ramka, która utrudnia odczyt",
+   "fine": "500 zł",
+   "points": "5",
+   "keywords": "tablice ramka ozdoba odczyt"
+  },
+  {
+   "lp": "200",
+   "category": "Światła, tablice i stan auta",
+   "name": "Tablice rejestracyjne w złym miejscu",
+   "fine": "500 zł",
+   "points": "0",
+   "keywords": "tablice miejsce rejestracyjne położenie"
+  },
+  {
+   "lp": "201",
+   "category": "Światła, tablice i stan auta",
+   "name": "Małe tablice na aucie, które ma miejsce na zwykłe",
+   "fine": "300 zł",
+   "points": "0",
+   "keywords": "małe tablice rejestracyjne"
+  },
+  {
+   "lp": "203",
+   "category": "Światła, tablice i stan auta",
+   "name": "Nieczytelne lub zaniedbane tablice",
+   "fine": "100 zł",
+   "points": "0",
+   "keywords": "nieczytelne tablice brudne numer"
+  },
+  {
+   "lp": "202",
+   "category": "Światła, tablice i stan auta",
+   "name": "Znak innego państwa niż kraj rejestracji",
+   "fine": "100 zł",
+   "points": "0",
+   "keywords": "znak państwa kraj rejestracji"
+  },
+  {
+   "lp": "194",
+   "category": "Światła, tablice i stan auta",
+   "name": "Auto z zagranicy bez znaku kraju",
+   "fine": "100 zł",
+   "points": "0",
+   "keywords": "zagranica znak kraju auto"
+  },
+  {
+   "lp": "205",
+   "category": "Światła, tablice i stan auta",
+   "name": "Nadmierny hałas lub spaliny w obszarze zabudowanym",
+   "fine": "do 300 zł",
+   "points": "0",
+   "keywords": "hałas spaliny wydech zabudowany"
+  },
+  {
+   "lp": "206",
+   "category": "Światła, tablice i stan auta",
+   "name": "Włączony silnik na postoju w obszarze zabudowanym",
+   "fine": "100 zł",
+   "points": "0",
+   "keywords": "silnik postój włączony zabudowany"
+  },
+  {
+   "lp": "204",
+   "category": "Światła, tablice i stan auta",
+   "name": "Odejście od auta z włączonym silnikiem",
+   "fine": "50 zł",
+   "points": "0",
+   "keywords": "silnik włączony odejście auto"
+  },
+  {
+   "lp": "208",
+   "category": "Światła, tablice i stan auta",
+   "name": "Opony z kolcami",
+   "fine": "100 zł",
+   "points": "0",
+   "keywords": "opony kolce zimowe"
+  },
+  {
+   "lp": "209",
+   "category": "Światła, tablice i stan auta",
+   "name": "Łańcuchy na drodze bez śniegu",
+   "fine": "100 zł",
+   "points": "0",
+   "keywords": "łańcuchy śnieg opony droga"
+  },
+  {
+   "lp": "195",
+   "category": "Światła, tablice i stan auta",
+   "name": "Używanie auta w sposób groźny dla osób",
+   "fine": "200 zł",
+   "points": "12",
+   "keywords": "groźny sposób osoby niebezpieczny"
+  },
+  {
+   "lp": "191",
+   "category": "Światła, tablice i stan auta",
+   "name": "Brak wymaganych żółtych świateł błyskowych",
+   "fine": "200 zł",
+   "points": "0",
+   "keywords": "żółte błyskowe światła kogut"
+  },
+  {
+   "lp": "192",
+   "category": "Światła, tablice i stan auta",
+   "name": "Żółte światło błyskowe bez potrzeby",
+   "fine": "100 zł",
+   "points": "0",
+   "keywords": "żółte błyskowe bez potrzeby"
+  },
+  {
+   "lp": "193",
+   "category": "Światła, tablice i stan auta",
+   "name": "Nieoznaczone auto nauki jazdy lub egzaminu",
+   "fine": "300 zł",
+   "points": "0",
+   "keywords": "nauka jazdy egzamin oznaczenie"
+  },
+  {
+   "lp": "190",
+   "category": "Światła, tablice i stan auta",
+   "name": "Nadużycie przywilejów pojazdu na sygnale",
+   "fine": "300 zł",
+   "points": "0",
+   "keywords": "pojazd uprzywilejowany sygnał przywileje"
+  },
+  {
+   "lp": "297",
+   "category": "Kolizja i utrudnianie ruchu",
+   "name": "Kolizja lub inne zagrożenie, sprawcą jest kierowca",
+   "fine": "1000 zł i mandat za wykroczenie",
+   "points": "10",
+   "keywords": "kolizja stłuczka sprawca kierowca"
+  },
+  {
+   "lp": "299",
+   "category": "Kolizja i utrudnianie ruchu",
+   "name": "Zdarzenie z lekko rannym, sprawcą jest kierowca",
+   "fine": "1500 zł (3000 zł)",
+   "points": "12",
+   "keywords": "wypadek lekko ranny kierowca"
+  },
+  {
+   "lp": "301",
+   "category": "Kolizja i utrudnianie ruchu",
+   "name": "Kolizja lub zagrożenie po użyciu alkoholu",
+   "fine": "2500 zł, a dla kierowcy sąd",
+   "points": "0 lub 15",
+   "keywords": "kolizja alkohol zagrożenie sąd"
+  },
+  {
+   "lp": "302",
+   "category": "Kolizja i utrudnianie ruchu",
+   "name": "Utrudnianie ruchu przez kierowcę",
+   "fine": "od 500 zł",
+   "points": "8",
+   "keywords": "utrudnianie ruchu kierowca blokowanie"
+  },
+  {
+   "lp": "70",
+   "category": "Kolizja i utrudnianie ruchu",
+   "name": "Nieusunięcie auta po kolizji bez rannych",
+   "fine": "150 zł",
+   "points": "0",
+   "keywords": "kolizja usunięcie auta stłuczka"
+  },
+  {
+   "lp": "298",
+   "category": "Kolizja i utrudnianie ruchu",
+   "name": "Kolizja lub zagrożenie, sprawcą jest pieszy, rowerzysta lub inna osoba",
+   "fine": "500 zł i mandat za wykroczenie",
+   "points": "0",
+   "keywords": "kolizja pieszy rowerzysta sprawca"
+  },
+  {
+   "lp": "300",
+   "category": "Kolizja i utrudnianie ruchu",
+   "name": "Lekko ranny, sprawcą jest pieszy, rowerzysta lub inna osoba",
+   "fine": "1000 zł i mandat za wykroczenie, najmniej 1500 zł",
+   "points": "0",
+   "keywords": "lekko ranny pieszy rowerzysta"
+  },
+  {
+   "lp": "231",
+   "category": "Dokumenty, udostępnienie auta, karta parkingowa",
+   "name": "Brak przy sobie wymaganych dokumentów",
+   "fine": "50 zł za dokument, najwyżej 250 zł",
+   "points": "0",
+   "keywords": "dokumenty prawo jazdy dowód"
+  },
+  {
+   "lp": "235",
+   "category": "Dokumenty, udostępnienie auta, karta parkingowa",
+   "name": "Jazda pojazdem, który niszczy nawierzchnię",
+   "fine": "300 zł",
+   "points": "0",
+   "keywords": "niszczy nawierzchnię pojazd droga"
+  },
+  {
+   "lp": "236",
+   "category": "Dokumenty, udostępnienie auta, karta parkingowa",
+   "name": "Udostępnienie auta osobie bez uprawnień",
+   "fine": "od 1000 zł",
+   "points": "0",
+   "keywords": "udostępnienie bez uprawnień auto"
+  },
+  {
+   "lp": "237",
+   "category": "Dokumenty, udostępnienie auta, karta parkingowa",
+   "name": "Dopuszczenie do jazdy auta bez sprawnego wymaganego wyposażenia",
+   "fine": "od 1000 zł",
+   "points": "0",
+   "keywords": "wyposażenie sprawne dopuszczenie auto"
+  },
+  {
+   "lp": "238",
+   "category": "Dokumenty, udostępnienie auta, karta parkingowa",
+   "name": "Dopuszczenie do jazdy auta bez dokumentów dopuszczenia do ruchu",
+   "fine": "od 1000 zł",
+   "points": "0",
+   "keywords": "dokumenty dopuszczenia ruchu auto"
+  },
+  {
+   "lp": "241",
+   "category": "Dokumenty, udostępnienie auta, karta parkingowa",
+   "name": "Niewskazanie kierowcy: sprawa o prędkość",
+   "fine": "dwa razy tyle co za prędkość, najmniej 800 zł",
+   "points": "0",
+   "keywords": "niewskazanie kierowcy fotoradar prędkość"
+  },
+  {
+   "lp": "240",
+   "category": "Dokumenty, udostępnienie auta, karta parkingowa",
+   "name": "Niewskazanie kierowcy: sprawa o zagrożenie",
+   "fine": "od 2000 zł",
+   "points": "0",
+   "keywords": "niewskazanie kierowcy zagrożenie"
+  },
+  {
+   "lp": "239",
+   "category": "Dokumenty, udostępnienie auta, karta parkingowa",
+   "name": "Niewskazanie kierowcy: sprawa o przestępstwo",
+   "fine": "od 4000 zł",
+   "points": "0",
+   "keywords": "niewskazanie kierowcy przestępstwo"
+  },
+  {
+   "lp": "242",
+   "category": "Dokumenty, udostępnienie auta, karta parkingowa",
+   "name": "Niewskazanie kierowcy: inne wykroczenie",
+   "fine": "od 500 zł",
+   "points": "0",
+   "keywords": "niewskazanie kierowcy wykroczenie"
+  },
+  {
+   "lp": "249",
+   "category": "Dokumenty, udostępnienie auta, karta parkingowa",
+   "name": "Cudza karta parkingowa",
+   "fine": "400 zł",
+   "points": "0",
+   "keywords": "karta parkingowa cudza niepełnosprawność"
+  },
+  {
+   "lp": "254",
+   "category": "Dokumenty, udostępnienie auta, karta parkingowa",
+   "name": "Cudza karta i parking dla osób z niepełnosprawnością",
+   "fine": "1200 zł",
+   "points": "6",
+   "keywords": "cudza karta parking niepełnosprawność"
+  },
+  {
+   "lp": "255",
+   "category": "Dokumenty, udostępnienie auta, karta parkingowa",
+   "name": "Cudza karta i koperta dla osoby z niepełnosprawnością",
+   "fine": "1200 zł",
+   "points": "6",
+   "keywords": "cudza karta koperta niepełnosprawność"
+  },
+  {
+   "lp": "250",
+   "category": "Dokumenty, udostępnienie auta, karta parkingowa",
+   "name": "Cudza karta i zakaz wjazdu (B-3, B-4)",
+   "fine": "650 zł",
+   "points": "3",
+   "keywords": "cudza karta zakaz wjazdu"
+  },
+  {
+   "lp": "251",
+   "category": "Dokumenty, udostępnienie auta, karta parkingowa",
+   "name": "Cudza karta i zakaz wjazdu motorowerów (B-10)",
+   "fine": "500 zł",
+   "points": "1",
+   "keywords": "cudza karta B-10 motorowery"
+  },
+  {
+   "lp": "252",
+   "category": "Dokumenty, udostępnienie auta, karta parkingowa",
+   "name": "Cudza karta i zakaz postoju (B-35, B-37, B-38)",
+   "fine": "500 zł",
+   "points": "1",
+   "keywords": "cudza karta zakaz postoju"
+  },
+  {
+   "lp": "253",
+   "category": "Dokumenty, udostępnienie auta, karta parkingowa",
+   "name": "Cudza karta i strefa ograniczonego postoju (B-39)",
+   "fine": "500 zł",
+   "points": "1",
+   "keywords": "cudza karta strefa B-39"
+  },
+  {
+   "lp": "230",
+   "category": "Dokumenty, udostępnienie auta, karta parkingowa",
+   "name": "Rower lub inny pojazd bez silnika bez wymaganych uprawnień",
+   "fine": "200 zł",
+   "points": "0",
+   "keywords": "rower uprawnienia bez silnika"
+  },
+  {
+   "lp": "234",
+   "category": "Dokumenty, udostępnienie auta, karta parkingowa",
+   "name": "Samowolna zmiana, zasłanianie lub usuwanie znaków",
+   "fine": "400 zł",
+   "points": "0",
+   "keywords": "znaki zasłanianie usuwanie samowolna"
+  },
+  {
+   "lp": "244",
+   "category": "Dokumenty, udostępnienie auta, karta parkingowa",
+   "name": "Samowolne stawianie znaków lub napisów na drodze",
+   "fine": "100 zł",
+   "points": "0",
+   "keywords": "stawianie znaków napisy droga"
+  },
+  {
+   "lp": "243",
+   "category": "Dokumenty, udostępnienie auta, karta parkingowa",
+   "name": "Zaśmiecanie drogi",
+   "fine": "50 do 200 zł",
+   "points": "0",
+   "keywords": "zaśmiecanie drogi śmieci"
+  },
+  {
+   "lp": "248",
+   "category": "Dokumenty, udostępnienie auta, karta parkingowa",
+   "name": "Złamanie okresowego zakazu ruchu ciężarówek",
+   "fine": "200 do 500 zł",
+   "points": "0",
+   "keywords": "zakaz ruchu ciężarówek okresowy"
+  },
+  {
+   "lp": "226",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Za dużo osób w aucie",
+   "fine": "300 zł za osobę ponad limit, najwyżej 3000 zł",
+   "points": "6 do 15",
+   "keywords": "za dużo osób pasażerowie limit"
+  },
+  {
+   "lp": "225",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Przewóz osób pojazdem nieprzeznaczonym do tego",
+   "fine": "300 zł za osobę, najwyżej 3000 zł",
+   "points": "6 do 15",
+   "keywords": "przewóz osób pojazd nieprzeznaczony"
+  },
+  {
+   "lp": "227",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Przewóz osób na ciężarówce poza kabiną",
+   "fine": "100 zł",
+   "points": "5",
+   "keywords": "ciężarówka kabina osoby przewóz"
+  },
+  {
+   "lp": "228",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Przewóz osób w przyczepie wbrew warunkom",
+   "fine": "100 zł",
+   "points": "5 lub 6",
+   "keywords": "przyczepa osoby przewóz warunki"
+  },
+  {
+   "lp": "207",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Ciągnięcie sanek, hulajnogi, deskorolki, zwierzęcia lub ładunku",
+   "fine": "300 zł",
+   "points": "10",
+   "keywords": "ciągnięcie sanek hulajnogi zwierzęcia"
+  },
+  {
+   "lp": "68",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Przewóz osoby po alkoholu motocyklem lub motorowerem",
+   "fine": "500 zł",
+   "points": "10",
+   "keywords": "alkohol pasażer motocykl przewóz"
+  },
+  {
+   "lp": "219",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Ładunek zasłania światła",
+   "fine": "200 zł",
+   "points": "8",
+   "keywords": "ładunek zasłania światła"
+  },
+  {
+   "lp": "220",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Ładunek zasłania tablice",
+   "fine": "100 zł",
+   "points": "8",
+   "keywords": "ładunek zasłania tablice"
+  },
+  {
+   "lp": "221",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Nieoznaczony lub źle oznaczony ładunek",
+   "fine": "300 zł",
+   "points": "0",
+   "keywords": "ładunek oznaczenie wystający"
+  },
+  {
+   "lp": "222",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Niezabezpieczone mocowania ładunku",
+   "fine": "200 zł",
+   "points": "0",
+   "keywords": "ładunek mocowania zabezpieczenie"
+  },
+  {
+   "lp": "223",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Przewóz sypkiego ładunku bez zabezpieczenia",
+   "fine": "150 zł",
+   "points": "0",
+   "keywords": "sypki ładunek zabezpieczenie piasek"
+  },
+  {
+   "lp": "224",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Za ciężka przyczepa",
+   "fine": "100 do 300 zł",
+   "points": "0",
+   "keywords": "przyczepa ciężka masa holowanie"
+  },
+  {
+   "lp": "116",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Holowanie auta, którego kierowca nie ma uprawnień",
+   "fine": "250 zł",
+   "points": "0",
+   "keywords": "holowanie uprawnienia kierowca"
+  },
+  {
+   "lp": "117",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Holowanie auta bez wymaganych sprawnych hamulców",
+   "fine": "250 zł",
+   "points": "0",
+   "keywords": "holowanie hamulce sprawne"
+  },
+  {
+   "lp": "118",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Holowanie auta z niesprawnym kierowaniem lub hamulcami",
+   "fine": "250 zł",
+   "points": "0",
+   "keywords": "holowanie kierowanie hamulce niesprawne"
+  },
+  {
+   "lp": "119",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Holowanie na lince auta, którego hamulce wymagają pracy silnika",
+   "fine": "250 zł",
+   "points": "0",
+   "keywords": "holowanie linka hamulce silnik"
+  },
+  {
+   "lp": "120",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Holowanie więcej niż jednego auta",
+   "fine": "250 zł",
+   "points": "0",
+   "keywords": "holowanie więcej aut"
+  },
+  {
+   "lp": "121",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Holowanie autem z przyczepą",
+   "fine": "250 zł",
+   "points": "0",
+   "keywords": "holowanie przyczepa auto"
+  },
+  {
+   "lp": "122",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Holowanie bez świateł mijania",
+   "fine": "100 zł",
+   "points": "0",
+   "keywords": "holowanie światła mijania"
+  },
+  {
+   "lp": "123",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Złe połączenie holowanego auta",
+   "fine": "150 zł",
+   "points": "0",
+   "keywords": "holowanie połączenie linka hol"
+  },
+  {
+   "lp": "124",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Holowane auto bez trójkąta lub innego oznaczenia",
+   "fine": "150 zł",
+   "points": "0",
+   "keywords": "holowane trójkąt oznaczenie"
+  },
+  {
+   "lp": "125",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Zła odległość między autami podczas holowania",
+   "fine": "100 zł",
+   "points": "0",
+   "keywords": "holowanie odległość między autami"
+  },
+  {
+   "lp": "126",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Nieoznaczony hol",
+   "fine": "50 zł",
+   "points": "0",
+   "keywords": "hol nieoznaczony oznaczenie"
+  },
+  {
+   "lp": "71",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Praca na drodze bez elementów odblaskowych",
+   "fine": "150 zł",
+   "points": "0",
+   "keywords": "praca drodze odblaskowe kamizelka"
+  },
+  {
+   "lp": "211",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Brak oznaczenia pojazdu wiozącego grupę dzieci",
+   "fine": "200 zł",
+   "points": "5",
+   "keywords": "grupa dzieci oznaczenie pojazdu"
+  },
+  {
+   "lp": "212",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Brak świateł awaryjnych przy wsiadaniu grupy dzieci",
+   "fine": "200 zł",
+   "points": "5",
+   "keywords": "dzieci wsiadanie światła awaryjne"
+  },
+  {
+   "lp": "213",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Oznaczenie przewozu dzieci, gdy nie są wiezione",
+   "fine": "50 zł",
+   "points": "5",
+   "keywords": "przewóz dzieci oznaczenie tablica"
+  },
+  {
+   "lp": "214",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Nieostrożne omijanie pojazdu wiozącego grupę dzieci",
+   "fine": "200 zł",
+   "points": "4",
+   "keywords": "omijanie dzieci grupa pojazd"
+  },
+  {
+   "lp": "215",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Autobus szkolny bez świateł awaryjnych przy wsiadaniu",
+   "fine": "200 zł",
+   "points": "5",
+   "keywords": "autobus szkolny światła awaryjne"
+  },
+  {
+   "lp": "216",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Autobus szkolny: tablica podczas innego przewozu",
+   "fine": "50 zł",
+   "points": "5",
+   "keywords": "autobus szkolny tablica przewóz"
+  },
+  {
+   "lp": "217",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Złamanie zasad przewozu osób z niepełnosprawnością",
+   "fine": "200 zł",
+   "points": "5",
+   "keywords": "niepełnosprawność przewóz zasady osoby"
+  },
+  {
+   "lp": "218",
+   "category": "Pasażerowie, ładunek, holowanie",
+   "name": "Nieostrożne omijanie pojazdu wiozącego osoby z niepełnosprawnością",
+   "fine": "200 zł",
+   "points": "4",
+   "keywords": "omijanie niepełnosprawność pojazd osoby"
+  },
+  {
+   "lp": "232",
+   "category": "Rowerzyści i hulajnogi elektryczne",
+   "name": "Rower lub hulajnoga w stanie nietrzeźwości albo po narkotykach",
+   "fine": "2500 zł",
+   "points": "",
+   "keywords": "rower hulajnoga nietrzeźwość narkotyki"
+  },
+  {
+   "lp": "233",
+   "category": "Rowerzyści i hulajnogi elektryczne",
+   "name": "Rower lub hulajnoga po użyciu alkoholu",
+   "fine": "1000 zł",
+   "points": "",
+   "keywords": "rower hulajnoga alkohol użycie"
+  },
+  {
+   "lp": "135",
+   "category": "Rowerzyści i hulajnogi elektryczne",
+   "name": "Rower, hulajnoga lub UTO na chodniku wbrew przepisom",
+   "fine": "200 zł",
+   "points": "",
+   "keywords": "rower hulajnoga chodnik UTO"
+  },
+  {
+   "lp": "136",
+   "category": "Rowerzyści i hulajnogi elektryczne",
+   "name": "Za szybko obok pieszych na chodniku lub wspólnej drodze",
+   "fine": "300 zł",
+   "points": "",
+   "keywords": "rower szybko piesi chodnik"
+  },
+  {
+   "lp": "137",
+   "category": "Rowerzyści i hulajnogi elektryczne",
+   "name": "Rower lub hulajnoga nie ustępuje pieszemu na chodniku",
+   "fine": "300 zł",
+   "points": "",
+   "keywords": "rower hulajnoga pieszy chodnik"
+  },
+  {
+   "lp": "138",
+   "category": "Rowerzyści i hulajnogi elektryczne",
+   "name": "Rower lub hulajnoga utrudnia ruch pieszemu",
+   "fine": "300 zł",
+   "points": "",
+   "keywords": "rower hulajnoga utrudnia pieszy"
+  },
+  {
+   "lp": "127",
+   "category": "Rowerzyści i hulajnogi elektryczne",
+   "name": "Rower lub hulajnoga na jezdni mimo drogi dla rowerów",
+   "fine": "100 zł",
+   "points": "",
+   "keywords": "rower jezdnia droga rowerów"
+  },
+  {
+   "lp": "128",
+   "category": "Rowerzyści i hulajnogi elektryczne",
+   "name": "Nieustąpienie pieszemu na wspólnej drodze dla rowerów i pieszych",
+   "fine": "100 zł",
+   "points": "",
+   "keywords": "rower pieszy wspólna droga"
+  },
+  {
+   "lp": "129",
+   "category": "Rowerzyści i hulajnogi elektryczne",
+   "name": "Pozostanie w śluzie rowerowej",
+   "fine": "100 zł",
+   "points": "",
+   "keywords": "śluza rowerowa rower"
+  },
+  {
+   "lp": "130",
+   "category": "Rowerzyści i hulajnogi elektryczne",
+   "name": "Dziecko do 7 lat na rowerze bez siodełka lub fotelika",
+   "fine": "50 zł",
+   "points": "",
+   "keywords": "dziecko rower siodełko fotelik"
+  },
+  {
+   "lp": "131",
+   "category": "Rowerzyści i hulajnogi elektryczne",
+   "name": "Jazda rowerem, hulajnogą lub motorowerem obok siebie",
+   "fine": "50 zł",
+   "points": "",
+   "keywords": "rower obok siebie hulajnoga"
+  },
+  {
+   "lp": "132",
+   "category": "Rowerzyści i hulajnogi elektryczne",
+   "name": "Rower jadący obok innego, gdy utrudnia to ruch",
+   "fine": "200 zł",
+   "points": "",
+   "keywords": "rower obok utrudnia ruch"
+  },
+  {
+   "lp": "133",
+   "category": "Rowerzyści i hulajnogi elektryczne",
+   "name": "Jazda bez trzymania kierownicy lub pedałów",
+   "fine": "50 zł",
+   "points": "",
+   "keywords": "rower kierownica pedały ręce"
+  },
+  {
+   "lp": "134",
+   "category": "Rowerzyści i hulajnogi elektryczne",
+   "name": "Czepianie się pojazdów rowerem, hulajnogą lub motorowerem",
+   "fine": "100 zł",
+   "points": "",
+   "keywords": "czepianie pojazdów rower hulajnoga"
+  },
+  {
+   "lp": "45",
+   "category": "Rowerzyści i hulajnogi elektryczne",
+   "name": "Rower lub inny pojazd bez silnika nie ustępuje pieszemu na przejściu",
+   "fine": "50 do 500 zł",
+   "points": "",
+   "keywords": "rower pieszy przejście ustąpienie"
+  },
+  {
+   "lp": "46",
+   "category": "Rowerzyści i hulajnogi elektryczne",
+   "name": "Rower nie ustępuje pieszemu podczas skręcania",
+   "fine": "50 do 300 zł",
+   "points": "",
+   "keywords": "rower pieszy skręcanie"
+  },
+  {
+   "lp": "47",
+   "category": "Rowerzyści i hulajnogi elektryczne",
+   "name": "Rower nie ustępuje pieszemu przy przejeżdżaniu przez chodnik",
+   "fine": "50 do 300 zł",
+   "points": "",
+   "keywords": "rower pieszy chodnik"
+  },
+  {
+   "lp": "48",
+   "category": "Rowerzyści i hulajnogi elektryczne",
+   "name": "Rower nie ustępuje pieszemu przy włączaniu się do ruchu",
+   "fine": "50 do 200 zł",
+   "points": "",
+   "keywords": "rower pieszy włączanie ruchu"
+  },
+  {
+   "lp": "49",
+   "category": "Rowerzyści i hulajnogi elektryczne",
+   "name": "Rower nie ustępuje pieszemu w strefie zamieszkania",
+   "fine": "50 do 100 zł",
+   "points": "",
+   "keywords": "rower pieszy strefa zamieszkania"
+  },
+  {
+   "lp": "50",
+   "category": "Rowerzyści i hulajnogi elektryczne",
+   "name": "Rower nie zatrzymuje się dla osoby z niepełnosprawnością",
+   "fine": "50 do 500 zł",
+   "points": "",
+   "keywords": "rower niepełnosprawność zatrzymanie"
+  },
+  {
+   "lp": "51",
+   "category": "Rowerzyści i hulajnogi elektryczne",
+   "name": "Rower wyprzedza na przejściu dla pieszych",
+   "fine": "50 do 500 zł",
+   "points": "",
+   "keywords": "rower wyprzedza przejście pieszych"
+  },
+  {
+   "lp": "52",
+   "category": "Rowerzyści i hulajnogi elektryczne",
+   "name": "Rower omija pojazd, który przepuszcza pieszego",
+   "fine": "50 do 500 zł",
+   "points": "",
+   "keywords": "rower omija pieszy pojazd"
+  },
+  {
+   "lp": "53",
+   "category": "Rowerzyści i hulajnogi elektryczne",
+   "name": "Jazda rowerem po chodniku lub wzdłuż po przejściu wbrew przepisom",
+   "fine": "50 do 100 zł",
+   "points": "",
+   "keywords": "rower chodnik przejście jazda"
+  },
+  {
+   "lp": "54",
+   "category": "Rowerzyści i hulajnogi elektryczne",
+   "name": "Rower nie zatrzymuje się przy przystanku bez wysepki",
+   "fine": "50 zł",
+   "points": "",
+   "keywords": "rower przystanek wysepka zatrzymanie"
+  },
+  {
+   "lp": "57",
+   "category": "Rowerzyści i hulajnogi elektryczne",
+   "name": "Rower lub motorower nie korzysta z pobocza",
+   "fine": "100 zł",
+   "points": "",
+   "keywords": "rower motorower pobocze"
+  },
+  {
+   "lp": "108",
+   "category": "Rowerzyści i hulajnogi elektryczne",
+   "name": "Rower na przejeździe tramwajowym bez miejsca za nim",
+   "fine": "100 zł",
+   "points": "",
+   "keywords": "rower przejazd tramwajowy miejsce"
+  },
+  {
+   "lp": "1",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Pieszy idzie jezdnią zamiast chodnikiem lub poboczem",
+   "fine": "50 zł",
+   "points": "",
+   "keywords": "pieszy jezdnia chodnik pobocze"
+  },
+  {
+   "lp": "2",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Pieszy idzie prawą stroną drogi",
+   "fine": "50 zł",
+   "points": "",
+   "keywords": "pieszy prawa strona drogi"
+  },
+  {
+   "lp": "3",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Piesi idą jezdnią obok siebie",
+   "fine": "50 zł",
+   "points": "",
+   "keywords": "piesi jezdnia obok siebie"
+  },
+  {
+   "lp": "4",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Pieszy na drodze dla rowerów",
+   "fine": "50 zł",
+   "points": "",
+   "keywords": "pieszy droga rowerów"
+  },
+  {
+   "lp": "5",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Pieszy bez odblasku po zmierzchu poza obszarem zabudowanym",
+   "fine": "100 zł",
+   "points": "",
+   "keywords": "pieszy odblask zmierzch kamizelka"
+  },
+  {
+   "lp": "6",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Przechodzenie poza przejściem wbrew przepisom",
+   "fine": "50 zł",
+   "points": "",
+   "keywords": "przechodzenie poza przejściem pieszy"
+  },
+  {
+   "lp": "7",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Wejście na przejście wprost przed jadące auto",
+   "fine": "150 zł",
+   "points": "",
+   "keywords": "pieszy przejście przed auto"
+  },
+  {
+   "lp": "8",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Wejście na jezdnię poza przejściem wprost przed jadące auto",
+   "fine": "200 zł",
+   "points": "",
+   "keywords": "pieszy jezdnia przed auto"
+  },
+  {
+   "lp": "9",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Wejście na jezdnię zza auta lub innej przeszkody",
+   "fine": "200 zł",
+   "points": "",
+   "keywords": "pieszy zza auta przeszkoda"
+  },
+  {
+   "lp": "10",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Przechodzenie przy słabej widoczności w obszarze zabudowanym",
+   "fine": "50 zł",
+   "points": "",
+   "keywords": "przechodzenie widoczność zabudowany pieszy"
+  },
+  {
+   "lp": "11",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Przechodzenie przy słabej widoczności poza obszarem zabudowanym",
+   "fine": "100 zł",
+   "points": "",
+   "keywords": "przechodzenie widoczność poza zabudowanym"
+  },
+  {
+   "lp": "12",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Zwalnianie lub stawanie na przejściu bez potrzeby",
+   "fine": "50 zł",
+   "points": "",
+   "keywords": "stawanie przejście pieszy zwalnianie"
+  },
+  {
+   "lp": "13",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Przebieganie przez jezdnię",
+   "fine": "50 zł",
+   "points": "",
+   "keywords": "przebieganie jezdnia pieszy"
+  },
+  {
+   "lp": "14",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Chodzenie po torowisku",
+   "fine": "50 zł",
+   "points": "",
+   "keywords": "torowisko chodzenie pieszy tory"
+  },
+  {
+   "lp": "15",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Pieszy wchodzi na tory, gdy zapory są opuszczone lub się poruszają",
+   "fine": "2000 zł",
+   "points": "",
+   "keywords": "pieszy tory zapory kolejowy"
+  },
+  {
+   "lp": "17",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Przechodzenie przez jezdnię mimo barierki",
+   "fine": "50 zł",
+   "points": "",
+   "keywords": "barierka przechodzenie jezdnia pieszy"
+  },
+  {
+   "lp": "18",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Pieszy z telefonem na przejściu",
+   "fine": "300 zł",
+   "points": "",
+   "keywords": "pieszy telefon przejście komórka"
+  },
+  {
+   "lp": "19",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Pieszy nie stosuje się do znaku",
+   "fine": "50 zł",
+   "points": "",
+   "keywords": "pieszy znak nie stosuje"
+  },
+  {
+   "lp": "294",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Pieszy na czerwonym świetle",
+   "fine": "200 zł",
+   "points": "",
+   "keywords": "pieszy czerwone światło przejście"
+  },
+  {
+   "lp": "33",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Korzystanie z drogi niezgodnie z przeznaczeniem",
+   "fine": "50 zł",
+   "points": "",
+   "keywords": "droga przeznaczenie korzystanie"
+  },
+  {
+   "lp": "20",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Rolki, deskorolka, zwykła hulajnoga na jezdni zamiast na chodniku",
+   "fine": "100 zł",
+   "points": "",
+   "keywords": "rolki deskorolka jezdnia chodnik"
+  },
+  {
+   "lp": "21",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Rolki, deskorolka: jazda lewą stroną drogi dla rowerów",
+   "fine": "50 zł",
+   "points": "",
+   "keywords": "rolki deskorolka lewa rowerów"
+  },
+  {
+   "lp": "22",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Rolki, deskorolka: za szybko obok pieszych",
+   "fine": "200 zł",
+   "points": "",
+   "keywords": "rolki deskorolka szybko piesi"
+  },
+  {
+   "lp": "23",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Rolki, deskorolka: nieustąpienie pieszemu na chodniku",
+   "fine": "200 zł",
+   "points": "",
+   "keywords": "rolki deskorolka pieszy chodnik"
+  },
+  {
+   "lp": "24",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Rolki, deskorolka: utrudnianie ruchu pieszemu",
+   "fine": "200 zł",
+   "points": "",
+   "keywords": "rolki deskorolka utrudnianie pieszy"
+  },
+  {
+   "lp": "25",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Rolki, deskorolka: przekraczanie jezdni poza przejściem lub przejazdem",
+   "fine": "50 zł",
+   "points": "",
+   "keywords": "rolki deskorolka jezdnia przejście"
+  },
+  {
+   "lp": "26",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Rolki, deskorolka: przekraczanie torów poza wyznaczonym miejscem",
+   "fine": "50 zł",
+   "points": "",
+   "keywords": "rolki deskorolka tory miejsce"
+  },
+  {
+   "lp": "27",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Rolki, deskorolka: nieustąpienie pieszemu na przejściu",
+   "fine": "200 zł",
+   "points": "",
+   "keywords": "rolki deskorolka pieszy przejście"
+  },
+  {
+   "lp": "28",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Rolki, deskorolka: jazda po alkoholu",
+   "fine": "200 zł",
+   "points": "",
+   "keywords": "rolki deskorolka alkohol"
+  },
+  {
+   "lp": "29",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Rolki, deskorolka: przewożenie osoby, zwierzęcia lub ładunku",
+   "fine": "50 zł",
+   "points": "",
+   "keywords": "rolki deskorolka przewożenie osoby"
+  },
+  {
+   "lp": "30",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Rolki, deskorolka: ciągnięcie pojazdu lub ładunku",
+   "fine": "50 zł",
+   "points": "",
+   "keywords": "rolki deskorolka ciągnięcie ładunku"
+  },
+  {
+   "lp": "31",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Rolki, deskorolka: czepianie się pojazdów",
+   "fine": "100 zł",
+   "points": "",
+   "keywords": "rolki deskorolka czepianie pojazdów"
+  },
+  {
+   "lp": "32",
+   "category": "Piesi, rolki, deskorolki",
+   "name": "Rolki, deskorolka: jazda tyłem",
+   "fine": "50 zł",
+   "points": "",
+   "keywords": "rolki deskorolka tyłem"
+  },
+  {
+   "lp": "",
+   "category": "Poza taryfikatorem",
+   "name": "Brak ważnego przeglądu technicznego",
+   "fine": "do 1500 zł",
+   "points": "3",
+   "keywords": "przegląd techniczny brak badania SKP"
+  },
+  {
+   "lp": "",
+   "category": "Poza taryfikatorem",
+   "name": "Jazda bez uprawnień",
+   "fine": "sąd: od 1500 zł i zakaz prowadzenia",
+   "points": "10",
+   "keywords": "bez uprawnień prawo jazdy sąd"
+  },
+  {
+   "lp": "",
+   "category": "Poza taryfikatorem",
+   "name": "Zakaz wjazdu, ruchu, skrętu lub zawracania (B-1, B-2, B-21 do B-23)",
+   "fine": "mandat do 5000 zł",
+   "points": "8 lub 5",
+   "keywords": "zakaz wjazdu B-1 B-2 skrętu"
+  },
+  {
+   "lp": "",
+   "category": "Poza taryfikatorem",
+   "name": "Drift, jazda na jednym kole",
+   "fine": "od 1500 zł, ponownie od 3000 zł",
+   "points": "10",
+   "keywords": "drift jedno koło palenie gumy"
+  }
+ ]
+}
