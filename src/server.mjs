@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { SCAN_TYPES, buildPrompt } from './prompts.mjs';
 import { validateResult } from './validate.mjs';
-import { getFuelPrices } from './fuelPrices.mjs';
+import { getFuelPrices } from './fuelPrices.mjs'; import { getTariff } from './tariff.mjs';
 import { getGermanStations, tankerkoenigConfigured } from './tankerkoenig.mjs';
 import { planRoute, tomtomConfigured } from './tomtomRoute.mjs';
 import { fetchGoogleWorkshops, fetchGoogleWorkshopMap, searchWorkshopContact, googlePlacesConfigured } from './googleWorkshops.mjs';
@@ -2042,7 +2042,7 @@ export const server = http.createServer(async (req, res) => {
   // Ceny paliw i ładowania (Koszty podróży, Michał 2026-12-25):
   // publiczne obwieszczenia CPN i mediany EIPA, cache w RAM, bez
   // danych klientów. Autoryzacja jak skany (instalacja aplikacji).
-  if (req.method === 'GET' && path === '/v1/fuel-prices') {
+  if (req.method === 'GET' && path === '/v1/tariff') { const denied = authError(req, 'read'); if (denied) return done(denied.status, { error: denied.error }); try { return done(200, await getTariff()); } catch { return done(502, { error: 'tariff_unavailable', message: 'Nie udało się pobrać taryfikatora. Spróbuj później — stawek nie zgadujemy.' }); } } if (req.method === 'GET' && path === '/v1/fuel-prices') {
     const denied = authError(req, 'read');
     if (denied) return done(denied.status, { error: denied.error });
     try {
@@ -2693,8 +2693,8 @@ export const server = http.createServer(async (req, res) => {
   if (type === 'element-state' && scanContextRaw.startsWith('Element oględzin przed zakupem') && payload.expertUnlocked !== true) {
     return done(403, { error: 'expert_required', message: 'Ekspertyza ze zdjęć przed zakupem jest tylko w pakiecie PRO + EXPERT.' });
   }
-  const mimeType = String(payload.mimeType || 'image/jpeg');
-  if (!['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(mimeType)) {
+  if (type === 'auto-document' && payload.expertUnlocked !== true) return done(403, { error: 'expert_required', message: 'Skaner AI, który sam rozpoznaje typ zdjęcia albo dokumentu, jest tylko w pakiecie EXPERT.' }); const mimeType = String(payload.mimeType || 'image/jpeg');
+  const mimeType = String(payload.mimeType || 'image/jpeg'); if (!['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(mimeType)) {
     return done(400, { error: 'bad_mime' });
   }
   const imageBase64 = String(payload.imageBase64 || '');
