@@ -146,7 +146,16 @@ export function normalizeEntry(raw) {
       : [],
     guideData: cleanGuideData(factsRaw.guideData),
   };
+  const gearbox = cleanId(raw.gearbox ?? raw.transmission);
+  const fuel = cleanId(raw.fuel);
+  const powerKm =
+    Number.isInteger(raw.powerKm) && raw.powerKm >= 30 && raw.powerKm <= 2000
+      ? raw.powerKm
+      : null;
   const hasFact =
+    gearbox ||
+    fuel ||
+    powerKm ||
     facts.oil ||
     Object.keys(facts.intervals).length > 0 ||
     facts.fluids.coolant ||
@@ -162,6 +171,13 @@ export function normalizeEntry(raw) {
     yearTo: yearTo ?? year,
     engineCode: cleanId(raw.engineCode).toUpperCase(),
     engine: cleanId(raw.engine),
+    // Same anonimowe fakty o aucie (Michał 2027-01-02): typ silnika
+    // (engine/engineCode), rodzaj skrzyni, paliwo i moc wariantu.
+    // Nigdy VIN, rejestracja, polisa, dokumenty ani dane właściciela
+    // — normalizeEntry jest białą listą pól, reszta payloadu ginie.
+    gearbox,
+    fuel,
+    powerKm,
     facts,
     source: cleanFact(raw.source) || 'instrukcja obsługi',
     sourceUrl:
@@ -183,6 +199,7 @@ export function entryKey(entry) {
     entry.yearFrom ?? '',
     entry.yearTo ?? '',
     slug(entry.engineCode),
+    slug(entry.gearbox || ''),
   ].join('|');
 }
 
@@ -218,6 +235,9 @@ export function mergeEntries(existing, incoming) {
       if (!a.guideData[service][label]) a.guideData[service][label] = datum;
   }
   if (!merged.engine && incoming.engine) merged.engine = incoming.engine;
+  if (!merged.gearbox && incoming.gearbox) merged.gearbox = incoming.gearbox;
+  if (!merged.fuel && incoming.fuel) merged.fuel = incoming.fuel;
+  if (!merged.powerKm && incoming.powerKm) merged.powerKm = incoming.powerKm;
   merged.contributions = (merged.contributions || 1) + 1;
   merged.updatedAt = new Date().toISOString();
   return merged;
@@ -285,15 +305,21 @@ export class KnowledgeBase {
   }
 
   /** Szuka wpisu dla auta; dokładny kod silnika ma pierwszeństwo. */
-  find({ make, model, year, engineCode }) {
+  find({ make, model, year, engineCode, gearbox }) {
     const wantedMake = slug(make);
     const wantedCode = slug(engineCode);
+    const wantedGearbox = slug(gearbox || '');
     let fallback = null;
     for (const entry of this.entries.values()) {
       if (slug(entry.make) !== wantedMake) continue;
       if (!this.modelMatches(entry.model, model)) continue;
       if (!yearMatches(entry, year)) continue;
-      if (wantedCode && slug(entry.engineCode) === wantedCode) return entry;
+      if (wantedGearbox && slug(entry.gearbox || '') === wantedGearbox &&
+          (!wantedCode || slug(entry.engineCode) === wantedCode)) return entry;
+      if (wantedCode && slug(entry.engineCode) === wantedCode &&
+          !wantedGearbox) return entry;
+      if (wantedCode && slug(entry.engineCode) === wantedCode && !fallback)
+        fallback = entry;
       if (!entry.engineCode && !fallback) fallback = entry;
       if (!wantedCode && !fallback) fallback = entry;
     }
@@ -356,6 +382,7 @@ export class KnowledgeBase {
     const rows = [
       [
         'marka', 'model', 'rocznik_od', 'rocznik_do', 'kod_silnika', 'silnik',
+        'skrzynia', 'paliwo', 'moc_km',
         'olej_lepkosc', 'olej_norma', 'olej_pojemnosc', 'plyn_chlodniczy',
         'plyn_hamulcowy', 'cisnienie_przod', 'cisnienie_tyl', 'interwaly',
         'dane_instrukcji', 'zrodlo', 'zrodlo_url', 'aktualizacja',
@@ -365,7 +392,8 @@ export class KnowledgeBase {
       rows.push(
         [
           e.make, e.model, e.yearFrom ?? '', e.yearTo ?? '', e.engineCode,
-          e.engine, e.facts.oil?.viscosity ?? '', e.facts.oil?.spec ?? '',
+          e.engine, e.gearbox ?? '', e.fuel ?? '', e.powerKm ?? '',
+          e.facts.oil?.viscosity ?? '', e.facts.oil?.spec ?? '',
           e.facts.oil?.capacity ?? '', e.facts.fluids.coolant,
           e.facts.fluids.brakeFluid, e.facts.tyrePressure.front,
           e.facts.tyrePressure.rear,
@@ -401,6 +429,10 @@ export function formatKnowledgeContext(entry) {
   if (!entry) return '';
   const lines = [];
   const f = entry.facts || {};
+  if (entry.engine) lines.push(`Typ silnika: ${entry.engine}`);
+  if (entry.gearbox) lines.push(`Skrzynia biegów: ${entry.gearbox}`);
+  if (entry.fuel) lines.push(`Paliwo: ${entry.fuel}`);
+  if (entry.powerKm) lines.push(`Moc: ${entry.powerKm} KM`);
   if (f.oil) {
     const oil = [f.oil.viscosity, f.oil.spec, f.oil.capacity ? `pojemność ${f.oil.capacity}` : '']
       .filter(Boolean).join(', ');

@@ -266,6 +266,62 @@ export function formatAutokarmaContext(result) {
   return lines.join(' ');
 }
 
+/**
+ * Anonimowy wpis bazy wiedzy z dopasowanego wariantu AutoKarmy
+ * (Michał 2027-01-02): same fakty o aucie — typ silnika, rodzaj
+ * skrzyni, moc, rozrząd, interwały serwisu i płyny — ze źródłem
+ * i linkiem. Bez VIN, rejestracji, polisy, dokumentów i danych
+ * właściciela; bez opisów usterek (tylko nazwy jako fakty).
+ */
+export function autokarmaKnowledgeEntry(car, result) {
+  if (!car?.make || !car?.model) return null;
+  if (!result || result.status !== 'matched' || !result.data) return null;
+  const d = result.data;
+  const intervals = {};
+  for (const row of d.service || []) {
+    if (/świec zapłonowych/i.test(row.name) &&
+        /diesel|multijet|jtd|cdti|tdi|dci|hdi/i.test(d.title)) continue;
+    const maker = [fmtKm(row.intervalKm), fmtYears(row.intervalYears)]
+      .filter(Boolean).join(' lub ');
+    const rec = [fmtKm(row.recommendedKm), fmtYears(row.recommendedYears)]
+      .filter(Boolean).join(' lub ');
+    const value = [maker ? `producent ${maker}` : '',
+      rec && rec !== maker ? `zalecany ${rec}` : ''].filter(Boolean).join(', ');
+    if (row.name && value) intervals[row.name] = value;
+  }
+  const guide = {};
+  if (d.timing) guide.rozrzad = { value: d.timing, source: 'AutoKarma.pl' };
+  if (d.gearboxSpec)
+    guide.skrzynia_naped = { value: d.gearboxSpec, source: 'AutoKarma.pl' };
+  for (const fluid of d.fluids || [])
+    if (fluid.name && fluid.value)
+      guide[`plyn_${slugify(fluid.name)}`] =
+        { value: `${fluid.name}: ${fluid.value}`, source: 'AutoKarma.pl' };
+  const problems = (d.problems || []).map((p) => p.name).filter(Boolean);
+  if (problems.length)
+    guide.typowe_usterki =
+      { value: problems.join('; '), source: 'AutoKarma.pl' };
+  const engineFromTitle = String(d.title || '')
+    .replace(new RegExp(`^${car.make}\\s+${car.model}\\s*`, 'i'), '').trim();
+  return {
+    make: car.make,
+    model: car.model,
+    year: Number(car.year) || null,
+    engineCode: car.engineCode || '',
+    engine: car.engine || engineFromTitle,
+    gearbox: result.variant?.gearbox
+      ? gearboxLabel(result.variant.gearbox) : (car.gearbox || ''),
+    fuel: car.fuel || '',
+    powerKm: result.variant?.powerKm || powerFromInput(car),
+    facts: {
+      intervals,
+      guideData: Object.keys(guide).length ? { autokarma: guide } : {},
+    },
+    source: 'AutoKarma.pl',
+    sourceUrl: d.sourceUrl || result.variant?.url || '',
+  };
+}
+
 export function autokarmaStatus() {
   return {
     configured: true,

@@ -17,7 +17,7 @@ import { loadProGuides } from './proGuides.mjs';
 import { generateEngineGuide, generateEngineGuides } from './engineGuides.mjs';
 import { authorAuth, AUTHOR_PASSWORD_MIN } from './authorAuth.mjs';
 import { searchPartsSubstitutes } from './partsWebSearch.mjs';
-import { fetchAutokarma, formatAutokarmaContext, autokarmaStatus } from './autokarma.mjs';
+import { fetchAutokarma, formatAutokarmaContext, autokarmaStatus, autokarmaKnowledgeEntry } from './autokarma.mjs';
 import { validateContactPayload, isHoneypotFilled, createContactMailer } from './contactBrevo.mjs';
 import { aiTaskPolicy, aiCacheKey, aiCacheGet, aiCacheSet, dedupeInFlight,
   withUserSlot, withAiQueue, recordAiUsage, aiUsageSummary, aiUsageRecent,
@@ -1415,12 +1415,36 @@ export function knowledgeContextFor(input) {
     : knowledgeBase.find(car);
   return formatKnowledgeContext(entry);
 }
+/**
+ * Dopisuje do bazy wiedzy same anonimowe fakty z dopasowanego
+ * wariantu AutoKarmy (Michał 2027-01-02): typ silnika, rodzaj
+ * skrzyni, moc, interwały, płyny. Bez VIN, rejestracji, polisy,
+ * dokumentów i danych właściciela — wpis buduje biała lista pól
+ * autokarmaKnowledgeEntry + normalizeEntry. Ten sam wariant nie
+ * dopisuje się w kółko: gdy wpis z tego źródła już jest, pomijamy.
+ */
+export function contributeAutokarmaFacts(car, result) {
+  try {
+    const entry = autokarmaKnowledgeEntry(car, result);
+    if (!entry) return null;
+    const existing = knowledgeBase.find({
+      make: entry.make, model: entry.model, year: entry.year,
+      engineCode: entry.engineCode, gearbox: entry.gearbox,
+    });
+    if (existing && existing.sourceUrl === entry.sourceUrl &&
+        existing.gearbox === entry.gearbox) return existing;
+    return knowledgeBase.contribute(entry);
+  } catch { return null; }
+}
+
 export async function knowledgeContextForAsync(input) {
   const base = knowledgeContextFor(input);
   if (!assistantFullKnowledge(input) || !input?.make || !input?.model)
     return base;
   try {
-    const ak = formatAutokarmaContext(await fetchAutokarma(input));
+    const result = await fetchAutokarma(input);
+    contributeAutokarmaFacts(input, result);
+    const ak = formatAutokarmaContext(result);
     // Krótki kontekst: tylko potrzebny fragment bazy wiedzy
     // i AutoKarma, nie całość przy każdym pytaniu.
     return capKnowledgeContext([base, ak].filter(Boolean).join(' '));
@@ -2230,12 +2254,16 @@ export const server = http.createServer(async (req, res) => {
       engineCode: params.get('engineCode') || '',
       engine: params.get('engine') || '',
       gearbox: params.get('gearbox') || params.get('transmission') || '',
+      fuel: params.get('fuel') || '',
       powerKm: Number(params.get('powerKm')) || null,
     };
-    const entry = knowledgeBase.find(car);
+    let entry = knowledgeBase.find(car);
     let autokarma = null;
     try {
       const result = await fetchAutokarma(car);
+      // Fakty z AutoKarmy trafiają do bazy wiedzy (anonimowo).
+      const savedFacts = contributeAutokarmaFacts(car, result);
+      if (!entry && savedFacts) entry = savedFacts;
       autokarma = result.status === 'matched'
         ? { status: 'matched', variant: result.variant, data: result.data }
         : { status: result.status, variants: result.variants || [] };
