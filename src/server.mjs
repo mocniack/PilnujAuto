@@ -2694,7 +2694,7 @@ export const server = http.createServer(async (req, res) => {
     return done(403, { error: 'expert_required', message: 'Ekspertyza ze zdjęć przed zakupem jest tylko w pakiecie PRO + EXPERT.' });
   }
   if (type === 'auto-document' && payload.expertUnlocked !== true) return done(403, { error: 'expert_required', message: 'Skaner AI, który sam rozpoznaje typ zdjęcia albo dokumentu, jest tylko w pakiecie EXPERT.' }); const mimeType = String(payload.mimeType || 'image/jpeg');
-  const mimeType = String(payload.mimeType || 'image/jpeg'); if (!['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(mimeType)) {
+  if (!['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(mimeType)) {
     return done(400, { error: 'bad_mime' });
   }
   const imageBase64 = String(payload.imageBase64 || '');
