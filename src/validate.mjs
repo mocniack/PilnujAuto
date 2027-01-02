@@ -311,7 +311,7 @@ export function validateResult(type, raw) {
       ? out.recommendation.slice(0, 1000) : '';
     delete out.policyNumber; delete out.serviceDate; delete out.nextDate;
   }
-  out.uncertain = [...uncertain];
+  if (type === 'auto-document') { const detectedTypes = ['registration', 'policy', 'policy-terms', 'culprit-policy', 'oil-sticker', 'element-sticker', 'invoice', 'odometer', 'dashboard', 'engine-bay', 'invoice-or-service', 'service-book', 'inspection-certificate', 'form', 'other']; out.found = out.found === true; if (!detectedTypes.includes(out.detectedType)) out.detectedType = 'other'; const confidence = Number(out.confidence); out.confidence = Number.isFinite(confidence) ? Math.min(1, Math.max(0, confidence)) : null; out.nextDueDate = cleanDate(out.nextDueDate); out.mileage = cleanNumber(out.mileage, 0, 3000000); out.nextDueMileage = cleanNumber(out.nextDueMileage, 0, 3000000); out.amountPln = cleanNumber(out.amountPln, 0, 500000); } out.uncertain = [...uncertain];
   if (!Array.isArray(out.notes)) out.notes = [];
   out.notes = out.notes
     .filter((n) => typeof n === 'string' && n.trim())
